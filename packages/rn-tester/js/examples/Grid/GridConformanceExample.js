@@ -20,7 +20,7 @@
  * about everything Fantom does not have: the pixel grid, the platform view
  * sizing, the shadow tree crossing to the UI thread.
  *
- * 316 cases; 7 not expressible as RN styles.
+ * 341 cases; 7 not expressible as RN styles.
  */
 
 import type {RNTesterModule} from '../../types/RNTesterTypes';
@@ -29,11 +29,11 @@ import * as React from 'react';
 import {ScrollView, Text, View} from 'react-native';
 
 // Themed, so the screen is not black text on a black page in dark mode.
-// $FlowFixMe[untyped-import] `themed` is @noflow: it reads PlatformColor.
 import {
   LABEL_COLOR,
   SECONDARY_COLOR,
   TERTIARY_COLOR,
+  // $FlowFixMe[untyped-import] `themed` is @noflow: it reads PlatformColor.
 } from '../HTMLElements/themed';
 
 // Each case renders inside a wrapper of the width the oracle used, so the
@@ -5125,6 +5125,445 @@ const CASES: Array<{
       {style: {padding: 6, aspectRatio: 1.5}, childHeight: 12},
       {style: {padding: 6, aspectRatio: 0.75}, childHeight: 12},
       {style: {padding: 6, aspectRatio: 0.375}, childHeight: 12},
+    ],
+  },
+  {
+    id: 'lanes-stacking-content-0324',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      height: 300,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      alignContent: 'start',
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-stacking-content-0325',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      height: 300,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      alignContent: 'center',
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-stacking-content-0326',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      height: 300,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      alignContent: 'end',
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-stacking-content-0327',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      height: 300,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      alignContent: 'stretch',
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-stacking-content-0328',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      height: 300,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      alignContent: 'space-between',
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-stacking-content-distributed-0329',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      height: 300,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      alignContent: 'space-around',
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-stacking-content-distributed-0330',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      height: 300,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      alignContent: 'space-evenly',
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-stacking-align-0331',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      alignItems: 'start',
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
+      {style: {height: 20}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-stacking-align-0332',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      alignItems: 'stretch',
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
+      {style: {height: 20}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-stacking-align-0333',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      alignItems: 'center',
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
+      {style: {height: 20}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-stacking-align-0334',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      alignItems: 'end',
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
+      {style: {height: 20}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-stacking-align-self-0335',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+    },
+    items: [
+      {style: {height: 40, alignSelf: 'end'}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-stacking-align-self-0336',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+    },
+    items: [
+      {style: {height: 40, alignSelf: 'center'}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-stacking-align-span-0337',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      alignItems: 'start',
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 25, gridColumnEnd: 'span 3'}, childHeight: null},
+      {style: {height: 20}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-stacking-align-span-0338',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      alignItems: 'end',
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 25, gridColumnEnd: 'span 3'}, childHeight: null},
+      {style: {height: 20}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-stacking-align-stretch-auto-0339',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      alignItems: 'stretch',
+    },
+    items: [
+      {style: {}, childHeight: 40},
+      {style: {}, childHeight: 60},
+      {style: {}, childHeight: 30},
+      {style: {}, childHeight: 50},
+    ],
+  },
+  {
+    id: 'lanes-brick-stacking-align-0340',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateRows: '100px 100px',
+      gap: 10,
+      flowTolerance: 0,
+      justifyItems: 'start',
+    },
+    items: [
+      {style: {width: 40}, childHeight: null},
+      {style: {width: 60}, childHeight: null},
+      {style: {width: 30}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-brick-stacking-align-0341',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateRows: '100px 100px',
+      gap: 10,
+      flowTolerance: 0,
+      justifyItems: 'end',
+    },
+    items: [
+      {style: {width: 40}, childHeight: null},
+      {style: {width: 60}, childHeight: null},
+      {style: {width: 30}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-container-min-max-0342',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      maxHeight: 60,
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-container-min-max-0343',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      minHeight: 200,
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-container-min-max-0344',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      maxWidth: 400,
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-container-min-max-0345',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+      minWidth: 800,
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-absolute-0346',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {
+        style: {width: 50, height: 25, position: 'absolute', top: 20, left: 30},
+        childHeight: null,
+      },
+      {style: {height: 50}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-absolute-0347',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30}, childHeight: null},
+      {
+        style: {width: 50, height: 25, position: 'absolute', top: 0, left: 0},
+        childHeight: null,
+      },
+      {style: {height: 50}, childHeight: null},
+    ],
+  },
+  {
+    id: 'lanes-display-none-0348',
+    style: {
+      display: 'grid-lanes',
+      width: 600,
+      gridTemplateColumns: '1fr 1fr 1fr',
+      gap: 10,
+      flowTolerance: 0,
+    },
+    items: [
+      {style: {height: 40}, childHeight: null},
+      {style: {height: 60}, childHeight: null},
+      {style: {height: 30, display: 'none'}, childHeight: null},
+      {style: {height: 50}, childHeight: null},
     ],
   },
 ];
