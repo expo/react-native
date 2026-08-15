@@ -113,6 +113,7 @@ const ReactNativeStyleAttributes: {[key: string]: AnyAttributeType, ...} = {
   gridTemplateColumns: true,
   gridTemplateRows: true,
   gridAutoColumns: true,
+  gridAutoFlow: true,
   gridAutoRows: true,
   gridColumnStart: true,
   gridColumnEnd: true,
