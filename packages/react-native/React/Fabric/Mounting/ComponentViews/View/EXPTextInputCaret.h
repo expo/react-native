@@ -29,13 +29,41 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 /**
- * Write `next` into `field`, leaving the insertion point where the user would
- * expect it.
- *
- * See the implementation for which of the several meanings of "stable" this
- * is, and why it replaces only the span that differs rather than assigning the
+ * Writes `next` into `field`, replacing only the span that differs so the
+ * insertion point stays where the user left it. An empty value replaces the
  * whole document.
+ *
+ * When `quiet` is set, a range edit defers dropping the queued correction.
+ * Returns YES when the caller owes that drop after the animation.
  */
-void EXPWriteTextPreservingCaret(UIView<EXPCaretPreservingTextInput> *field, NSString *next);
+BOOL EXPWriteTextPreservingCaret(UIView<EXPCaretPreservingTextInput> *field, NSString *next, BOOL quiet);
+
+/**
+ * Drop the autocorrection UIKit has queued against the field's current text.
+ *
+ * Reloads the input views twice. A whole-document replacement already
+ * discards queued corrections, so only range edits need to call this.
+ */
+void EXPDropPendingCorrection(UIView<UITextInput> *field);
+
+/*
+ * THE SEND'S CLEAR IS AN ORDINARY WRITE, and the news is given inline.
+ *
+ * There used to be an `EXPClearTextQuietly`/`EXPTellInputSystem` pair here that
+ * emptied the field with `inputDelegate` detached and handed the news over when
+ * the flight finished, to keep ~19ms off the balloon's first frame. Sampling
+ * retired it. That cost is `UIKeyboardTaskQueue
+ * performTaskOnMainThread:waitUntilDone:` running a KEYPLANE CHANGE — emptying
+ * the document puts the caret at a sentence start, the keyboard flips from
+ * lowercase to shifted, and that relayouts the input window through Auto
+ * Layout. It is not prediction, and none of it is our code.
+ *
+ * Which means the cost and the autocapitalisation are the SAME EVENT. Deferring
+ * the one defers the other, and the bug it produced was visible: "the automatic
+ * uppercasing of the keyboard doesn't reset until the bubble reaches its end
+ * state", where Messages resets at once.
+ *
+ * So it is paid where every other app pays it — inline, at the write.
+ */
 
 NS_ASSUME_NONNULL_END
