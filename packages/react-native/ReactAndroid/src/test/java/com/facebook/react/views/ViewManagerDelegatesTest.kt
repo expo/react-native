@@ -176,6 +176,7 @@ class ViewManagerDelegatesTest {
     // them out
     val NO_OP_PROPS =
         setOf(
+            "experimental_environmentSafeAreaInsets",
             "onMoveShouldSetResponder",
             "onMoveShouldSetResponderCapture",
             "onStartShouldSetResponderCapture",
