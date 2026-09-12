@@ -15,6 +15,8 @@
 #include <react/renderer/core/ReactPrimitives.h>
 #include <react/renderer/debug/DebugStringConvertible.h>
 
+#include <memory>
+
 namespace facebook::react {
 
 class AccessibilityProps {
@@ -27,6 +29,9 @@ class AccessibilityProps {
 
   void
   setProp(const PropsParserContext &context, RawPropsPropNameHash hash, const char *propName, const RawValue &value);
+
+  bool isAriaHidden() const;
+  bool hasWebPropOverrides() const;
 
 #pragma mark - Props
 
@@ -64,6 +69,30 @@ class AccessibilityProps {
 #if RN_DEBUG_STRING_CONVERTIBLE
   SharedDebugStringConvertibleList getDebugProps() const;
 #endif
+
+ protected:
+  struct DeferWebPropsTag {};
+  AccessibilityProps(
+      const PropsParserContext &context,
+      const AccessibilityProps &sourceProps,
+      const RawProps &rawProps,
+      DeferWebPropsTag);
+  void applyWebPropsFromRawProps(const PropsParserContext &context, const RawProps &rawProps, std::string *nativeId);
+  void updateOverlayProp(
+      const PropsParserContext &context,
+      RawPropsPropNameHash hash,
+      const RawValue &value,
+      std::string *nativeId);
+
+ private:
+  struct AriaOverlay;
+  AriaOverlay makeMutableOverlay(const std::string *nativeId) const;
+  void resolveAndCommitOverlay(AriaOverlay &&overlay, std::string *nativeId);
+
+  // Lazily allocated only when `aria-*` or `id` is set so authored native and
+  // web values can be re-resolved from scratch regardless of key order or
+  // partial-update removal. Null on plain Views.
+  std::shared_ptr<const AriaOverlay> ariaOverlay_{};
 };
 
 } // namespace facebook::react

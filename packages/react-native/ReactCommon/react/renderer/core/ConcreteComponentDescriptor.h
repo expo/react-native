@@ -150,6 +150,14 @@ class ConcreteComponentDescriptor : public ComponentDescriptor {
       shadowNodeProps = ShadowNodeT::Props(context, rawProps, props);
     }
 
+    if constexpr (kSupportsIteratorSetter) {
+      if (useIteratorSetter) {
+        rawProps.forEachItem([&](std::string_view name, const RawValue &value) {
+          shadowNodeProps->setProp(context, RAW_PROPS_KEY_HASH(name), name.data(), value);
+        });
+      }
+    }
+
 #ifdef RN_SERIALIZABLE_STATE
     bool fallbackToDynamicRawPropsAccumulation = true;
     if (ReactNativeFeatureFlags_DO_NOT_USE::enableExclusivePropsUpdateAndroid() &&
@@ -170,13 +178,6 @@ class ConcreteComponentDescriptor : public ComponentDescriptor {
     }
 #endif
 
-    if constexpr (kSupportsIteratorSetter) {
-      if (useIteratorSetter) {
-        rawProps.forEachItem([&](std::string_view name, const RawValue &value) {
-          shadowNodeProps->setProp(context, RAW_PROPS_KEY_HASH(name), name.data(), value);
-        });
-      }
-    }
     return shadowNodeProps;
   };
 

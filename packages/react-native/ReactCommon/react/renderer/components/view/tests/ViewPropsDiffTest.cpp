@@ -162,6 +162,59 @@ TEST(ViewPropsDiffTest, removingAccessibilityValueEmitsNull) {
   });
 }
 
+TEST(ViewPropsDiffTest, mapsAriaIdAndTabIndexToNativeKeys) {
+  ContextContainer contextContainer{};
+  PropsParserContext parserContext{-1, contextContainer};
+  RawPropsParser parser;
+  parser.prepare<ViewProps>();
+
+  auto parseAndInit = [&](const dynamic& rawObj, const ViewProps& source) {
+    RawProps raw(rawObj);
+    raw.parse(parser);
+    ViewProps props(parserContext, source, raw);
+    props.initializeDynamicProps(source, raw);
+    return props;
+  };
+
+  ViewProps initial = parseAndInit(
+      dynamic::object("id", "el-1")("tabIndex", 0)("aria-label", "Submit")(
+          "aria-live", "polite")("aria-hidden", true)("aria-disabled", true)(
+          "aria-valuenow", 50)(
+          "accessibilityValue", dynamic::object("max", 100)),
+      ViewProps());
+
+  EXPECT_EQ(initial.nativeId, "el-1");
+  EXPECT_TRUE(initial.focusable);
+  EXPECT_EQ(initial.rawProps["nativeID"], "el-1");
+  EXPECT_EQ(initial.rawProps["focusable"], true);
+  EXPECT_EQ(initial.rawProps["accessibilityLabel"], "Submit");
+  EXPECT_EQ(initial.rawProps["accessibilityLiveRegion"], "polite");
+  EXPECT_EQ(
+      initial.rawProps["importantForAccessibility"], "no-hide-descendants");
+  EXPECT_EQ(initial.rawProps["accessibilityState"]["disabled"], true);
+  EXPECT_EQ(initial.rawProps["accessibilityValue"]["now"], 50);
+  EXPECT_EQ(initial.rawProps["accessibilityValue"]["max"], 100);
+
+  auto diff = initial.getDiffProps(nullptr);
+  EXPECT_EQ(diff["nativeID"], "el-1");
+  EXPECT_EQ(diff["focusable"], true);
+  EXPECT_EQ(diff["accessibilityLabel"], "Submit");
+  EXPECT_EQ(diff["accessibilityLiveRegion"], "polite");
+  EXPECT_EQ(diff["importantForAccessibility"], "no-hide-descendants");
+  EXPECT_EQ(diff["accessibilityState"]["disabled"], true);
+  EXPECT_EQ(diff["accessibilityValue"]["now"], 50);
+  EXPECT_EQ(diff["accessibilityValue"]["max"], 100);
+
+  ViewProps updated = parseAndInit(
+      dynamic::object("id", nullptr)("tabIndex", -1)("aria-disabled", nullptr),
+      initial);
+  EXPECT_EQ(updated.nativeId, "");
+  EXPECT_FALSE(updated.focusable);
+  EXPECT_TRUE(updated.rawProps["nativeID"].isNull());
+  EXPECT_EQ(updated.rawProps["focusable"], false);
+  EXPECT_TRUE(updated.rawProps["accessibilityState"].empty());
+}
+
 } // namespace facebook::react
 
 #endif

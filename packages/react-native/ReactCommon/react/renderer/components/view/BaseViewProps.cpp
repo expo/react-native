@@ -88,7 +88,7 @@ BaseViewProps::BaseViewProps(
     bool stringChildrenEnabled,
     ResolvedFlag)
     : YogaStylableProps(context, sourceProps, rawProps, filterObjectKeys),
-      AccessibilityProps(context, sourceProps, rawProps),
+      AccessibilityProps(context, sourceProps, rawProps, DeferWebPropsTag{}),
       opacity(convertRawProp(
           context,
           rawProps,
@@ -329,6 +329,25 @@ BaseViewProps::BaseViewProps(
               .startStart = "borderStartStartCurve",
               .all = "borderCurve"},
           sourceProps.borderCurves,
+          {})),
+      cornerShapes(convertRawProp(
+          context,
+          rawProps,
+          CascadedRectangleCornersNames{
+              .topLeft = "cornerTopLeftShape",
+              .topRight = "cornerTopRightShape",
+              .bottomLeft = "cornerBottomLeftShape",
+              .bottomRight = "cornerBottomRightShape",
+              .topStart = "cornerTopStartShape",
+              .topEnd = "cornerTopEndShape",
+              .bottomStart = "cornerBottomStartShape",
+              .bottomEnd = "cornerBottomEndShape",
+              .endEnd = "cornerEndEndShape",
+              .endStart = "cornerEndStartShape",
+              .startEnd = "cornerStartEndShape",
+              .startStart = "cornerStartStartShape",
+              .all = "cornerShape"},
+          sourceProps.cornerShapes,
           {})),
       borderStyles(convertRawProp(
           context,
@@ -662,6 +681,9 @@ BaseViewProps::BaseViewProps(
   } else {
     cascadeReset = sourceProps.cascadeReset;
   }
+  if (rawProps.hasUnparsedKeys() || sourceProps.hasWebPropOverrides()) {
+    applyWebPropsFromRawProps(context, rawProps, &nativeId);
+  }
 }
 
 bool BaseViewProps::computeHasInheritedTextProps() const {
@@ -818,7 +840,16 @@ void BaseViewProps::setProp(
     SET_CASCADED_RECTANGLE_CORNERS(borderRadii, "border", "Radius", value);
     SET_CASCADED_RECTANGLE_EDGES(borderColors, "border", "Color", value);
     SET_CASCADED_RECTANGLE_CORNERS(borderCurves, "border", "Curve", value);
+    SET_CASCADED_RECTANGLE_CORNERS(cornerShapes, "corner", "Shape", value);
     SET_CASCADED_RECTANGLE_EDGES(borderStyles, "border", "Style", value);
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("nativeID"):
+      if (hasWebPropOverrides()) {
+        updateOverlayProp(context, hash, value, &nativeId);
+      }
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("id"):
+      updateOverlayProp(context, hash, value, &nativeId);
+      return;
   }
 }
 
@@ -936,6 +967,7 @@ BorderMetrics BaseViewProps::resolveBorderMetrics(
       .borderWidths = borderWidths.resolve(isRTL, 0),
       .borderRadii = ensureNoOverlap(radii, layoutMetrics.frame.size),
       .borderCurves = borderCurves.resolve(isRTL, BorderCurve::Circular),
+      .cornerShapes = cornerShapes.resolve(isRTL, CornerShape{}),
       .borderStyles = borderStyles.resolve(isRTL, BorderStyle::Solid),
   };
 }
@@ -1079,6 +1111,38 @@ void BaseViewProps::applyInheritedTextAttributes(
 #pragma mark - DebugStringConvertible
 
 #if RN_DEBUG_STRING_CONVERTIBLE
+namespace {
+/*
+ * The four resolved corner shapes, as the spec's `k` clockwise from top-left.
+ *
+ * This exists so `corner-shape` is OBSERVABLE. Fantom can only assert on props
+ * that reach `getDebugProps`, and the shape's whole journey — style attribute,
+ * view config, `fromRawValue`, the cascade — is silent from JS otherwise: a
+ * property dropped anywhere along it renders exactly like the initial value.
+ * The drawing itself still has to be checked on a device; this pins everything
+ * up to it.
+ *
+ * Resolved rather than cascaded, so the longhand-to-shorthand fallback is
+ * covered too. LTR, because none of the four is direction-dependent — the
+ * cascade's `resolve` takes the flag for the logical *edges*, and shapes have
+ * none.
+ */
+std::string cornerShapesString(const CascadedCornerShapes& cascaded) {
+  const auto resolved = cascaded.resolve(false, CornerShape{});
+  const auto one = [](const CornerShape& shape) {
+    if (shape.k == std::numeric_limits<Float>::infinity()) {
+      return std::string{"square"};
+    }
+    if (shape.k == -std::numeric_limits<Float>::infinity()) {
+      return std::string{"notch"};
+    }
+    return toString((float)shape.k);
+  };
+  return one(resolved.topLeft) + " " + one(resolved.topRight) + " " +
+      one(resolved.bottomRight) + " " + one(resolved.bottomLeft);
+}
+} // namespace
+
 SharedDebugStringConvertibleList BaseViewProps::getDebugProps() const {
   const auto& defaultBaseViewProps = BaseViewProps();
 
@@ -1107,6 +1171,10 @@ SharedDebugStringConvertibleList BaseViewProps::getDebugProps() const {
               "experimental_onSafeAreaInsetsChange",
               onSafeAreaInsetsChange,
               defaultBaseViewProps.onSafeAreaInsetsChange),
+          debugStringConvertibleItem(
+              "cornerShape",
+              cornerShapesString(cornerShapes),
+              cornerShapesString(defaultBaseViewProps.cornerShapes)),
       };
 }
 #endif

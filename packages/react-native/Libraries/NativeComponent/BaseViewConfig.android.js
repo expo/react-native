@@ -20,6 +20,7 @@ import {
   colorAttribute,
   filterAttribute,
 } from '../Components/View/ReactNativeStyleAttributes';
+import ariaLabelAttribute from './ariaLabelAttribute';
 import {DynamicallyInjectedByGestureHandler} from './ViewConfigIgnore';
 
 const bubblingEventTypes = {
@@ -319,9 +320,10 @@ const validAttributesForNonEventProps = {
   'aria-disabled': true,
   'aria-expanded': true,
   'aria-hidden': true,
-  'aria-label': true,
+  'aria-label': ariaLabelAttribute,
   'aria-labelledby': true,
   'aria-live': true,
+  'aria-modal': true,
   'aria-selected': true,
   'aria-valuemax': true,
   'aria-valuemin': true,

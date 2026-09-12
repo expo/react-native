@@ -62,9 +62,17 @@ class HostPlatformViewProps : public BaseViewProps {
 #endif
 
 #ifdef RN_SERIALIZABLE_STATE
+  void initializeDynamicProps(
+      const HostPlatformViewProps &sourceProps,
+      const RawProps &rawProps,
+      const std::function<bool(const std::string &)> &filterObjectKeys = nullptr);
   ComponentName getDiffPropsImplementationTarget() const override;
   folly::dynamic getDiffProps(const Props *prevProps) const override;
 #endif
+
+ private:
+  bool nativeFocusable_{false};
+  std::optional<bool> tabIndexFocusable_{};
 };
 
 } // namespace facebook::react

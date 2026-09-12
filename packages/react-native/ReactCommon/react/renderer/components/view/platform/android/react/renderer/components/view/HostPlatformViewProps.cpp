@@ -52,7 +52,7 @@ HostPlatformViewProps::HostPlatformViewProps(
           context,
           rawProps,
           "focusable",
-          sourceProps.focusable,
+          sourceProps.nativeFocusable_,
           {})),
       needsOffscreenAlphaCompositing(convertRawProp(
           context,
@@ -101,7 +101,26 @@ HostPlatformViewProps::HostPlatformViewProps(
           rawProps,
           "nextFocusUp",
           sourceProps.nextFocusUp,
-          {})) {}
+          {})),
+      nativeFocusable_(focusable),
+      tabIndexFocusable_(sourceProps.tabIndexFocusable_) {
+  if (rawProps.hasUnparsedKeys()) {
+    rawProps.forEachItem([&](std::string_view name, const RawValue& value) {
+      if (name == "tabIndex") {
+        if (value.hasValue()) {
+          int tabIndex = 0;
+          fromRawValue(context, value, tabIndex);
+          tabIndexFocusable_ = (tabIndex == 0);
+        } else {
+          tabIndexFocusable_ = std::nullopt;
+        }
+      }
+    });
+  }
+  if (tabIndexFocusable_.has_value()) {
+    focusable = *tabIndexFocusable_;
+  }
+}
 
 void HostPlatformViewProps::setProp(
     const PropsParserContext& context,
@@ -119,15 +138,30 @@ void HostPlatformViewProps::setProp(
     RAW_SET_PROP_SWITCH_CASE_BASIC(elevation);
     RAW_SET_PROP_SWITCH_CASE(nativeBackground, "nativeBackgroundAndroid");
     RAW_SET_PROP_SWITCH_CASE(nativeForeground, "nativeForegroundAndroid");
-    RAW_SET_PROP_SWITCH_CASE_BASIC(focusable);
-    RAW_SET_PROP_SWITCH_CASE_BASIC(needsOffscreenAlphaCompositing);
-    RAW_SET_PROP_SWITCH_CASE_BASIC(renderToHardwareTextureAndroid);
-    RAW_SET_PROP_SWITCH_CASE_BASIC(screenReaderFocusable);
-    RAW_SET_PROP_SWITCH_CASE_BASIC(nextFocusDown);
-    RAW_SET_PROP_SWITCH_CASE_BASIC(nextFocusForward);
-    RAW_SET_PROP_SWITCH_CASE_BASIC(nextFocusLeft);
-    RAW_SET_PROP_SWITCH_CASE_BASIC(nextFocusRight);
-    RAW_SET_PROP_SWITCH_CASE_BASIC(nextFocusUp);
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("focusable"): {
+      fromRawValue(context, value, nativeFocusable_, defaults.focusable);
+      focusable = tabIndexFocusable_.value_or(nativeFocusable_);
+      return;
+    }
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("tabIndex"): {
+      if (value.hasValue()) {
+        int tabIndex = 0;
+        fromRawValue(context, value, tabIndex);
+        tabIndexFocusable_ = (tabIndex == 0);
+      } else {
+        tabIndexFocusable_ = std::nullopt;
+      }
+      focusable = tabIndexFocusable_.value_or(nativeFocusable_);
+      return;
+    }
+      RAW_SET_PROP_SWITCH_CASE_BASIC(needsOffscreenAlphaCompositing);
+      RAW_SET_PROP_SWITCH_CASE_BASIC(renderToHardwareTextureAndroid);
+      RAW_SET_PROP_SWITCH_CASE_BASIC(screenReaderFocusable);
+      RAW_SET_PROP_SWITCH_CASE_BASIC(nextFocusDown);
+      RAW_SET_PROP_SWITCH_CASE_BASIC(nextFocusForward);
+      RAW_SET_PROP_SWITCH_CASE_BASIC(nextFocusLeft);
+      RAW_SET_PROP_SWITCH_CASE_BASIC(nextFocusRight);
+      RAW_SET_PROP_SWITCH_CASE_BASIC(nextFocusUp);
   }
 }
 
@@ -1071,6 +1105,109 @@ folly::dynamic HostPlatformViewProps::getDiffProps(
   }
 
   return result;
+}
+
+void HostPlatformViewProps::initializeDynamicProps(
+    const HostPlatformViewProps& sourceProps,
+    const RawProps& rawProps,
+    const std::function<bool(const std::string&)>& filterObjectKeys) {
+  Props::initializeDynamicProps(sourceProps, rawProps, filterObjectKeys);
+
+  const bool hasOverrides =
+      hasWebPropOverrides() || tabIndexFocusable_.has_value();
+  const bool hadOverrides = sourceProps.hasWebPropOverrides() ||
+      sourceProps.tabIndexFocusable_.has_value();
+  if (!hasOverrides && !hadOverrides) {
+    return;
+  }
+
+  auto& target = this->rawProps;
+  if (!target.isObject()) {
+    return;
+  }
+
+  if (nativeId != sourceProps.nativeId || target.count("id") != 0 ||
+      (hasWebPropOverrides() && target.count("nativeID") != 0)) {
+    target["nativeID"] =
+        nativeId.empty() ? folly::dynamic(nullptr) : folly::dynamic(nativeId);
+  }
+
+  if (focusable != sourceProps.focusable || target.count("tabIndex") != 0 ||
+      (tabIndexFocusable_.has_value() && target.count("focusable") != 0)) {
+    target["focusable"] = focusable;
+  }
+
+  if (accessibilityLabel != sourceProps.accessibilityLabel ||
+      target.count("aria-label") != 0 ||
+      (hasOverrides && target.count("accessibilityLabel") != 0)) {
+    target["accessibilityLabel"] = accessibilityLabel.empty()
+        ? folly::dynamic(nullptr)
+        : folly::dynamic(accessibilityLabel);
+  }
+
+  if (accessibilityLabelledBy != sourceProps.accessibilityLabelledBy ||
+      target.count("aria-labelledby") != 0 ||
+      (hasOverrides && target.count("accessibilityLabelledBy") != 0)) {
+    if (accessibilityLabelledBy.value.empty()) {
+      target["accessibilityLabelledBy"] = folly::dynamic(nullptr);
+    } else {
+      auto arr = folly::dynamic::array();
+      for (const auto& entry : accessibilityLabelledBy.value) {
+        arr.push_back(entry);
+      }
+      target["accessibilityLabelledBy"] = std::move(arr);
+    }
+  }
+
+  if (accessibilityLiveRegion != sourceProps.accessibilityLiveRegion ||
+      target.count("aria-live") != 0 ||
+      (hasOverrides && target.count("accessibilityLiveRegion") != 0)) {
+    target["accessibilityLiveRegion"] = toString(accessibilityLiveRegion);
+  }
+
+  if (accessibilityViewIsModal != sourceProps.accessibilityViewIsModal ||
+      target.count("aria-modal") != 0 ||
+      (hasOverrides && target.count("accessibilityViewIsModal") != 0)) {
+    target["accessibilityViewIsModal"] = accessibilityViewIsModal;
+  }
+
+  if (accessibilityElementsHidden != sourceProps.accessibilityElementsHidden ||
+      target.count("aria-hidden") != 0 ||
+      (hasOverrides && target.count("accessibilityElementsHidden") != 0)) {
+    target["accessibilityElementsHidden"] = accessibilityElementsHidden;
+  }
+
+  if (importantForAccessibility != sourceProps.importantForAccessibility ||
+      target.count("aria-hidden") != 0 ||
+      (hasOverrides && target.count("importantForAccessibility") != 0)) {
+    target["importantForAccessibility"] = toString(importantForAccessibility);
+  }
+
+  if (accessibilityState != sourceProps.accessibilityState ||
+      (hasOverrides && target.count("accessibilityState") != 0)) {
+    target["accessibilityState"] = accessibilityState.has_value()
+        ? toDynamic(*accessibilityState)
+        : folly::dynamic::object();
+  }
+
+  if (accessibilityValue != sourceProps.accessibilityValue ||
+      (hasOverrides && target.count("accessibilityValue") != 0)) {
+    folly::dynamic valueObject = folly::dynamic::object();
+    if (accessibilityValue.min.has_value()) {
+      valueObject["min"] = accessibilityValue.min.value();
+    }
+    if (accessibilityValue.max.has_value()) {
+      valueObject["max"] = accessibilityValue.max.value();
+    }
+    if (accessibilityValue.now.has_value()) {
+      valueObject["now"] = accessibilityValue.now.value();
+    }
+    if (accessibilityValue.text.has_value()) {
+      valueObject["text"] = accessibilityValue.text.value();
+    }
+    target["accessibilityValue"] =
+        valueObject.empty() ? folly::dynamic(nullptr) : std::move(valueObject);
+  }
 }
 
 #endif

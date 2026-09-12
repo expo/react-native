@@ -26,6 +26,7 @@ import * as React from 'react';
 export type AttributeType<T, V> =
   | true
   | Readonly<{
+      clearOnUndefined?: boolean,
       diff?: (arg1: T, arg2: T) => boolean,
       process?: (arg1: V) => T,
     }>;

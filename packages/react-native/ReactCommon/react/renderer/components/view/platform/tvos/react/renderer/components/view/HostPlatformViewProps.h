@@ -12,6 +12,8 @@
 #include <react/renderer/components/view/BaseViewProps.h>
 #include <react/renderer/core/PropsParserContext.h>
 
+#include <optional>
+
 namespace facebook::react {
 
 class HostPlatformViewProps : public BaseViewProps {
@@ -28,6 +30,10 @@ class HostPlatformViewProps : public BaseViewProps {
   setProp(const PropsParserContext &context, RawPropsPropNameHash hash, const char *propName, const RawValue &value);
 
   bool focusable{false};
+
+ private:
+  bool nativeFocusable_{false};
+  std::optional<bool> tabIndexFocusable_{};
 };
 
 } // namespace facebook::react

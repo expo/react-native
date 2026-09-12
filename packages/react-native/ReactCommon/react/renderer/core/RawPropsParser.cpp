@@ -102,6 +102,7 @@ void RawPropsParser::postPrepare() noexcept {
 }
 
 void RawPropsParser::preparse(const RawProps& rawProps) const noexcept {
+  rawProps.hasUnparsedKeys_ = false;
   const size_t keyCount = keys_.size();
   rawProps.keyIndexToValueIndex_.resize(keyCount, kRawPropsValueIndexEmpty);
 
@@ -137,6 +138,7 @@ void RawPropsParser::preparse(const RawProps& rawProps) const noexcept {
         auto keyIndex = nameToIndex_.at(name);
 
         if (keyIndex == kRawPropsValueIndexEmpty) {
+          rawProps.hasUnparsedKeys_ = true;
           continue;
         }
 
@@ -160,6 +162,7 @@ void RawPropsParser::preparse(const RawProps& rawProps) const noexcept {
         auto keyIndex = nameToIndex_.at(name);
 
         if (keyIndex == kRawPropsValueIndexEmpty) {
+          rawProps.hasUnparsedKeys_ = true;
           continue;
         }
 

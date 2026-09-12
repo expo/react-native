@@ -271,9 +271,15 @@ function diffProperties(
       }
     }
 
-    // An explicit value of undefined is treated as a null because it overrides
-    // any other preceding value.
-    if (typeof nextProp === 'undefined') {
+    // An explicit undefined clears an earlier value. For processed attributes,
+    // keep it distinct from a null that the processor can turn into a value.
+    if (
+      nextProp === undefined &&
+      !(
+        typeof attributeConfig === 'object' &&
+        typeof attributeConfig.process === 'function'
+      )
+    ) {
       nextProp = null;
       if (typeof prevProp === 'undefined') {
         prevProp = null;
@@ -300,9 +306,10 @@ function diffProperties(
       ) {
         // case: CustomAttributeConfiguration
         const nextValue =
-          typeof attributeConfig.process === 'function'
+          typeof attributeConfig.process === 'function' &&
+          nextProp !== undefined
             ? attributeConfig.process(nextProp)
-            : nextProp;
+            : (nextProp ?? null);
         updatePayload[propKey] = nextValue;
       }
       continue;
@@ -333,9 +340,10 @@ function diffProperties(
           : defaultDiffer(prevProp, nextProp));
       if (shouldUpdate) {
         const nextValue =
-          typeof attributeConfig.process === 'function'
+          typeof attributeConfig.process === 'function' &&
+          nextProp !== undefined
             ? attributeConfig.process(nextProp)
-            : nextProp;
+            : (nextProp ?? null);
         (updatePayload || (updatePayload = {} as {[key: string]: unknown}))[
           propKey
         ] = nextValue;
@@ -453,7 +461,11 @@ function addNestedProperty(
 
     if (prop === undefined) {
       // Discard the prop if it was previously defined.
-      if (payload && payload[propKey] !== undefined) {
+      if (
+        (payload && payload[propKey] !== undefined) ||
+        (typeof attributeConfig === 'object' &&
+          attributeConfig.clearOnUndefined)
+      ) {
         newValue = null;
       } else {
         continue;

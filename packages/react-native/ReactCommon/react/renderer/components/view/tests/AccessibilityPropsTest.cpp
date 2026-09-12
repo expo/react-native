@@ -32,6 +32,27 @@ ViewProps parse(
   return {parserContext, sourceProps, raw};
 }
 
+ViewProps parseWithIteratorSetter(
+    const folly::dynamic& rawPropsValue,
+    const ViewProps& sourceProps = ViewProps()) {
+  ContextContainer contextContainer{};
+  PropsParserContext parserContext{-1, contextContainer};
+
+  auto raw = RawProps(rawPropsValue);
+  ViewProps props(sourceProps);
+  raw.forEachItem([&](std::string_view name, const RawValue& value) {
+    props.setProp(parserContext, RAW_PROPS_KEY_HASH(name), name.data(), value);
+  });
+  return props;
+}
+
+void runBothParsers(
+    const std::function<
+        void(ViewProps (*)(const folly::dynamic&, const ViewProps&))>& testFn) {
+  testFn(&parse);
+  testFn(&parseWithIteratorSetter);
+}
+
 bool hasTrait(AccessibilityTraits traits, AccessibilityTraits expected) {
   return (traits & expected) == expected;
 }
@@ -190,6 +211,189 @@ TEST(AccessibilityPropsTest, unset_selected_omits_selected_trait) {
   EXPECT_TRUE(hasTrait(props.accessibilityTraits, AccessibilityTraits::Button));
   EXPECT_FALSE(
       hasTrait(props.accessibilityTraits, AccessibilityTraits::Selected));
+}
+
+TEST(AccessibilityPropsTest, maps_aria_label_and_restores_native_on_removal) {
+  runBothParsers([](auto parseFn) {
+    auto both = parseFn(
+        folly::dynamic::object("aria-label", "aria")(
+            "accessibilityLabel", "native"),
+        ViewProps());
+    EXPECT_EQ(both.accessibilityLabel, "aria");
+
+    auto updatedNative =
+        parseFn(folly::dynamic::object("accessibilityLabel", "native2"), both);
+    EXPECT_EQ(updatedNative.accessibilityLabel, "aria");
+
+    auto removedAria =
+        parseFn(folly::dynamic::object("aria-label", nullptr), updatedNative);
+    EXPECT_EQ(removedAria.accessibilityLabel, "native2");
+  });
+}
+
+TEST(AccessibilityPropsTest, maps_aria_labelledby_splitting_on_commas) {
+  runBothParsers([](auto parseFn) {
+    auto props = parseFn(
+        folly::dynamic::object("aria-labelledby", "first , second,third"),
+        ViewProps());
+    EXPECT_EQ(
+        props.accessibilityLabelledBy.value,
+        (std::vector<std::string>{"first", "second", "third"}));
+
+    auto cleared =
+        parseFn(folly::dynamic::object("aria-labelledby", nullptr), props);
+    EXPECT_TRUE(cleared.accessibilityLabelledBy.value.empty());
+  });
+}
+
+TEST(AccessibilityPropsTest, maps_aria_live_including_off_and_restores_native) {
+  runBothParsers([](auto parseFn) {
+    auto off = parseFn(
+        folly::dynamic::object("aria-live", "off")(
+            "accessibilityLiveRegion", "assertive"),
+        ViewProps());
+    EXPECT_EQ(off.accessibilityLiveRegion, AccessibilityLiveRegion::None);
+
+    auto polite = parseFn(folly::dynamic::object("aria-live", "polite"), off);
+    EXPECT_EQ(polite.accessibilityLiveRegion, AccessibilityLiveRegion::Polite);
+
+    auto restored =
+        parseFn(folly::dynamic::object("aria-live", nullptr), polite);
+    EXPECT_EQ(
+        restored.accessibilityLiveRegion, AccessibilityLiveRegion::Assertive);
+  });
+}
+
+TEST(AccessibilityPropsTest, maps_aria_modal_and_aria_hidden) {
+  runBothParsers([](auto parseFn) {
+    auto modal =
+        parseFn(folly::dynamic::object("aria-modal", true), ViewProps());
+    EXPECT_TRUE(modal.accessibilityViewIsModal);
+
+    auto hidden = parseFn(
+        folly::dynamic::object("importantForAccessibility", "yes")(
+            "aria-hidden", true),
+        ViewProps());
+    EXPECT_TRUE(hidden.accessibilityElementsHidden);
+    EXPECT_EQ(
+        hidden.importantForAccessibility,
+        ImportantForAccessibility::NoHideDescendants);
+
+    auto unhidden =
+        parseFn(folly::dynamic::object("aria-hidden", false), hidden);
+    EXPECT_FALSE(unhidden.accessibilityElementsHidden);
+    EXPECT_EQ(
+        unhidden.importantForAccessibility, ImportantForAccessibility::Yes);
+
+    auto removed =
+        parseFn(folly::dynamic::object("aria-hidden", nullptr), hidden);
+    EXPECT_FALSE(removed.accessibilityElementsHidden);
+    EXPECT_EQ(
+        removed.importantForAccessibility, ImportantForAccessibility::Yes);
+  });
+}
+
+TEST(
+    AccessibilityPropsTest,
+    merges_aria_state_props_with_accessibility_state_and_resets_when_removed) {
+  runBothParsers([](auto parseFn) {
+    auto ariaOnly = parseFn(
+        folly::dynamic::object("aria-busy", true)("aria-checked", "mixed")(
+            "aria-disabled", true)("aria-expanded", false)(
+            "aria-selected", true),
+        ViewProps());
+    ASSERT_TRUE(ariaOnly.accessibilityState.has_value());
+    EXPECT_TRUE(ariaOnly.accessibilityState->busy);
+    EXPECT_EQ(ariaOnly.accessibilityState->checked, AccessibilityState::Mixed);
+    EXPECT_TRUE(ariaOnly.accessibilityState->disabled);
+    EXPECT_EQ(ariaOnly.accessibilityState->expanded, std::optional(false));
+    EXPECT_EQ(ariaOnly.accessibilityState->selected, std::optional(true));
+    EXPECT_TRUE(
+        hasTrait(ariaOnly.accessibilityTraits, AccessibilityTraits::Selected));
+    EXPECT_TRUE(hasTrait(
+        ariaOnly.accessibilityTraits, AccessibilityTraits::NotEnabled));
+
+    auto cleared = parseFn(
+        folly::dynamic::object("aria-busy", nullptr)("aria-checked", nullptr)(
+            "aria-disabled", nullptr)("aria-expanded", nullptr)(
+            "aria-selected", nullptr),
+        ariaOnly);
+    EXPECT_FALSE(cleared.accessibilityState.has_value());
+    EXPECT_FALSE(
+        hasTrait(cleared.accessibilityTraits, AccessibilityTraits::Selected));
+    EXPECT_FALSE(
+        hasTrait(cleared.accessibilityTraits, AccessibilityTraits::NotEnabled));
+
+    auto merged = parseFn(
+        folly::dynamic::object("aria-selected", true)(
+            "accessibilityState",
+            folly::dynamic::object("busy", true)("selected", false)),
+        ViewProps());
+    ASSERT_TRUE(merged.accessibilityState.has_value());
+    EXPECT_TRUE(merged.accessibilityState->busy);
+    EXPECT_EQ(merged.accessibilityState->selected, std::optional(true));
+
+    auto afterStateUpdate = parseFn(
+        folly::dynamic::object(
+            "accessibilityState",
+            folly::dynamic::object("busy", false)("disabled", true)),
+        merged);
+    ASSERT_TRUE(afterStateUpdate.accessibilityState.has_value());
+    EXPECT_FALSE(afterStateUpdate.accessibilityState->busy);
+    EXPECT_TRUE(afterStateUpdate.accessibilityState->disabled);
+    EXPECT_EQ(
+        afterStateUpdate.accessibilityState->selected, std::optional(true));
+
+    auto afterAriaRemoved = parseFn(
+        folly::dynamic::object("aria-selected", nullptr), afterStateUpdate);
+    ASSERT_TRUE(afterAriaRemoved.accessibilityState.has_value());
+    EXPECT_TRUE(afterAriaRemoved.accessibilityState->disabled);
+    EXPECT_FALSE(afterAriaRemoved.accessibilityState->selected.has_value());
+  });
+}
+
+TEST(AccessibilityPropsTest, merges_aria_value_props_with_accessibility_value) {
+  runBothParsers([](auto parseFn) {
+    auto merged = parseFn(
+        folly::dynamic::object("aria-valuenow", 42)("aria-valuetext", "42%")(
+            "accessibilityValue",
+            folly::dynamic::object("min", 0)("max", 100)("now", 10)),
+        ViewProps());
+    EXPECT_EQ(merged.accessibilityValue.min, std::optional(0));
+    EXPECT_EQ(merged.accessibilityValue.max, std::optional(100));
+    EXPECT_EQ(merged.accessibilityValue.now, std::optional(42));
+    EXPECT_EQ(
+        merged.accessibilityValue.text, std::optional<std::string>("42%"));
+
+    auto removed = parseFn(
+        folly::dynamic::object("aria-valuenow", nullptr)(
+            "aria-valuetext", nullptr),
+        merged);
+    EXPECT_EQ(removed.accessibilityValue.now, std::optional(10));
+    EXPECT_FALSE(removed.accessibilityValue.text.has_value());
+  });
+}
+
+TEST(AccessibilityPropsTest, maps_id_to_native_id_and_restores_native_id) {
+  runBothParsers([](auto parseFn) {
+    auto both = parseFn(
+        folly::dynamic::object("id", "from-id")("nativeID", "from-native"),
+        ViewProps());
+    EXPECT_EQ(both.nativeId, "from-id");
+
+    auto updatedNative =
+        parseFn(folly::dynamic::object("nativeID", "from-native-2"), both);
+    EXPECT_EQ(updatedNative.nativeId, "from-id");
+
+    auto removedId =
+        parseFn(folly::dynamic::object("id", nullptr), updatedNative);
+    EXPECT_EQ(removedId.nativeId, "from-native-2");
+
+    auto idOnly = parseFn(folly::dynamic::object("id", "only"), ViewProps());
+    EXPECT_EQ(idOnly.nativeId, "only");
+    auto idCleared = parseFn(folly::dynamic::object("id", nullptr), idOnly);
+    EXPECT_EQ(idCleared.nativeId, "");
+  });
 }
 
 } // namespace facebook::react

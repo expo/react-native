@@ -24,22 +24,24 @@ TextProps::TextProps(
       onTextLayout(sourceProps.onTextLayout),
       isBlockInContainer(sourceProps.isBlockInContainer),
       isDisplayNone(sourceProps.isDisplayNone) {
-  rawProps.forEachItem([&](std::string_view name, const RawValue& value) {
-    if (name == "numberOfLines") {
-      fromRawValue(context, value, maximumNumberOfLines, 0);
-    } else if (name == "ellipsizeMode") {
-      fromRawValue(context, value, ellipsizeMode, EllipsizeMode::Tail);
-    } else if (name == "selectable") {
-      fromRawValue(context, value, isSelectable, false);
-    } else if (name == "onTextLayout") {
-      fromRawValue(context, value, onTextLayout, false);
-    } else if (name == "isBlockInContainer") {
-      fromRawValue(context, value, isBlockInContainer, false);
-    } else if (name == "display") {
-      isDisplayNone = value.hasType<std::string>() &&
-          static_cast<std::string>(value) == "none";
-    }
-  });
+  if (rawProps.hasUnparsedKeys()) {
+    rawProps.forEachItem([&](std::string_view name, const RawValue& value) {
+      if (name == "numberOfLines") {
+        fromRawValue(context, value, maximumNumberOfLines, 0);
+      } else if (name == "ellipsizeMode") {
+        fromRawValue(context, value, ellipsizeMode, EllipsizeMode::Tail);
+      } else if (name == "selectable") {
+        fromRawValue(context, value, isSelectable, false);
+      } else if (name == "onTextLayout") {
+        fromRawValue(context, value, onTextLayout, false);
+      } else if (name == "isBlockInContainer") {
+        fromRawValue(context, value, isBlockInContainer, false);
+      } else if (name == "display") {
+        isDisplayNone = value.hasType<std::string>() &&
+            static_cast<std::string>(value) == "none";
+      }
+    });
+  }
 }
 
 void TextProps::setProp(

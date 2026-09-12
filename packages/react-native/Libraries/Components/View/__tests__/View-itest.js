@@ -14,6 +14,7 @@ import '@react-native/fantom/src/setUpDefaultReactNativeEnvironment';
 
 import type {HostInstance} from 'react-native';
 
+import ViewNativeComponent from '../ViewNativeComponent';
 import * as Fantom from '@react-native/fantom';
 import nullthrows from 'nullthrows';
 import * as React from 'react';
@@ -792,6 +793,58 @@ describe('<View>', () => {
       });
 
       describe('overlapping aria-label and accessibilityLabel', () => {
+        it('clears accessibilityLabel for an explicitly null aria-label', () => {
+          const root = Fantom.createRoot();
+          const viewRef = createRef<HostInstance>();
+          const label = () =>
+            root.getRenderedOutput({props: ['accessibilityLabel']}).toJSX();
+
+          for (const ariaLabel of [null, undefined, null, 'override']) {
+            Fantom.runTask(() => {
+              root.render(
+                <ViewNativeComponent
+                  ref={viewRef}
+                  aria-label={ariaLabel}
+                  accessibilityLabel="fallback"
+                  accessible={true}
+                />,
+              );
+            });
+
+            const expected = ariaLabel === undefined ? 'fallback' : ariaLabel;
+            expect(label()).toEqual(
+              expected === null ? (
+                <rn-view />
+              ) : (
+                <rn-view accessibilityLabel={expected} />
+              ),
+            );
+          }
+
+          Fantom.runTask(() => {
+            root.render(
+              <ViewNativeComponent
+                ref={viewRef}
+                accessibilityLabel="fallback"
+                accessible
+              />,
+            );
+          });
+          expect(label()).toEqual(<rn-view accessibilityLabel="fallback" />);
+
+          Fantom.runTask(() => {
+            nullthrows(viewRef.current).setNativeProps({'aria-label': null});
+          });
+          expect(label()).toEqual(<rn-view />);
+          Fantom.runTask(() => {
+            nullthrows(viewRef.current).setNativeProps({
+              'aria-label': undefined,
+            });
+          });
+          expect(label()).toEqual(<rn-view accessibilityLabel="fallback" />);
+          root.destroy();
+        });
+
         it('preserves accessibilityLabel when aria-label is removed', () => {
           const root = Fantom.createRoot();
 

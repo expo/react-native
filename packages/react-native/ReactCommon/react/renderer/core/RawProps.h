@@ -118,6 +118,15 @@ class RawProps final {
   bool isEmpty() const noexcept;
 
   /*
+   * Returns `true` if `parse()` encountered any key not registered with the
+   * `RawPropsParser` (for example `aria-*`, `id`, or `tabIndex`).
+   */
+  bool hasUnparsedKeys() const noexcept
+  {
+    return hasUnparsedKeys_;
+  }
+
+  /*
    * Returns a const unowning pointer to `RawValue` of a prop with a given name.
    * Returns `nullptr` if a prop with the given name does not exist.
    */
@@ -201,6 +210,7 @@ class RawProps final {
    */
   mutable std::vector<RawPropsValueIndex> keyIndexToValueIndex_;
   mutable std::vector<RawValue> values_;
+  mutable bool hasUnparsedKeys_{false};
 };
 
 /*
