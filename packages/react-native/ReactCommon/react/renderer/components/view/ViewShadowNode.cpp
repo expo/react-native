@@ -243,7 +243,7 @@ static_assert(
     sizeof(TextAttributes) <= 248,
     "TextAttributes grew; it is copied and compared throughout the text stack");
 static_assert(
-    sizeof(ViewProps) <= 1568,
+    sizeof(ViewProps) <= 1576,
     "ViewProps grew; every mounted View holds one, plus one per pending "
     "generation during commits");
 #else
@@ -291,7 +291,7 @@ static_assert(
     sizeof(TextAttributes) <= 376,
     "TextAttributes grew; it is copied and compared throughout the text stack");
 static_assert(
-    sizeof(ViewProps) <= 2208,
+    sizeof(ViewProps) <= 2216,
     "ViewProps grew; every mounted View holds one, plus one per pending "
     "generation during commits");
 #endif

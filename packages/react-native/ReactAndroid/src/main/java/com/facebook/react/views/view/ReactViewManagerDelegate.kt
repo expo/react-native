@@ -32,6 +32,8 @@ internal class ReactViewManagerDelegate(viewManager: ReactViewManager) :
       ViewProps.BACKGROUND_IMAGE -> mViewManager.setBackgroundImage(view, value as ReadableArray?)
       ViewProps.EXPERIMENTAL_BACKGROUND_IMAGE ->
           mViewManager.setExperimentalBackgroundImage(view, value as ReadableArray?)
+      ViewProps.EXPERIMENTAL_BACKGROUND_ATTACHMENT_FIXED ->
+          mViewManager.setExperimentalBackgroundAttachmentFixed(view, value as Boolean? ?: false)
       ViewProps.BACKGROUND_SIZE -> mViewManager.setBackgroundSize(view, value as ReadableArray?)
       ViewProps.EXPERIMENTAL_BACKGROUND_SIZE ->
           mViewManager.setExperimentalBackgroundSize(view, value as ReadableArray?)
