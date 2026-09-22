@@ -103,6 +103,9 @@ class TextMeasureCacheKey final {
   // both ways ever occupies two entries, which is a paragraph with an inline
   // element in it.
   bool needsFragmentRects{false};
+  // Whether the entry's width is the run's longest line or the width it was
+  // given (`experimental_hugsWrappedLines`): the same layout, a different size
+  bool hugsWrappedLines{false};
 };
 
 // The Key type that is used for Line Measure Cache.
@@ -407,7 +410,8 @@ inline bool operator==(const TextMeasureCacheKey &lhs, const TextMeasureCacheKey
   return areAttributedStringsEquivalentLayoutWise(lhs.attributedString, rhs.attributedString) &&
       lhs.paragraphAttributes.equalsForTextCache(rhs.paragraphAttributes) &&
       lhs.layoutConstraints == rhs.layoutConstraints && exactFloatEquality(lhs.pointScaleFactor, rhs.pointScaleFactor) &&
-      lhs.needsFragmentRects == rhs.needsFragmentRects;
+      lhs.needsFragmentRects == rhs.needsFragmentRects &&
+      lhs.hugsWrappedLines == rhs.hugsWrappedLines;
 }
 
 inline bool operator==(const LineMeasureCacheKey &lhs, const LineMeasureCacheKey &rhs)
@@ -452,12 +456,14 @@ template <>
 struct hash<facebook::react::TextMeasureCacheKey> {
   size_t operator()(const facebook::react::TextMeasureCacheKey &key) const
   {
-    return facebook::react::detail::hashConstrainedTextCacheKey(
+    auto seed = facebook::react::detail::hashConstrainedTextCacheKey(
         attributedStringHashLayoutWise(key.attributedString),
         key.paragraphAttributes,
         key.layoutConstraints,
         key.pointScaleFactor,
         key.needsFragmentRects);
+    facebook::react::hash_combine(seed, key.hugsWrappedLines);
+    return seed;
   }
 };
 
