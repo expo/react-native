@@ -59,6 +59,9 @@ void TextAttributes::apply(TextAttributes textAttributes) {
   letterSpacing = !std::isnan(textAttributes.letterSpacing)
       ? textAttributes.letterSpacing
       : letterSpacing;
+  baselineShift = !std::isnan(textAttributes.baselineShift)
+      ? textAttributes.baselineShift
+      : baselineShift;
   textTransform = textAttributes.textTransform.has_value()
       ? textAttributes.textTransform
       : textTransform;
@@ -217,6 +220,7 @@ bool TextAttributes::equals(const TextAttributes& rhs) const {
       equal(opacity, rhs.opacity) && equal(fontSize, rhs.fontSize) &&
       equal(fontSizeMultiplier, rhs.fontSizeMultiplier) &&
       equal(letterSpacing, rhs.letterSpacing) &&
+      equal(baselineShift, rhs.baselineShift) &&
       equal(lineHeight, rhs.lineHeight) &&
       equal(textShadowRadius, rhs.textShadowRadius);
 }
