@@ -47,8 +47,12 @@ using TextCanvas = SkCanvas;
 SkFont applyFont(TextCanvas *canvas, const TextAttributes &attributes);
 
 void registerFont(const std::string &filePath);
-TextLayout
-layoutText(TextCanvas *canvas, const AttributedString &text, const ParagraphAttributes &paragraph, Float maximumWidth);
+TextLayout layoutText(
+    TextCanvas *canvas,
+    const AttributedString &text,
+    const ParagraphAttributes &paragraph,
+    Float maximumWidth,
+    bool needsFragmentRects = false);
 void paintText(TextCanvas *canvas, const TextLayout &layout, Float width);
 
 class FantomTextLayoutManager : public TextLayoutManager {

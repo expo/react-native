@@ -22,6 +22,45 @@ import {createRef} from 'react';
 import {Text, View} from 'react-native';
 
 describe('ViewNativeComponent inside Text (no TextAncestorContext reset)', () => {
+  it('measures and stamps a Text inside ViewNativeComponent inside Text', () => {
+    const viewRef = createRef<HostInstance>();
+    const innerTextRef = createRef<HostInstance>();
+    const wrapperViewRef = createRef<HostInstance>();
+    const root = Fantom.createRoot({viewportWidth: 300, viewportHeight: 300});
+
+    Fantom.runTask(() => {
+      root.render(
+        <View>
+          <Text>
+            Outer{' '}
+            <ViewNativeComponent ref={viewRef} collapsable={false}>
+              <Text ref={innerTextRef}>Inner</Text>
+            </ViewNativeComponent>
+          </Text>
+          <Text>
+            Outer{' '}
+            <View ref={wrapperViewRef} collapsable={false}>
+              <Text>Inner</Text>
+            </View>
+          </Text>
+        </View>,
+      );
+    });
+
+    const viewBounds = nullthrows(viewRef.current).getBoundingClientRect();
+    const wrapperBounds = nullthrows(
+      wrapperViewRef.current,
+    ).getBoundingClientRect();
+    expect(viewBounds.width).toBeCloseTo(wrapperBounds.width, 1);
+    expect(viewBounds.height).toBeCloseTo(wrapperBounds.height, 1);
+
+    const textBounds = nullthrows(innerTextRef.current).getBoundingClientRect();
+    expect(textBounds.width).toBeGreaterThan(0);
+    expect(textBounds.height).toBeGreaterThan(0);
+
+    root.destroy();
+  });
+
   it('publishes text runs for virtual Text children under ViewNativeComponent', () => {
     const viewRef = createRef<HostInstance>();
     const root = Fantom.createRoot({viewportWidth: 300, viewportHeight: 300});
@@ -132,6 +171,53 @@ describe('ViewNativeComponent inside Text (no TextAncestorContext reset)', () =>
     root.destroy();
   });
 
+  it('lays out sibling Texts in column and row flex inside ViewNativeComponent', () => {
+    const colFirstRef = createRef<HostInstance>();
+    const colSecondRef = createRef<HostInstance>();
+    const rowFirstRef = createRef<HostInstance>();
+    const rowSecondRef = createRef<HostInstance>();
+    const root = Fantom.createRoot({viewportWidth: 400, viewportHeight: 400});
+
+    Fantom.runTask(() => {
+      root.render(
+        <View>
+          <Text>
+            Outer{' '}
+            <ViewNativeComponent collapsable={false}>
+              <Text ref={colFirstRef}>First</Text>
+              <Text ref={colSecondRef}>Second</Text>
+            </ViewNativeComponent>
+          </Text>
+          <Text>
+            Outer{' '}
+            <ViewNativeComponent
+              collapsable={false}
+              style={{flexDirection: 'row'}}>
+              <Text ref={rowFirstRef}>First</Text>
+              <Text ref={rowSecondRef}>Second</Text>
+            </ViewNativeComponent>
+          </Text>
+        </View>,
+      );
+    });
+
+    const colFirst = nullthrows(colFirstRef.current).getBoundingClientRect();
+    const colSecond = nullthrows(colSecondRef.current).getBoundingClientRect();
+    expect(colFirst.width).toBeGreaterThan(0);
+    expect(colSecond.width).toBeGreaterThan(0);
+    expect(colSecond.top).toBeGreaterThan(colFirst.top);
+    expect(colSecond.top).toBeGreaterThanOrEqual(colFirst.bottom - 0.5);
+
+    const rowFirst = nullthrows(rowFirstRef.current).getBoundingClientRect();
+    const rowSecond = nullthrows(rowSecondRef.current).getBoundingClientRect();
+    expect(rowFirst.width).toBeGreaterThan(0);
+    expect(rowSecond.width).toBeGreaterThan(0);
+    expect(rowSecond.left).toBeGreaterThan(rowFirst.left);
+    expect(rowSecond.left).toBeGreaterThanOrEqual(rowFirst.right - 0.5);
+
+    root.destroy();
+  });
+
   it('updates and removes inner Text under ViewNativeComponent inside Text', () => {
     const viewRef = createRef<HostInstance>();
     const emptyWrapperRef = createRef<HostInstance>();
@@ -194,6 +280,45 @@ describe('ViewNativeComponent inside Text (no TextAncestorContext reset)', () =>
     expect(nullthrows(viewRef.current).getBoundingClientRect().width).toBe(
       emptyWidth,
     );
+
+    root.destroy();
+  });
+
+  it('handles deeply nested Views and inline Views inside inner Text', () => {
+    const deepRef = createRef<HostInstance>();
+    const nestedAttachmentRef = createRef<HostInstance>();
+    const root = Fantom.createRoot({viewportWidth: 300, viewportHeight: 300});
+
+    Fantom.runTask(() => {
+      root.render(
+        <Text>
+          Outer{' '}
+          <ViewNativeComponent collapsable={false}>
+            <ViewNativeComponent ref={deepRef} collapsable={false}>
+              <Text>
+                Hello{' '}
+                <ViewNativeComponent
+                  ref={nestedAttachmentRef}
+                  collapsable={false}
+                  style={{width: 24, height: 16}}
+                />{' '}
+                <Text style={{fontWeight: 'bold'}}>World</Text>
+              </Text>
+            </ViewNativeComponent>
+          </ViewNativeComponent>
+        </Text>,
+      );
+    });
+
+    const bounds = nullthrows(deepRef.current).getBoundingClientRect();
+    expect(bounds.width).toBeGreaterThan(24);
+    expect(bounds.height).toBeGreaterThanOrEqual(16);
+
+    const attachmentBounds = nullthrows(
+      nestedAttachmentRef.current,
+    ).getBoundingClientRect();
+    expect(attachmentBounds.width).toBeCloseTo(24, 1);
+    expect(attachmentBounds.height).toBeCloseTo(16, 1);
 
     root.destroy();
   });

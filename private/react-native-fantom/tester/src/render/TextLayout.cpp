@@ -323,17 +323,26 @@ std::string fallbackFamily(
   return attributes.fontFamily;
 }
 
-AttributedString resolveFontFallback(
+struct ResolvedFragments {
+  AttributedString string;
+  std::vector<size_t> sourceIndices;
+};
+
+ResolvedFragments resolveFontFallback(
     SkCanvas* canvas,
     const AttributedString& text) {
-  AttributedString resolved;
+  ResolvedFragments resolved;
   const auto emoji = emojiTypeface();
-  for (const auto& fragment : text.getFragments()) {
+  const auto& fragments = text.getFragments();
+  for (size_t fragmentIndex = 0; fragmentIndex < fragments.size();
+       ++fragmentIndex) {
+    const auto& fragment = fragments[fragmentIndex];
     const auto font = applyFont(canvas, fragment.textAttributes);
     if (fragment.isAttachment() ||
         (hasGlyphs(font, fragment.string) &&
          !hasColorEmoji(fragment.string, emoji))) {
-      resolved.appendFragment(AttributedString::Fragment{fragment});
+      resolved.string.appendFragment(AttributedString::Fragment{fragment});
+      resolved.sourceIndices.push_back(fragmentIndex);
       continue;
     }
     auto run = fragment;
@@ -347,7 +356,8 @@ AttributedString resolveFontFallback(
           ? fragment.textAttributes.fontFamily
           : fallbackFamily(character, fragment.textAttributes);
       if (family != run.textAttributes.fontFamily && !run.string.empty()) {
-        resolved.appendFragment(AttributedString::Fragment{run});
+        resolved.string.appendFragment(AttributedString::Fragment{run});
+        resolved.sourceIndices.push_back(fragmentIndex);
         run.string.clear();
       }
       run.textAttributes.fontFamily = family;
@@ -355,7 +365,8 @@ AttributedString resolveFontFallback(
       start = end;
     }
     if (!run.string.empty()) {
-      resolved.appendFragment(std::move(run));
+      resolved.string.appendFragment(std::move(run));
+      resolved.sourceIndices.push_back(fragmentIndex);
     }
   }
   return resolved;
@@ -521,13 +532,51 @@ TextLayout layoutText(
     SkCanvas* canvas,
     const AttributedString& text,
     const ParagraphAttributes& paragraph,
-    Float maximumWidth) {
+    Float maximumWidth,
+    bool needsFragmentRects) {
   TextLayout result;
   TextLine line;
   const auto maxLines = paragraph.maximumNumberOfLines > 0
       ? paragraph.maximumNumberOfLines
       : std::numeric_limits<int>::max();
+  std::vector<Rect> fragmentRects;
+  std::vector<bool> hasFragmentRect;
+  struct PendingLineBox {
+    size_t sourceIndex;
+    Float x;
+    Float width;
+  };
+  std::vector<PendingLineBox> pendingLineBoxes;
+  if (needsFragmentRects) {
+    fragmentRects.resize(text.getFragments().size());
+    hasFragmentRect.assign(text.getFragments().size(), false);
+  }
   auto finishLine = [&] {
+    const Float lineY = result.measurement.size.height;
+    if (needsFragmentRects &&
+        static_cast<int>(result.lines.size()) < maxLines) {
+      for (const auto& box : pendingLineBoxes) {
+        const Rect rect{
+            .origin = {.x = box.x, .y = lineY},
+            .size = {.width = box.width, .height = line.height}};
+        if (!hasFragmentRect[box.sourceIndex]) {
+          fragmentRects[box.sourceIndex] = rect;
+          hasFragmentRect[box.sourceIndex] = true;
+        } else {
+          auto& acc = fragmentRects[box.sourceIndex];
+          const Float minX = std::min(acc.origin.x, rect.origin.x);
+          const Float minY = std::min(acc.origin.y, rect.origin.y);
+          const Float maxX = std::max(
+              acc.origin.x + acc.size.width, rect.origin.x + rect.size.width);
+          const Float maxY = std::max(
+              acc.origin.y + acc.size.height, rect.origin.y + rect.size.height);
+          acc = Rect{
+              .origin = {.x = minX, .y = minY},
+              .size = {.width = maxX - minX, .height = maxY - minY}};
+        }
+      }
+    }
+    pendingLineBoxes.clear();
     result.measurement.size.width =
         std::max(result.measurement.size.width, line.width);
     result.measurement.size.height += line.height;
@@ -536,7 +585,11 @@ TextLayout layoutText(
   };
 
   const auto resolved = resolveFontFallback(canvas, text);
-  for (const auto& fragment : resolved.getFragments()) {
+  const auto& resolvedFragments = resolved.string.getFragments();
+  for (size_t resolvedIndex = 0; resolvedIndex < resolvedFragments.size();
+       ++resolvedIndex) {
+    const auto& fragment = resolvedFragments[resolvedIndex];
+    const auto sourceIndex = resolved.sourceIndices[resolvedIndex];
     const auto selectedFont = applyFont(canvas, fragment.textAttributes);
     SkFontMetrics font{};
     selectedFont.getMetrics(&font);
@@ -555,6 +608,12 @@ TextLayout layoutText(
           .blob = nullptr};
     };
     auto append = [&](const std::string& token, ShapedText shaped) {
+      if (needsFragmentRects) {
+        pendingLineBoxes.push_back(
+            {.sourceIndex = sourceIndex,
+             .x = line.width,
+             .width = shaped.width});
+      }
       line.runs.push_back(
           {token,
            fragment.textAttributes,
@@ -574,6 +633,10 @@ TextLayout layoutText(
       const auto size = fragment.parentShadowView.layoutMetrics.frame.size;
       if (line.width > 0 && line.width + size.width > maximumWidth) {
         finishLine();
+      }
+      if (needsFragmentRects) {
+        pendingLineBoxes.push_back(
+            {.sourceIndex = sourceIndex, .x = line.width, .width = size.width});
       }
       result.measurement.attachments.push_back(
           {.frame =
@@ -653,7 +716,9 @@ TextLayout layoutText(
           std::max(result.measurement.size.width, result.lines.back().width);
     }
   }
-
+  if (needsFragmentRects) {
+    result.measurement.fragmentRects = std::move(fragmentRects);
+  }
   return result;
 }
 
@@ -738,10 +803,13 @@ TextMeasurement FantomTextLayoutManager::measure(
   if (ReactNativeFeatureFlags::enableStringChildren()) {
     return TextLayoutManager::measure(text, paragraph, context, constraints);
   }
-  auto result =
-      layoutText(
-          nullptr, text.getValue(), paragraph, constraints.maximumSize.width)
-          .measurement;
+  auto result = layoutText(
+                    nullptr,
+                    text.getValue(),
+                    paragraph,
+                    constraints.maximumSize.width,
+                    context.needsFragmentRects)
+                    .measurement;
   result.size = constraints.clamp(result.size);
   return result;
 }

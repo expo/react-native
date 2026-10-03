@@ -138,6 +138,11 @@ class InlineContentShadowNode final
   std::vector<InlineAttachmentPlacement> getInlineAttachmentPlacements(
       const LayoutContext &layoutContext) const override;
 
+  std::vector<PendingInlineElementMetrics> stampInlineElementMetrics(
+      const LayoutContext &layoutContext,
+      Point contentOrigin,
+      const LayoutMetrics &ownerLayoutMetrics) const override;
+
   const ParagraphAttributes &getContentParagraphAttributes() const override
   {
     return paragraphAttributes_;

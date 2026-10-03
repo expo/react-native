@@ -24,6 +24,7 @@ import {Text} from 'react-native';
 for (const display of ['flex', 'block'] as const) {
   it(`hides and restores nested Text in a display:${display} View`, () => {
     const root = Fantom.createRoot();
+    const textRef = createRef<HostInstance>();
 
     for (const hidden of [true, false, true]) {
       Fantom.runTask(() => {
@@ -31,7 +32,7 @@ for (const display of ['flex', 'block'] as const) {
           <TextAncestorContext value={true}>
             <ViewNativeComponent collapsable={false} style={{display}}>
               <Text>Visible sibling</Text>
-              <Text style={hidden ? {display: 'none'} : null}>
+              <Text ref={textRef} style={hidden ? {display: 'none'} : null}>
                 Text to hide
                 <ViewNativeComponent
                   testID="nested-attachment"
@@ -47,12 +48,15 @@ for (const display of ['flex', 'block'] as const) {
         root.getRenderedOutput({props: ['testID']}).toJSX(),
       );
       expect(output).toContain('Visible sibling');
+      const bounds = nullthrows(textRef.current).getBoundingClientRect();
       if (hidden) {
         expect(output).not.toContain('Text to hide');
         expect(output).not.toContain('nested-attachment');
+        expect(bounds.width).toBe(0);
       } else {
         expect(output).toContain('Text to hide');
         expect(output).toContain('nested-attachment');
+        expect(bounds.width).toBeGreaterThan(0);
       }
     }
 
