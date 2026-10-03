@@ -189,6 +189,7 @@ inline bool areTextAttributesEquivalentLayoutWise(const TextAttributes &lhs, con
       exactFloatEquality(lhs.fontSize, rhs.fontSize) &&
       exactFloatEquality(lhs.fontSizeMultiplier, rhs.fontSizeMultiplier) &&
       exactFloatEquality(lhs.letterSpacing, rhs.letterSpacing) && exactFloatEquality(lhs.lineHeight, rhs.lineHeight) &&
+      exactFloatEquality(lhs.baselineShift, rhs.baselineShift) &&
       exactFloatEquality(lhs.maxFontSizeMultiplier, rhs.maxFontSizeMultiplier) && lhs.textEffects == rhs.textEffects;
 }
 
@@ -240,6 +241,7 @@ size_t hashCacheTextAttributes(const TextAttributes &attributes)
   facebook::react::hash_combine(seed, textCacheFloatBits(attributes.maxFontSizeMultiplier));
   combineTextCacheFloatPair(seed, attributes.fontSize, attributes.fontSizeMultiplier);
   combineTextCacheFloatPair(seed, attributes.letterSpacing, attributes.lineHeight);
+  facebook::react::hash_combine(seed, textCacheFloatBits(attributes.baselineShift));
   if constexpr (IncludeDisplayAttributes) {
     size_t textEffectsHash = 0;
     for (const auto &effect : attributes.textEffects) {
