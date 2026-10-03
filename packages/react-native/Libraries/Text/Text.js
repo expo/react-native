@@ -18,6 +18,7 @@ import type {
 import type {NativeTextProps} from './TextNativeComponent';
 import type {PressRetentionOffset, TextProps} from './TextProps';
 
+import {enableStringChildren} from '../../src/private/featureflags/ReactNativeFeatureFlags';
 import {getNativeElementReference} from '../../src/private/webapis/dom/nodes/internals/NodeInternals';
 import NativeDOM from '../../src/private/webapis/dom/nodes/specs/NativeDOM';
 import * as PressabilityDebug from '../Pressability/PressabilityDebug';
@@ -259,6 +260,9 @@ const TextImpl: component(
   if (_numberOfLines !== undefined) {
     processedProps.numberOfLines = _numberOfLines;
   }
+  if (ellipsizeMode !== undefined) {
+    processedProps.ellipsizeMode = ellipsizeMode;
+  }
   if (_selectable !== undefined) {
     processedProps.selectable = _selectable;
   }
@@ -294,6 +298,9 @@ const TextImpl: component(
   if (hasTextAncestor) {
     processedProps.disabled = disabled;
     processedProps.children = children;
+    if (enableStringChildren()) {
+      processedProps.isBlockInContainer = true;
+    }
     if (isPressable) {
       return (
         <PressableVirtualText

@@ -27,6 +27,10 @@ export type NativeTextProps = Readonly<{
   // react-native-windows. It can be used to only hit test virtual text spans
   // that have pressable events attached to them.
   isPressable?: ?boolean,
+  // Marks virtual <Text> rendered by Text.js so a display:block View container
+  // keeps it in its own anonymous block box (matching ParagraphShadowNode)
+  // while raw NativeVirtualText stays inline.
+  isBlockInContainer?: ?boolean,
 }>;
 
 const textViewConfig = {
@@ -61,9 +65,19 @@ const textViewConfig = {
 
 const virtualTextViewConfig = {
   validAttributes: {
+    ellipsizeMode: true,
+    isBlockInContainer: true,
     isHighlighted: true,
     isPressable: true,
     maxFontSizeMultiplier: true,
+    numberOfLines: true,
+    onTextLayout: true,
+    selectable: true,
+  },
+  directEventTypes: {
+    topTextLayout: {
+      registrationName: 'onTextLayout',
+    },
   },
   uiViewClassName: 'RCTVirtualText',
 } as const;

@@ -7,6 +7,10 @@
 
 #include "InlineContentShadowNode.h"
 
+#include <react/renderer/components/text/TextProps.h>
+#include <mutex>
+#include <unordered_map>
+
 #include <react/renderer/components/text/InlineElementMetrics.h>
 
 #include <algorithm>
@@ -328,6 +332,35 @@ void measureAtomicInlines(
 
 } // namespace
 
+bool InlineContentShadowNode::preservesVerbatimWhitespace() const {
+  return getChildren().size() == 1 &&
+      std::string_view{getChildren()[0]->getComponentName()} == "Text";
+}
+
+void InlineContentShadowNode::collapseWhitespaceIfNeeded(
+    AttributedString& attributedString) const {
+  if (!preservesVerbatimWhitespace()) {
+    collapseWhitespace(attributedString);
+  }
+}
+
+void InlineContentShadowNode::initFromVirtualTextChild() {
+  if (!preservesVerbatimWhitespace()) {
+    return;
+  }
+  const auto* textProps =
+      dynamic_cast<const TextProps*>(getChildren()[0]->getProps().get());
+  if (textProps == nullptr) {
+    return;
+  }
+  isSelectable_ = textProps->isSelectable;
+  if (textProps->maximumNumberOfLines > 0) {
+    paragraphAttributes_.maximumNumberOfLines = textProps->maximumNumberOfLines;
+    paragraphAttributes_.ellipsizeMode = textProps->ellipsizeMode;
+  }
+}
+
+
 void InlineContentShadowNode::setTextLayoutManager(
     std::shared_ptr<const TextLayoutManager> textLayoutManager) {
   ensureUnsealed();
@@ -372,14 +405,14 @@ Float InlineContentShadowNode::lineBaseline(
       attachments,
       layoutContext,
       LayoutConstraints{.minimumSize = {0, 0}, .maximumSize = size});
-  collapseWhitespace(attributedString);
+  collapseWhitespaceIfNeeded(attributedString);
   attributedString.setBaseTextAttributes(textAttributes);
 
   if constexpr (TextLayoutManagerExtended::supportsLineMeasurement()) {
     auto lines = TextLayoutManagerExtended(*textLayoutManager_)
                      .measureLines(
                          AttributedStringBox{attributedString},
-                         ParagraphAttributes{},
+                         paragraphAttributes_,
                          size);
     if (lines.empty()) {
       return 0;
@@ -437,7 +470,7 @@ InlineContentShadowNode::getInlineAttachmentPlacements(
               placementRunWidth > 0 ? placementRunWidth
                                     : std::numeric_limits<Float>::infinity(),
               std::numeric_limits<Float>::infinity()}});
-  collapseWhitespace(attributedString);
+  collapseWhitespaceIfNeeded(attributedString);
   attributedString.setBaseTextAttributes(textAttributes);
   if (attributedString.isEmpty()) {
     return placements;
@@ -452,7 +485,7 @@ InlineContentShadowNode::getInlineAttachmentPlacements(
   };
   auto measurement = textLayoutManager_->measure(
       AttributedStringBox{attributedString},
-      ParagraphAttributes{},
+      paragraphAttributes_,
       textLayoutContext,
       LayoutConstraints{.minimumSize = boxSize, .maximumSize = boxSize});
 
@@ -501,7 +534,7 @@ AttributedString InlineContentShadowNode::getContentAttributedString(
           .maximumSize = {
               runWidth > 0 ? runWidth : std::numeric_limits<Float>::infinity(),
               std::numeric_limits<Float>::infinity()}});
-  collapseWhitespace(attributedString);
+  collapseWhitespaceIfNeeded(attributedString);
   attributedString.setBaseTextAttributes(textAttributes);
   return attributedString;
 }
@@ -542,7 +575,7 @@ Size InlineContentShadowNode::measureContent(
       *defaultCascadeTextAttributes());
   measureAtomicInlines(
       attributedString, attachments, layoutContext, layoutConstraints);
-  collapseWhitespace(attributedString);
+  collapseWhitespaceIfNeeded(attributedString);
   attributedString.setBaseTextAttributes(textAttributes);
 
   if (attributedString.isEmpty()) {
@@ -573,10 +606,100 @@ Size InlineContentShadowNode::measureContent(
   return textLayoutManager_
       ->measure(
           AttributedStringBox{attributedString},
-          ParagraphAttributes{},
+          paragraphAttributes_,
           textLayoutContext,
           measureConstraints)
       .size;
 }
+
+namespace {
+
+struct LastDispatchedTextLayout {
+  std::weak_ptr<const EventEmitter> emitter;
+  LinesMeasurements lines;
+};
+
+// Deduplicates `onTextLayout` per virtual Text's EventEmitter across repeated
+// inline-attachment layout passes and ShadowNode clones (matching
+// `ParagraphEventEmitter::onTextLayout`).
+bool shouldDispatchTextLayout(
+    Tag tag,
+    const std::shared_ptr<const EventEmitter>& emitter,
+    const LinesMeasurements& lines) {
+  static std::mutex mutex;
+  static std::unordered_map<Tag, LastDispatchedTextLayout> lastByTag;
+  std::scoped_lock lock(mutex);
+  auto it = lastByTag.find(tag);
+  if (it != lastByTag.end()) {
+    auto existingEmitter = it->second.emitter.lock();
+    if (existingEmitter == emitter && it->second.lines == lines) {
+      return false;
+    }
+    it->second.emitter = emitter;
+    it->second.lines = lines;
+    return true;
+  }
+  if (lastByTag.size() >= 64) {
+    for (auto entry = lastByTag.begin(); entry != lastByTag.end();) {
+      if (entry->second.emitter.expired()) {
+        entry = lastByTag.erase(entry);
+      } else {
+        ++entry;
+      }
+    }
+  }
+  lastByTag.emplace(tag, LastDispatchedTextLayout{emitter, lines});
+  return true;
+}
+
+} // namespace
+
+void InlineContentShadowNode::dispatchTextLayoutIfNeeded(
+    const LayoutContext& layoutContext) const {
+  if (!preservesVerbatimWhitespace() || textLayoutManager_ == nullptr) {
+    return;
+  }
+  const auto& textChild = getChildren()[0];
+  const auto* textProps =
+      dynamic_cast<const TextProps*>(textChild->getProps().get());
+  if (textProps == nullptr || !textProps->onTextLayout) {
+    return;
+  }
+  if constexpr (TextLayoutManagerExtended::supportsLineMeasurement()) {
+    const auto runSize = getLayoutMetrics().frame.size;
+    auto attributedString = getContentAttributedString(layoutContext.fontSizeMultiplier);
+    const auto lines = TextLayoutManagerExtended(*textLayoutManager_)
+                           .measureLines(
+                               AttributedStringBox{std::move(attributedString)},
+                               paragraphAttributes_,
+                               runSize);
+    const auto emitter = textChild->getEventEmitter();
+    if (!shouldDispatchTextLayout(textChild->getTag(), emitter, lines)) {
+      return;
+    }
+
+    emitter->dispatchEvent("textLayout", [lines](jsi::Runtime& runtime) {
+      auto payload = jsi::Object(runtime);
+      auto jsiLines = jsi::Array(runtime, lines.size());
+      for (size_t i = 0; i < lines.size(); ++i) {
+        const auto& line = lines[i];
+        auto jsiLine = jsi::Object(runtime);
+        jsiLine.setProperty(runtime, "text", line.text);
+        jsiLine.setProperty(runtime, "x", line.frame.origin.x);
+        jsiLine.setProperty(runtime, "y", line.frame.origin.y);
+        jsiLine.setProperty(runtime, "width", line.frame.size.width);
+        jsiLine.setProperty(runtime, "height", line.frame.size.height);
+        jsiLine.setProperty(runtime, "descender", line.descender);
+        jsiLine.setProperty(runtime, "capHeight", line.capHeight);
+        jsiLine.setProperty(runtime, "ascender", line.ascender);
+        jsiLine.setProperty(runtime, "xHeight", line.xHeight);
+        jsiLines.setValueAtIndex(runtime, i, jsiLine);
+      }
+      payload.setProperty(runtime, "lines", jsiLines);
+      return payload;
+    });
+  }
+}
+
 
 } // namespace facebook::react

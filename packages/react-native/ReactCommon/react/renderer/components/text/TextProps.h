@@ -11,6 +11,7 @@
 
 #include <React/Graphics.h>
 #include <React/RendererCore.h>
+#include <react/renderer/attributedstring/ParagraphAttributes.h>
 #include <react/renderer/attributedstring/TextAttributes.h>
 #include <react/renderer/components/text/BaseTextProps.h>
 
@@ -24,6 +25,16 @@ class TextProps : public Props, public BaseTextProps {
   void
   setProp(const PropsParserContext &context, RawPropsPropNameHash hash, const char *propName, const RawValue &value);
 
+  // Parsed so a virtual <Text> wrapped in an anonymous View run can honor
+  // paragraph-level clamping, selection, layout events, and blockification in
+  // display:block Views without a TextAncestorContext reset.
+  int maximumNumberOfLines{0};
+  EllipsizeMode ellipsizeMode{EllipsizeMode::Tail};
+  bool isSelectable{false};
+  bool onTextLayout{false};
+  bool isBlockInContainer{false};
+  bool isDisplayNone{false};
+
 #pragma mark - DebugStringConvertible
 
 #if RN_DEBUG_STRING_CONVERTIBLE
@@ -33,6 +44,12 @@ class TextProps : public Props, public BaseTextProps {
 #ifdef RN_SERIALIZABLE_STATE
   ComponentName getDiffPropsImplementationTarget() const override;
   folly::dynamic getDiffProps(const Props *prevProps) const override;
+
+ private:
+  template <ComponentName, typename, typename, typename, typename>
+  friend class ConcreteShadowNode;
+
+  void initializeDynamicProps(const TextProps &sourceProps, const RawProps &rawProps);
 #endif
 };
 

@@ -24,6 +24,11 @@ MapBuffer ViewState::getMapBuffer() const {
     runBuilder.putDouble(3, run.frame.size.width);
     runBuilder.putDouble(4, run.frame.size.height);
     runBuilder.putInt(5, run.documentOrder);
+    runBuilder.putInt(8, run.paragraphAttributes.maximumNumberOfLines);
+    runBuilder.putInt(9, static_cast<int>(run.paragraphAttributes.ellipsizeMode));
+    if (run.isSelectable) {
+      runBuilder.putBool(10, true);
+    }
     runs.push_back(runBuilder.build());
   }
   auto builder = MapBufferBuilder();

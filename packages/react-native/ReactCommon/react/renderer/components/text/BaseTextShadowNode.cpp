@@ -40,6 +40,11 @@ void BaseTextShadowNode::buildAttributedString(
     const TextAttributes& initialTextAttributes) {
   bool lastFragmentWasRawText = false;
   for (const auto& childNode : parentNode.getChildren()) {
+    const auto childTraits = childNode->getTraits();
+    if (childTraits.check(ShadowNodeTraits::Trait::BlockifiedText) &&
+        childTraits.check(ShadowNodeTraits::Trait::Hidden)) {
+      continue;
+    }
     // Character data: the first-class `#text` node.
     auto* textNode = dynamic_cast<const TextNodeShadowNode*>(childNode.get());
     if (textNode != nullptr) {

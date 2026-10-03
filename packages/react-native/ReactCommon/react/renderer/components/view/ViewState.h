@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include <react/renderer/attributedstring/ParagraphAttributes.h>
+
 #include <vector>
 
 #include <react/renderer/attributedstring/AttributedString.h>
@@ -39,10 +41,13 @@ class ViewState final {
      * painting order), rather than drawing all text on top.
      */
     int documentOrder{0};
+    ParagraphAttributes paragraphAttributes{};
+    bool isSelectable{false};
 
     bool operator==(const TextRun &other) const
     {
-      return attributedString == other.attributedString && frame == other.frame && documentOrder == other.documentOrder;
+      return attributedString == other.attributedString && frame == other.frame && documentOrder == other.documentOrder &&
+          paragraphAttributes == other.paragraphAttributes && isSelectable == other.isSelectable;
     }
     bool operator!=(const TextRun &other) const
     {

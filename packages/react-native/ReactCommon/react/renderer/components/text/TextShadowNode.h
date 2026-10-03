@@ -28,23 +28,47 @@ class TextShadowNode : public ConcreteShadowNode<TextComponentName, ShadowNode, 
   static constexpr ShadowNodeTraits BaseTraits()
   {
     auto traits = ConcreteShadowNode::BaseTraits();
+    // Text and all inline text elements (the intrinsics <b>/<i>/<span>/<u>/… and the unknown
+    // fallback are TextShadowNode subclasses) flow inline in a View's anonymous IFC.
+    traits.set(ShadowNodeTraits::Trait::InlineText);
 #ifdef ANDROID
     traits.set(ShadowNodeTraits::Trait::FormsView);
 #endif
     return traits;
   }
 
-  using ConcreteShadowNode::ConcreteShadowNode;
-
-#ifdef ANDROID
   using BaseShadowNode = ConcreteShadowNode<TextComponentName, ShadowNode, TextProps, TextEventEmitter>;
 
   TextShadowNode(const ShadowNodeFragment &fragment, const ShadowNodeFamily::Shared &family, ShadowNodeTraits traits)
       : BaseShadowNode(fragment, family, traits), BaseTextShadowNode()
   {
+    updateTextTraits();
+#ifdef ANDROID
     orderIndex_ = std::numeric_limits<decltype(orderIndex_)>::max();
-  }
 #endif
+  }
+
+  TextShadowNode(const ShadowNode &sourceShadowNode, const ShadowNodeFragment &fragment)
+      : BaseShadowNode(sourceShadowNode, fragment), BaseTextShadowNode()
+  {
+    updateTextTraits();
+  }
+
+ private:
+  void updateTextTraits()
+  {
+    const auto &props = getConcreteProps();
+    if (props.isBlockInContainer) {
+      traits_.set(ShadowNodeTraits::Trait::BlockifiedText);
+    } else {
+      traits_.unset(ShadowNodeTraits::Trait::BlockifiedText);
+    }
+    if (props.isBlockInContainer && props.isDisplayNone) {
+      traits_.set(ShadowNodeTraits::Trait::Hidden);
+    } else {
+      traits_.unset(ShadowNodeTraits::Trait::Hidden);
+    }
+  }
 };
 
 } // namespace facebook::react

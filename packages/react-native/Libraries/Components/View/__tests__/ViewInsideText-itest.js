@@ -1,0 +1,328 @@
+/**
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ *
+ * @fantom_flags enableStringChildren:true
+ * @flow strict-local
+ * @format
+ */
+
+import '@react-native/fantom/src/setUpDefaultReactNativeEnvironment';
+
+import type {HostInstance} from 'react-native';
+
+import TextAncestorContext from '../../../Text/TextAncestorContext';
+import ViewNativeComponent from '../ViewNativeComponent';
+import * as Fantom from '@react-native/fantom';
+import nullthrows from 'nullthrows';
+import * as React from 'react';
+import {createRef} from 'react';
+import {Text, View} from 'react-native';
+
+describe('ViewNativeComponent inside Text (no TextAncestorContext reset)', () => {
+  it('publishes text runs for virtual Text children under ViewNativeComponent', () => {
+    const viewRef = createRef<HostInstance>();
+    const root = Fantom.createRoot({viewportWidth: 300, viewportHeight: 300});
+
+    Fantom.runTask(() => {
+      root.render(
+        <TextAncestorContext value={true}>
+          <ViewNativeComponent ref={viewRef} collapsable={false}>
+            <Text>
+              Hello <Text style={{fontWeight: 'bold'}}>World</Text>
+            </Text>
+          </ViewNativeComponent>
+        </TextAncestorContext>,
+      );
+    });
+
+    const rendered = JSON.stringify(root.getRenderedOutput().toJSX()) ?? '';
+    expect(rendered).toContain('Hello ');
+    expect(rendered).toContain('World');
+
+    // Removing the virtual Text clears the View's text runs and collapses its width.
+    Fantom.runTask(() => {
+      root.render(
+        <TextAncestorContext value={true}>
+          <ViewNativeComponent ref={viewRef} collapsable={false} />
+        </TextAncestorContext>,
+      );
+    });
+
+    const cleared = JSON.stringify(root.getRenderedOutput().toJSX()) ?? '';
+    expect(cleared).not.toContain('Hello');
+    expect(cleared).not.toContain('World');
+    expect(nullthrows(viewRef.current).getBoundingClientRect().height).toBe(0);
+
+    root.destroy();
+  });
+
+  it('does not leak outer Text fontSize to inner Text under ViewNativeComponent', () => {
+    const nativeViewRef = createRef<HostInstance>();
+    const wrapperViewRef = createRef<HostInstance>();
+    const root = Fantom.createRoot({viewportWidth: 400, viewportHeight: 400});
+
+    Fantom.runTask(() => {
+      root.render(
+        <View>
+          <Text style={{fontSize: 40}}>
+            Outer{' '}
+            <ViewNativeComponent ref={nativeViewRef} collapsable={false}>
+              <Text>Inner</Text>
+            </ViewNativeComponent>
+          </Text>
+          <Text style={{fontSize: 40}}>
+            Outer{' '}
+            <View ref={wrapperViewRef} collapsable={false}>
+              <Text>Inner</Text>
+            </View>
+          </Text>
+        </View>,
+      );
+    });
+
+    const nativeBounds = nullthrows(
+      nativeViewRef.current,
+    ).getBoundingClientRect();
+    const wrapperBounds = nullthrows(
+      wrapperViewRef.current,
+    ).getBoundingClientRect();
+
+    expect(nativeBounds.width).toBeCloseTo(wrapperBounds.width, 1);
+    expect(nativeBounds.height).toBeCloseTo(wrapperBounds.height, 1);
+
+    root.destroy();
+  });
+
+  it('preserves newlines verbatim in inner Text under ViewNativeComponent', () => {
+    const singleLineRef = createRef<HostInstance>();
+    const multiLineRef = createRef<HostInstance>();
+    const root = Fantom.createRoot({viewportWidth: 300, viewportHeight: 300});
+
+    Fantom.runTask(() => {
+      root.render(
+        <View>
+          <Text>
+            Outer{' '}
+            <ViewNativeComponent ref={singleLineRef} collapsable={false}>
+              <Text>Line 1</Text>
+            </ViewNativeComponent>
+          </Text>
+          <Text>
+            Outer{' '}
+            <ViewNativeComponent ref={multiLineRef} collapsable={false}>
+              <Text>{'Line 1\nLine 2'}</Text>
+            </ViewNativeComponent>
+          </Text>
+        </View>,
+      );
+    });
+
+    const singleHeight = nullthrows(
+      singleLineRef.current,
+    ).getBoundingClientRect().height;
+    const multiHeight = nullthrows(
+      multiLineRef.current,
+    ).getBoundingClientRect().height;
+
+    expect(multiHeight).toBeGreaterThan(singleHeight * 1.5);
+
+    root.destroy();
+  });
+
+  it('updates and removes inner Text under ViewNativeComponent inside Text', () => {
+    const viewRef = createRef<HostInstance>();
+    const emptyWrapperRef = createRef<HostInstance>();
+    const root = Fantom.createRoot({viewportWidth: 300, viewportHeight: 300});
+
+    Fantom.runTask(() => {
+      root.render(
+        <View>
+          <Text>
+            Outer{' '}
+            <ViewNativeComponent ref={viewRef} collapsable={false}>
+              <Text>Short</Text>
+            </ViewNativeComponent>
+          </Text>
+          <Text>
+            Outer <View ref={emptyWrapperRef} collapsable={false} />
+          </Text>
+        </View>,
+      );
+    });
+
+    const shortWidth = nullthrows(viewRef.current).getBoundingClientRect().width;
+    const emptyWidth = nullthrows(
+      emptyWrapperRef.current,
+    ).getBoundingClientRect().width;
+    expect(shortWidth).toBeGreaterThan(emptyWidth);
+
+    Fantom.runTask(() => {
+      root.render(
+        <View>
+          <Text>
+            Outer{' '}
+            <ViewNativeComponent ref={viewRef} collapsable={false}>
+              <Text>Much longer text content</Text>
+            </ViewNativeComponent>
+          </Text>
+          <Text>
+            Outer <View ref={emptyWrapperRef} collapsable={false} />
+          </Text>
+        </View>,
+      );
+    });
+
+    const longWidth = nullthrows(viewRef.current).getBoundingClientRect().width;
+    expect(longWidth).toBeGreaterThan(shortWidth);
+
+    Fantom.runTask(() => {
+      root.render(
+        <View>
+          <Text>
+            Outer <ViewNativeComponent ref={viewRef} collapsable={false} />
+          </Text>
+          <Text>
+            Outer <View ref={emptyWrapperRef} collapsable={false} />
+          </Text>
+        </View>,
+      );
+    });
+
+    expect(nullthrows(viewRef.current).getBoundingClientRect().width).toBe(
+      emptyWidth,
+    );
+
+    root.destroy();
+  });
+
+  it('forwards onTextLayout for Text inside ViewNativeComponent inside Text', () => {
+    const events: Array<ReadonlyArray<{readonly text: string, ...}>> = [];
+    const root = Fantom.createRoot({viewportWidth: 300, viewportHeight: 300});
+
+    const renderWithWidth = (width: number) => {
+      Fantom.runTask(() => {
+        root.render(
+          <Text>
+            Outer{' '}
+            <ViewNativeComponent collapsable={false} style={{width}}>
+              <Text
+                onTextLayout={event => {
+                  events.push(event.nativeEvent.lines);
+                }}>
+                one two three four five six seven eight nine ten
+              </Text>
+            </ViewNativeComponent>
+          </Text>,
+        );
+      });
+      Fantom.flushAllNativeEvents();
+    };
+
+    renderWithWidth(80);
+    expect(events.length).toBe(1);
+    const wrappedLines = events[0];
+    expect(wrappedLines.length).toBeGreaterThan(2);
+    expect(wrappedLines.map(line => line.text).join('')).toContain('one');
+
+    // Re-rendering with unchanged layout does not re-dispatch onTextLayout.
+    renderWithWidth(80);
+    expect(events.length).toBe(1);
+
+    // Widening re-wraps and dispatches updated line measurements.
+    renderWithWidth(260);
+    expect(events.length).toBe(2);
+    expect(events[1].length).toBeLessThan(wrappedLines.length);
+
+    root.destroy();
+  });
+
+  it('keeps sibling Texts on separate lines in a display:block View inside Text', () => {
+    const blockRef = createRef<HostInstance>();
+    const wrapperBlockRef = createRef<HostInstance>();
+    const singleLineRef = createRef<HostInstance>();
+    const root = Fantom.createRoot({viewportWidth: 300, viewportHeight: 300});
+
+    Fantom.runTask(() => {
+      root.render(
+        <View>
+          <Text>
+            Outer{' '}
+            <ViewNativeComponent
+              ref={singleLineRef}
+              collapsable={false}
+              style={{display: 'block', width: 200}}>
+              <Text>First</Text>
+            </ViewNativeComponent>
+          </Text>
+          <Text>
+            Outer{' '}
+            <ViewNativeComponent
+              ref={blockRef}
+              collapsable={false}
+              style={{display: 'block', width: 200}}>
+              <Text>First</Text>
+              <Text>Second</Text>
+            </ViewNativeComponent>
+          </Text>
+          <Text>
+            Outer{' '}
+            <View
+              ref={wrapperBlockRef}
+              collapsable={false}
+              style={{display: 'block', width: 200}}>
+              <Text>First</Text>
+              <Text>Second</Text>
+            </View>
+          </Text>
+        </View>,
+      );
+    });
+
+    const singleBounds = nullthrows(
+      singleLineRef.current,
+    ).getBoundingClientRect();
+    const nativeBounds = nullthrows(blockRef.current).getBoundingClientRect();
+    const wrapperBounds = nullthrows(
+      wrapperBlockRef.current,
+    ).getBoundingClientRect();
+    expect(nativeBounds.height).toBeGreaterThan(singleBounds.height * 1.5);
+    expect(nativeBounds.height).toBeCloseTo(wrapperBounds.height, 1);
+
+    root.destroy();
+  });
+
+  it('does not clamp or fire onTextLayout for a plain Text nested directly inside Text', () => {
+    const outerRef = createRef<HostInstance>();
+    const singleLineRef = createRef<HostInstance>();
+    const onInnerTextLayout = jest.fn();
+    const root = Fantom.createRoot({viewportWidth: 300, viewportHeight: 300});
+
+    Fantom.runTask(() => {
+      root.render(
+        <View>
+          <Text ref={singleLineRef}>a b</Text>
+          <Text ref={outerRef}>
+            a
+            <Text numberOfLines={1} onTextLayout={onInnerTextLayout}>
+              {'b\nc\nd'}
+            </Text>
+          </Text>
+        </View>,
+      );
+    });
+    Fantom.flushAllNativeEvents();
+
+    const singleHeight = nullthrows(
+      singleLineRef.current,
+    ).getBoundingClientRect().height;
+    const outerHeight = nullthrows(outerRef.current).getBoundingClientRect()
+      .height;
+    expect(outerHeight).toBeGreaterThan(singleHeight * 2);
+    expect(onInnerTextLayout).not.toHaveBeenCalled();
+
+    root.destroy();
+  });
+});

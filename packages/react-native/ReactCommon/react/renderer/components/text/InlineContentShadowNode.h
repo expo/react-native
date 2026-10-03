@@ -42,6 +42,7 @@ class InlineContentShadowNode final
       ShadowNodeTraits traits)
       : ConcreteShadowNode(fragment, family, traits)
   {
+    initFromVirtualTextChild();
   }
 
   InlineContentShadowNode(const ShadowNode &sourceShadowNode, const ShadowNodeFragment &fragment)
@@ -49,7 +50,9 @@ class InlineContentShadowNode final
         // A clone must keep the cascade its source was stamped with: boxes
         // are cloned by state progression, and a fresh default here is text
         // dropping to the default font on re-render.
-        inheritedCascade_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).inheritedCascade_)
+        inheritedCascade_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).inheritedCascade_),
+        paragraphAttributes_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).paragraphAttributes_),
+        isSelectable_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).isSelectable_)
   {
   }
 
@@ -135,7 +138,26 @@ class InlineContentShadowNode final
   std::vector<InlineAttachmentPlacement> getInlineAttachmentPlacements(
       const LayoutContext &layoutContext) const override;
 
+  const ParagraphAttributes &getContentParagraphAttributes() const override
+  {
+    return paragraphAttributes_;
+  }
+
+  bool isContentSelectable() const override
+  {
+    return isSelectable_;
+  }
+
+  void dispatchTextLayoutIfNeeded(const LayoutContext &layoutContext) const override;
+
  private:
+  bool preservesVerbatimWhitespace() const;
+  void collapseWhitespaceIfNeeded(AttributedString &attributedString) const;
+  void initFromVirtualTextChild();
+
+  ParagraphAttributes paragraphAttributes_{};
+  bool isSelectable_{false};
+
   // The baseline of the run's first or last line.
   Float lineBaseline(const LayoutContext &layoutContext, Size size, bool lastLine) const;
 

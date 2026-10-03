@@ -205,11 +205,12 @@ void collectMountedViews(
     size_t childIndex,
     std::vector<MountedView>& mountedViews) {
   const auto traits = node.getTraits();
-  if (
+  if (traits.check(ShadowNodeTraits::Trait::Hidden)
 #ifdef ANDROID
-      ReactNativeFeatureFlags::useTraitHiddenOnAndroid() &&
+      && (traits.check(ShadowNodeTraits::Trait::BlockifiedText) ||
+          ReactNativeFeatureFlags::useTraitHiddenOnAndroid())
 #endif
-      traits.check(ShadowNodeTraits::Trait::Hidden)) {
+  ) {
     return;
   }
   const bool forceFlatten =
@@ -336,7 +337,9 @@ void AbstractViewShadowNode<concreteComponentName, ViewPropsT>::
             .attributedString =
                 contentAccessor->getContentAttributedString(fontSizeMultiplier),
             .frame = box->getLayoutMetrics().frame,
-            .documentOrder = documentOrder});
+            .documentOrder = documentOrder,
+            .paragraphAttributes = contentAccessor->getContentParagraphAttributes(),
+            .isSelectable = contentAccessor->isContentSelectable()});
   }
 
   if (this->state_ == nullptr) {
@@ -377,6 +380,10 @@ void AbstractViewShadowNode<concreteComponentName, ViewPropsT>::
     const auto boxFrame = box->getLayoutMetrics().frame;
     const auto* accessor =
         dynamic_cast<const InlineTextContentAccessor*>(box.get());
+
+    if (accessor != nullptr) {
+      accessor->dispatchTextLayoutIfNeeded(layoutContext);
+    }
 
     const auto placements = accessor != nullptr
         ? accessor->getInlineAttachmentPlacements(layoutContext)

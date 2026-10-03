@@ -53,13 +53,18 @@ void reorderInPlaceIfNeeded(std::vector<ShadowViewNodePair*>& pairs) noexcept {
  * Whether the slicer leaves out `shadowNode` and its descendants.
  */
 bool isHiddenWhenSlicing(const ShadowNode& shadowNode) {
+  const auto traits = shadowNode.getTraits();
+  if (!traits.check(ShadowNodeTraits::Trait::Hidden)) {
+    return false;
+  }
   // T153547836: Disabled on Android because the mounting infrastructure
-  // is not fully ready yet.
-  return
+  // is not fully ready yet. Virtual Text has no Yoga box to hide its children.
 #ifdef ANDROID
-      ReactNativeFeatureFlags::useTraitHiddenOnAndroid() &&
+  return traits.check(ShadowNodeTraits::Trait::BlockifiedText) ||
+      ReactNativeFeatureFlags::useTraitHiddenOnAndroid();
+#else
+  return true;
 #endif
-      shadowNode.getTraits().check(ShadowNodeTraits::Trait::Hidden);
 }
 
 /*

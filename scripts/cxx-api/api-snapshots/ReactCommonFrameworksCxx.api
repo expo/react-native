@@ -1464,19 +1464,25 @@ class facebook::react::InlineContentShadowNode : public facebook::react::Concret
   public std::shared_ptr<const facebook::react::TextAttributes> inheritedCascade_;
   public virtual Float baseline(const facebook::react::LayoutContext& layoutContext, facebook::react::Size size) const override;
   public virtual Float lastLineBaseline(const facebook::react::LayoutContext& layoutContext, facebook::react::Size size) const override;
+  public virtual bool isContentSelectable() const override;
+  public virtual const facebook::react::ParagraphAttributes& getContentParagraphAttributes() const override;
   public virtual const std::shared_ptr<const facebook::react::TextAttributes>* getStoredCascade() const override;
   public virtual facebook::react::AttributedString getContentAttributedString(Float fontSizeMultiplier) const override;
   public virtual facebook::react::Size measureContent(const facebook::react::LayoutContext& layoutContext, const facebook::react::LayoutConstraints& layoutConstraints) const override;
   public virtual std::shared_ptr<const TextLayoutManager> getContentTextLayoutManager() const override;
   public virtual std::vector<facebook::react::InlineAttachmentPlacement> getInlineAttachmentPlacements(const facebook::react::LayoutContext& layoutContext) const override;
+  public virtual void dispatchTextLayoutIfNeeded(const facebook::react::LayoutContext& layoutContext) const override;
   public virtual void setInheritedCascade(const std::shared_ptr<const facebook::react::TextAttributes>& cascade) override;
   public void setTextLayoutManager(std::shared_ptr<const TextLayoutManager> textLayoutManager);
 }
 
 class facebook::react::InlineTextContentAccessor {
+  public virtual bool isContentSelectable() const;
+  public virtual const facebook::react::ParagraphAttributes& getContentParagraphAttributes() const = 0;
   public virtual facebook::react::AttributedString getContentAttributedString(Float fontSizeMultiplier) const = 0;
   public virtual std::shared_ptr<const TextLayoutManager> getContentTextLayoutManager() const = 0;
   public virtual std::vector<facebook::react::InlineAttachmentPlacement> getInlineAttachmentPlacements(const facebook::react::LayoutContext& layoutContext) const = 0;
+  public virtual void dispatchTextLayoutIfNeeded(const facebook::react::LayoutContext&) const;
   public virtual ~InlineTextContentAccessor() = default;
 }
 
@@ -2384,6 +2390,7 @@ class facebook::react::ShadowNodeTraits {
 enum facebook::react::ShadowNodeTraits::Trait : int32_t {
   AnonymousBox,
   BaselineYogaNode,
+  BlockifiedText,
   ChildrenAreShared,
   ChildrenFormStackingContext,
   DirtyYogaNode,
@@ -2689,11 +2696,20 @@ class facebook::react::TextNodeShadowNode : public facebook::react::ConcreteShad
 class facebook::react::TextProps : public facebook::react::Props, public facebook::react::BaseTextProps {
   public TextProps() = default;
   public TextProps(const facebook::react::PropsParserContext& context, const facebook::react::TextProps& sourceProps, const facebook::react::RawProps& rawProps);
+  public bool isBlockInContainer;
+  public bool isDisplayNone;
+  public bool isSelectable;
+  public bool onTextLayout;
+  public facebook::react::EllipsizeMode ellipsizeMode;
+  public int maximumNumberOfLines;
   public void setProp(const facebook::react::PropsParserContext& context, facebook::react::RawPropsPropNameHash hash, const char* propName, const facebook::react::RawValue& value);
 }
 
 class facebook::react::TextShadowNode : public facebook::react::ConcreteShadowNode<facebook::react::TextComponentName, facebook::react::ShadowNode, facebook::react::TextProps, facebook::react::TextEventEmitter>, public facebook::react::BaseTextShadowNode {
+  public TextShadowNode(const facebook::react::ShadowNode& sourceShadowNode, const facebook::react::ShadowNodeFragment& fragment);
+  public TextShadowNode(const facebook::react::ShadowNodeFragment& fragment, const facebook::react::ShadowNodeFamily::Shared& family, facebook::react::ShadowNodeTraits traits);
   public static constexpr facebook::react::ShadowNodeTraits BaseTraits();
+  public using BaseShadowNode = facebook::react::ConcreteShadowNode<facebook::react::TextComponentName, facebook::react::ShadowNode, facebook::react::TextProps, facebook::react::TextEventEmitter>;
 }
 
 class facebook::react::TimerManager {
@@ -2962,9 +2978,11 @@ class facebook::react::ViewState {
 }
 
 struct facebook::react::ViewState::TextRun {
+  public bool isSelectable;
   public bool operator!=(const facebook::react::ViewState::TextRun& other) const;
   public bool operator==(const facebook::react::ViewState::TextRun& other) const;
   public facebook::react::AttributedString attributedString;
+  public facebook::react::ParagraphAttributes paragraphAttributes;
   public facebook::react::Rect frame;
   public int documentOrder;
 }

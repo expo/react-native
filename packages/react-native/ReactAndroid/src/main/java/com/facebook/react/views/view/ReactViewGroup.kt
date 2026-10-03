@@ -20,12 +20,17 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.os.Build
+import android.text.Layout
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewStructure
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
+import android.widget.TextView
 import com.facebook.common.logging.FLog
 import com.facebook.react.R
 import com.facebook.react.bridge.ReactNoCrashSoftException
@@ -65,6 +70,7 @@ import com.facebook.react.uimanager.ReactClippingViewGroupHelper.calculateClippi
 import com.facebook.react.uimanager.ReactCompoundViewGroup
 import com.facebook.react.uimanager.ReactOverflowViewWithInset
 import com.facebook.react.uimanager.ReactPointerEventsView
+import com.facebook.react.uimanager.TouchTargetHelper
 import com.facebook.react.uimanager.style.BorderRadiusProp
 import com.facebook.react.uimanager.style.BorderStyle
 import com.facebook.react.uimanager.style.LogicalEdge
@@ -232,6 +238,8 @@ public open class ReactViewGroup public constructor(context: Context?) :
 
     sendPendingAccessibilityHoverExit()
 
+    clearSelectableTextRunHosts()
+
     // Set default field values
     initView()
     overflowInset.setEmpty()
@@ -267,7 +275,7 @@ public open class ReactViewGroup public constructor(context: Context?) :
   }
 
   override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
-    // No-op since UIManager handles actually laying out children.
+    selectableTextRunHosts.forEach { (run, host) -> layoutSelectableTextRunHost(host, run) }
   }
 
   @SuppressLint("MissingSuperCall")
@@ -535,6 +543,7 @@ public open class ReactViewGroup public constructor(context: Context?) :
       _removeClippedSubviews = newValue
       childrenRemovedWhileTransitioning = null
       if (newValue) {
+        detachSelectableTextRunHosts()
         val clippingRect = Rect()
         calculateClippingRect(this, clippingRect)
         this.clippingRect = clippingRect
@@ -550,6 +559,7 @@ public open class ReactViewGroup public constructor(context: Context?) :
         }
         this.allChildren = allChildren
         updateClippingRect()
+        attachSelectableTextRunHosts()
       } else {
         // Add all clipped views back, deallocate additional arrays, remove layoutChangeListener
         val childArray = checkNotNull(allChildren)
@@ -901,12 +911,14 @@ public open class ReactViewGroup public constructor(context: Context?) :
 
   internal fun removeAllViewsWithSubviewClippingEnabled() {
     check(_removeClippedSubviews)
+    detachSelectableTextRunHosts()
     val allChildren = checkNotNull(allChildren)
     for (i in 0..<allChildrenCount) {
       allChildren[i]?.removeOnLayoutChangeListener(childrenLayoutChangeListener)
     }
     removeAllViewsInLayout()
     allChildrenCount = 0
+    attachSelectableTextRunHosts()
   }
 
   /**
@@ -1085,10 +1097,12 @@ public open class ReactViewGroup public constructor(context: Context?) :
     // after paints over it. Runs before any child (documentOrder 0) paint first (under all
     // children); drawChild paints the runs that follow each child as it is drawn.
     nextTextRunToDraw = 0
-    drawTextRunsThrough(canvas, 0)
+    nextSelectableTextRunToDraw = 0
+    val drawingTime = getDrawingTime()
+    drawTextRunsThrough(canvas, 0, drawingTime)
     super.dispatchDraw(canvas)
     // Runs after the last child, or after children that were not drawn, paint above everything
-    drawTextRunsThrough(canvas, Int.MAX_VALUE)
+    drawTextRunsThrough(canvas, Int.MAX_VALUE, drawingTime)
   }
 
   /**
@@ -1098,6 +1112,7 @@ public open class ReactViewGroup public constructor(context: Context?) :
    */
   private var textRunLayouts: List<TextRunLayout>? = null
   private var nextTextRunToDraw = 0
+  private var nextSelectableTextRunToDraw = 0
 
   /**
    * The theme's primary text color, which text with no color of its own draws in (CSS's
@@ -1111,15 +1126,164 @@ public open class ReactViewGroup public constructor(context: Context?) :
    * [documentOrder] is the number of mounted child views that precede the run, so it can be painted
    * in the correct z-order relative to those children.
    */
+  /**
+   * Private [TextView] host for a selectable anonymous text run, providing native Android range
+   * selection with handles while staying excluded from React's child indices. Configured with the
+   * same layout settings as [ReactViewManager]'s `StaticLayout.Builder` so line breaks match the
+   * measured run.
+   */
+  private class SelectableTextRunHostView(context: Context) : TextView(context) {
+    private var textRun: TextRunLayout? = null
+
+    init {
+      setTextIsSelectable(true)
+      background = null
+      setPadding(0, 0, 0, 0)
+      includeFontPadding = true
+      setLineSpacing(0f, 1f)
+      letterSpacing = 0f
+      breakStrategy = Layout.BREAK_STRATEGY_SIMPLE
+      hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
+      textAlignment = View.TEXT_ALIGNMENT_GRAVITY
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        isFallbackLineSpacing = true
+      }
+    }
+
+    fun update(run: TextRunLayout) {
+      textRun = run
+      maxLines = if (run.maxLines > 0) run.maxLines else Int.MAX_VALUE
+      ellipsize = if (run.maxLines > 0) run.ellipsize else null
+      gravity =
+          when (run.layout.alignment) {
+            Layout.Alignment.ALIGN_CENTER -> Gravity.CENTER_HORIZONTAL
+            Layout.Alignment.ALIGN_OPPOSITE -> Gravity.END
+            else -> Gravity.START
+          }
+      textDirection =
+          if (
+              run.layout.lineCount > 0 &&
+                  run.layout.getParagraphDirection(0) == Layout.DIR_RIGHT_TO_LEFT
+          ) {
+            View.TEXT_DIRECTION_RTL
+          } else {
+            View.TEXT_DIRECTION_LTR
+          }
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        justificationMode = run.justificationMode
+      }
+      setTextSize(TypedValue.COMPLEX_UNIT_PX, run.layout.paint.textSize)
+      setTextColor(run.layout.paint.color)
+      setText(run.layout.text, BufferType.SPANNABLE)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+      val owner = parent as? ReactViewGroup
+      val run = textRun
+      if (event.actionMasked == MotionEvent.ACTION_DOWN && owner != null && run != null) {
+        val x = event.x + left - owner.scrollX
+        val y = event.y + top - owner.scrollY
+        if (owner.shouldYieldTextRunTouch(run, x, y)) {
+          return false
+        }
+      }
+      return super.onTouchEvent(event)
+    }
+  }
+
+  private val selectableTextRunHosts = ArrayList<Pair<TextRunLayout, SelectableTextRunHostView>>()
+
+  private fun layoutSelectableTextRunHost(host: SelectableTextRunHostView, run: TextRunLayout) {
+    val w = run.layout.width.coerceAtLeast(0)
+    val h = run.layout.height.coerceAtLeast(0)
+    host.measure(
+        MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+        MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY),
+    )
+    val l = run.left.toInt()
+    val t = run.top.toInt()
+    host.layout(l, t, l + w, t + h)
+  }
+
+  private fun detachSelectableTextRunHosts() {
+    selectableTextRunHosts.forEach { (_, host) ->
+      if (host.parent === this) {
+        removeViewInLayout(host)
+      }
+    }
+  }
+
+  private fun attachSelectableTextRunHosts() {
+    selectableTextRunHosts.forEach { (run, host) ->
+      if (host.parent !== this) {
+        addViewInLayout(
+            host,
+            childCount,
+            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT),
+            true,
+        )
+      }
+      layoutSelectableTextRunHost(host, run)
+    }
+  }
+
+  private fun clearSelectableTextRunHosts() {
+    detachSelectableTextRunHosts()
+    selectableTextRunHosts.clear()
+  }
+
+  private fun updateSelectableTextRunHosts(runs: List<TextRunLayout>?) {
+    val selectableRuns = runs?.filter { it.isSelectable }.orEmpty()
+    if (selectableRuns.isEmpty()) {
+      clearSelectableTextRunHosts()
+      return
+    }
+    while (selectableTextRunHosts.size > selectableRuns.size) {
+      val (_, host) = selectableTextRunHosts.removeAt(selectableTextRunHosts.lastIndex)
+      if (host.parent === this) {
+        removeViewInLayout(host)
+      }
+    }
+    for (index in selectableRuns.indices) {
+      val run = selectableRuns[index]
+      val host =
+          if (index < selectableTextRunHosts.size) {
+            selectableTextRunHosts[index].second
+          } else {
+            SelectableTextRunHostView(context)
+          }
+      host.update(run)
+      if (index < selectableTextRunHosts.size) {
+        selectableTextRunHosts[index] = run to host
+      } else {
+        selectableTextRunHosts.add(run to host)
+      }
+    }
+    attachSelectableTextRunHosts()
+  }
+
   public class TextRunLayout(
       @JvmField public val layout: android.text.Layout,
       @JvmField public val left: Float,
       @JvmField public val top: Float,
       @JvmField public val documentOrder: Int,
-  )
+  ) {
+    @JvmField internal var isSelectable: Boolean = false
+    @JvmField internal var maxLines: Int = 0
+    @JvmField internal var ellipsize: TextUtils.TruncateAt? = null
+    @JvmField internal var justificationMode: Int = Layout.JUSTIFICATION_MODE_NONE
+  }
+
+  internal val reactChildCount: Int
+    get() = childCount - selectableTextRunHosts.count { it.second.parent === this }
+
+  internal fun removeAllReactChildren() {
+    removeViews(0, reactChildCount)
+  }
 
   public fun setTextRunLayouts(runs: List<TextRunLayout>?) {
     textRunLayouts = runs
+    updateSelectableTextRunHosts(runs)
     invalidate()
   }
 
@@ -1161,13 +1325,20 @@ public open class ReactViewGroup public constructor(context: Context?) :
    * Draws the runs not drawn yet whose [TextRunLayout.documentOrder] is at most [documentOrder].
    * Runs arrive in document order, so their document orders never decrease.
    */
-  private fun drawTextRunsThrough(canvas: Canvas, documentOrder: Int) {
+  private fun drawTextRunsThrough(canvas: Canvas, documentOrder: Int, drawingTime: Long) {
     val runs = textRunLayouts ?: return
     while (
         nextTextRunToDraw < runs.size && runs[nextTextRunToDraw].documentOrder <= documentOrder
     ) {
-      drawTextRun(canvas, runs[nextTextRunToDraw])
-      nextTextRunToDraw++
+      val run = runs[nextTextRunToDraw++]
+      if (run.isSelectable) {
+        val host = selectableTextRunHosts[nextSelectableTextRunToDraw++].second
+        if (host.parent === this) {
+          super.drawChild(canvas, host, drawingTime)
+        }
+      } else {
+        drawTextRun(canvas, run)
+      }
     }
   }
 
@@ -1188,70 +1359,113 @@ public open class ReactViewGroup public constructor(context: Context?) :
     return indexOfChild(child)
   }
 
+  private fun hasTouchTargetAboveRun(documentOrder: Int, x: Float, y: Float): Boolean {
+    for (index in reactChildCount - 1 downTo 0) {
+      val child = getChildAt(index)
+      if (mountedIndexOf(child) < documentOrder) {
+        break
+      }
+      if (TouchTargetHelper.hasTouchTargetInChild(this, child, x, y)) {
+        return true
+      }
+    }
+    return false
+  }
+
   // ReactCompoundViewGroup: the painted text runs are not real child views, so touch targeting must
   // resolve a point inside a run to the react tag of the fragment under it — the same ReactTagSpan
   // lookup ReactTextView does.
   private fun reactTagForTextRunTouch(touchX: Float, touchY: Float): Int? {
     val runs = textRunLayouts ?: return null
-    for (run in runs) {
-      val layout = run.layout
-      val localX = touchX - run.left
-      val localY = touchY - run.top
-      if (localX < 0f || localY < 0f || localY > layout.height.toFloat()) {
-        continue
-      }
-      val text = layout.text
-      if (text !is android.text.Spanned) {
-        continue
-      }
-      val line = layout.getLineForVertical(localY.toInt())
-      if (localX < layout.getLineLeft(line) || localX > layout.getLineRight(line)) {
-        continue
-      }
-      val index =
-          try {
-            layout.getOffsetForHorizontal(line, localX)
-          } catch (e: ArrayIndexOutOfBoundsException) {
-            continue
-          }
-      // An atomic inline — an <img>, an inline-block, an inline-flex — is an
-      // attachment in the run AND a real mounted child view sitting on top of
-      // it. Claiming the point here would intercept the touch before that child
-      // ever sees it, so a tap on the box resolved to this View instead of to
-      // the box. Decline, and let the ordinary child hit-test run.
-      // The offset is a CURSOR position, so a point over the attachment can
-      // resolve to either side of it; look at the character on both.
-      val attachmentFrom = (index - 1).coerceAtLeast(0)
-      val attachmentTo = (index + 1).coerceAtMost(text.length)
-      if (
-          attachmentFrom < attachmentTo &&
-              text
-                  .getSpans(attachmentFrom, attachmentTo, TextInlineViewPlaceholderSpan::class.java)
-                  .isNotEmpty()
-      ) {
+    for (index in runs.indices.reversed()) {
+      val run = runs[index]
+      val tag = reactTagForRunTouch(run, touchX, touchY) ?: continue
+      if (tag == NO_ID || hasTouchTargetAboveRun(run.documentOrder, touchX, touchY)) {
         return null
       }
-
-      // Most-inner (shortest) ReactTagSpan at the offset is the innermost react element. Skip
-      // non-positive tags: bare-text (#text) nodes carry no event emitter by design, so a click on
-      // bare text must resolve to the nearest real ancestor element (the container View, `id`),
-      // matching the web and iOS.
-      var target = id
-      var targetLen = text.length
-      for (span in text.getSpans(index, index, ReactTagSpan::class.java)) {
-        if (span.reactTag <= 0) {
-          continue
-        }
-        val start = text.getSpanStart(span)
-        val end = text.getSpanEnd(span)
-        if (end >= index && (end - start) <= targetLen) {
-          target = span.reactTag
-          targetLen = end - start
-        }
-      }
-      return target
+      return tag
     }
     return null
+  }
+
+  private fun shouldYieldTextRunTouch(run: TextRunLayout, x: Float, y: Float): Boolean {
+    val tag = reactTagForRunTouch(run, x, y)
+    // A TextView covers the whole run width. In its blank space, let other
+    // children and runs take the touch before falling back to native selection.
+    if (tag == NO_ID || hasTouchTargetAboveRun(if (tag == null) 0 else run.documentOrder, x, y)) {
+      return true
+    }
+    val runs = textRunLayouts ?: return false
+    for (index in runs.indices.reversed()) {
+      val candidate = runs[index]
+      if (candidate === run) {
+        if (tag != null) {
+          return false
+        }
+      } else if (reactTagForRunTouch(candidate, x, y) != null) {
+        return true
+      }
+    }
+    return false
+  }
+
+  private fun reactTagForRunTouch(run: TextRunLayout, touchX: Float, touchY: Float): Int? {
+    val layout = run.layout
+    val localX = touchX - run.left
+    val localY = touchY - run.top
+    if (localX < 0f || localY < 0f || localY > layout.height.toFloat()) {
+      return null
+    }
+    val text = layout.text
+    if (text !is android.text.Spanned) {
+      return null
+    }
+    val line = layout.getLineForVertical(localY.toInt())
+    if (localX < layout.getLineLeft(line) || localX > layout.getLineRight(line)) {
+      return null
+    }
+    val index =
+        try {
+          layout.getOffsetForHorizontal(line, localX)
+        } catch (e: ArrayIndexOutOfBoundsException) {
+          return null
+        }
+    // A cursor boundary can describe either the attachment or an adjacent
+    // glyph. Yield only when the mounted attachment has a touch target there.
+    val attachmentFrom = (index - 1).coerceAtLeast(0)
+    val attachmentTo = (index + 1).coerceAtMost(text.length)
+    if (
+        attachmentFrom < attachmentTo &&
+            text
+                .getSpans(attachmentFrom, attachmentTo, TextInlineViewPlaceholderSpan::class.java)
+                .any { span ->
+                  val child = findViewById<View>(span.reactTag)
+                  child != null &&
+                      child.parent === this &&
+                      TouchTargetHelper.hasTouchTargetInChild(this, child, touchX, touchY)
+                }
+    ) {
+      return NO_ID
+    }
+
+    // Most-inner (shortest) ReactTagSpan at the offset is the innermost react element. Skip
+    // non-positive tags: bare-text (#text) nodes carry no event emitter by design, so a click on
+    // bare text must resolve to the nearest real ancestor element (the container View, `id`),
+    // matching the web and iOS.
+    var target = id
+    var targetLen = text.length
+    for (span in text.getSpans(index, index, ReactTagSpan::class.java)) {
+      if (span.reactTag <= 0) {
+        continue
+      }
+      val start = text.getSpanStart(span)
+      val end = text.getSpanEnd(span)
+      if (end >= index && (end - start) <= targetLen) {
+        target = span.reactTag
+        targetLen = end - start
+      }
+    }
+    return target
   }
 
   override fun reactTagForTouch(touchX: Float, touchY: Float): Int =
@@ -1261,6 +1475,9 @@ public open class ReactViewGroup public constructor(context: Context?) :
       reactTagForTextRunTouch(touchX, touchY) != null
 
   override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
+    if (child is SelectableTextRunHostView) {
+      return true // The corresponding run draws this host in document order.
+    }
     val drawWithZ = child.elevation > 0
 
     if (drawWithZ) {
@@ -1296,7 +1513,7 @@ public open class ReactViewGroup public constructor(context: Context?) :
 
     // Paint the text runs that follow this child in document order (see dispatchDraw).
     if (textRunLayouts != null) {
-      drawTextRunsThrough(canvas, mountedIndexOf(child) + 1)
+      drawTextRunsThrough(canvas, mountedIndexOf(child) + 1, drawingTime)
     }
     return result
   }

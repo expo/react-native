@@ -3197,6 +3197,7 @@ using facebook::react::SharedComponentDescriptorRegistry = std::shared_ptr<const
 using facebook::react::SharedEventEmitter = std::shared_ptr<facebook::react::EventEmitter>;
 using facebook::react::SharedEventPayload = std::shared_ptr<const facebook::react::EventPayload>;
 using facebook::react::SharedEventTarget = std::shared_ptr<facebook::react::EventTarget>;
+using facebook::react::SharedParagraphAttributes = std::shared_ptr<const facebook::react::ParagraphAttributes>;
 using facebook::react::SharedShadowNodeFamily = std::shared_ptr<const facebook::react::ShadowNodeFamily>;
 using facebook::react::SharedTextAttributes = std::shared_ptr<const facebook::react::TextAttributes>;
 using facebook::react::SharedTouchEventEmitter = std::shared_ptr<const facebook::react::TouchEventEmitter>;
@@ -4012,6 +4013,8 @@ class facebook::react::InlineContentShadowNode : public facebook::react::Concret
   public facebook::react::TextAttributes baseTextAttributes() const;
   public static facebook::react::ShadowNodeTraits BaseTraits();
   public std::shared_ptr<const facebook::react::TextAttributes> inheritedCascade_;
+  public virtual bool isContentSelectable() const override;
+  public virtual const facebook::react::ParagraphAttributes& getContentParagraphAttributes() const override;
   public virtual const std::shared_ptr<const facebook::react::TextAttributes>* getStoredCascade() const override;
   public virtual facebook::react::AttributedString getContentAttributedString(facebook::react::Float fontSizeMultiplier) const override;
   public virtual facebook::react::Float baseline(const facebook::react::LayoutContext& layoutContext, facebook::react::Size size) const override;
@@ -4019,14 +4022,18 @@ class facebook::react::InlineContentShadowNode : public facebook::react::Concret
   public virtual facebook::react::Size measureContent(const facebook::react::LayoutContext& layoutContext, const facebook::react::LayoutConstraints& layoutConstraints) const override;
   public virtual std::shared_ptr<const facebook::react::TextLayoutManager> getContentTextLayoutManager() const override;
   public virtual std::vector<facebook::react::InlineAttachmentPlacement> getInlineAttachmentPlacements(const facebook::react::LayoutContext& layoutContext) const override;
+  public virtual void dispatchTextLayoutIfNeeded(const facebook::react::LayoutContext& layoutContext) const override;
   public virtual void setInheritedCascade(const std::shared_ptr<const facebook::react::TextAttributes>& cascade) override;
   public void setTextLayoutManager(std::shared_ptr<const facebook::react::TextLayoutManager> textLayoutManager);
 }
 
 class facebook::react::InlineTextContentAccessor {
+  public virtual bool isContentSelectable() const;
+  public virtual const facebook::react::ParagraphAttributes& getContentParagraphAttributes() const = 0;
   public virtual facebook::react::AttributedString getContentAttributedString(facebook::react::Float fontSizeMultiplier) const = 0;
   public virtual std::shared_ptr<const facebook::react::TextLayoutManager> getContentTextLayoutManager() const = 0;
   public virtual std::vector<facebook::react::InlineAttachmentPlacement> getInlineAttachmentPlacements(const facebook::react::LayoutContext& layoutContext) const = 0;
+  public virtual void dispatchTextLayoutIfNeeded(const facebook::react::LayoutContext&) const;
   public virtual ~InlineTextContentAccessor() = default;
 }
 
@@ -4444,6 +4451,23 @@ struct facebook::react::ObjCTurboModule::InitParams {
   public std::string moduleName;
 }
 
+class facebook::react::ParagraphAttributes : public facebook::react::DebugStringConvertible {
+  public bool adjustsFontSizeToFit;
+  public bool equalsForTextCache(const facebook::react::ParagraphAttributes& rhs) const;
+  public bool includeFontPadding;
+  public bool operator==(const facebook::react::ParagraphAttributes& rhs) const;
+  public facebook::react::EllipsizeMode ellipsizeMode;
+  public facebook::react::Float minimumFontScale;
+  public facebook::react::Float minimumFontSize;
+  public facebook::react::HyphenationFrequency android_hyphenationFrequency;
+  public facebook::react::LineBreak lineBreak;
+  public facebook::react::TextBreakStrategy textBreakStrategy;
+  public facebook::react::TextWidthMode textWidthMode;
+  public facebook::react::WordBreak wordBreak;
+  public int maximumNumberOfLines;
+  public std::optional<facebook::react::TextAlignmentVertical> textAlignVertical;
+}
+
 class facebook::react::PlatformRunLoopObserver : public facebook::react::RunLoopObserver {
   public PlatformRunLoopObserver(facebook::react::RunLoopObserver::Activity activities, facebook::react::RunLoopObserver::WeakOwner owner, CFRunLoopRef runLoop);
   public virtual bool isOnRunLoopThread() const noexcept override;
@@ -4668,6 +4692,7 @@ class facebook::react::ShadowNodeTraits {
 enum facebook::react::ShadowNodeTraits::Trait : int32_t {
   AnonymousBox,
   BaselineYogaNode,
+  BlockifiedText,
   ChildrenAreShared,
   ChildrenFormStackingContext,
   DirtyYogaNode,
@@ -4751,6 +4776,7 @@ class facebook::react::SwitchProps : public facebook::react::HostPlatformViewPro
 }
 
 class facebook::react::TextAttributes : public facebook::react::DebugStringConvertible {
+  public bool equalsForTextCache(const facebook::react::TextAttributes& rhs) const;
   public bool operator==(const facebook::react::TextAttributes& rhs) const;
   public facebook::react::Float fontSize;
   public facebook::react::Float fontSizeMultiplier;
@@ -4877,9 +4903,11 @@ class facebook::react::ViewState {
 }
 
 struct facebook::react::ViewState::TextRun {
+  public bool isSelectable;
   public bool operator!=(const facebook::react::ViewState::TextRun& other) const;
   public bool operator==(const facebook::react::ViewState::TextRun& other) const;
   public facebook::react::AttributedString attributedString;
+  public facebook::react::ParagraphAttributes paragraphAttributes;
   public facebook::react::Rect frame;
   public int documentOrder;
 }
@@ -7549,6 +7577,21 @@ id facebook::react::TurboModuleConvertUtils::convertJSIValueToObjCObject(faceboo
 static const facebook::react::Color facebook::react::HostPlatformColor::UndefinedColor;
 
 
+template <typename FloatProjection>
+size_t facebook::react::detail::hashParagraphAttributes(const facebook::react::ParagraphAttributes& attributes, FloatProjection projectFloat);
+template <typename T, typename C>
+C facebook::react::detail::memberFunctionClass(T C::*);
+template <typename T>
+void facebook::react::detail::releaseLongLivedObjectOnJS(std::weak_ptr<T>, std::weak_ptr<facebook::react::CallInvoker>) = delete;
+void facebook::react::detail::releaseLongLivedObjectOnJS(std::weak_ptr<facebook::react::LongLivedObject> object, std::weak_ptr<facebook::react::CallInvoker> jsInvoker) noexcept;
+
+class facebook::react::detail::OwnedBytesBuffer : public facebook::jsi::MutableBuffer {
+  public OwnedBytesBuffer(std::vector<uint8_t> bytes) noexcept;
+  public virtual size_t size() const override;
+  public virtual uint8_t* data() override;
+}
+
+
 template <typename JSReturnT, typename ReturnT>
 constexpr bool facebook::react::bridging::supportsToJs<JSReturnT, ReturnT, std::void_t<decltype(toJs(std::declval<facebook::jsi::Runtime&>(), std::declval<JSReturnT>(), nullptr))>>;
 template <typename ReturnT>
@@ -7679,19 +7722,6 @@ struct facebook::react::array_detail::BridgingStatic {
 template <typename T>
 struct facebook::react::array_detail::BridgingDynamic {
   public static facebook::jsi::Array toJs(facebook::jsi::Runtime& rt, const T& list, const std::shared_ptr<facebook::react::CallInvoker>& jsInvoker);
-}
-
-
-template <typename T, typename C>
-C facebook::react::detail::memberFunctionClass(T C::*);
-template <typename T>
-void facebook::react::detail::releaseLongLivedObjectOnJS(std::weak_ptr<T>, std::weak_ptr<facebook::react::CallInvoker>) = delete;
-void facebook::react::detail::releaseLongLivedObjectOnJS(std::weak_ptr<facebook::react::LongLivedObject> object, std::weak_ptr<facebook::react::CallInvoker> jsInvoker) noexcept;
-
-class facebook::react::detail::OwnedBytesBuffer : public facebook::jsi::MutableBuffer {
-  public OwnedBytesBuffer(std::vector<uint8_t> bytes) noexcept;
-  public virtual size_t size() const override;
-  public virtual uint8_t* data() override;
 }
 
 
@@ -10036,6 +10066,10 @@ struct std::hash<facebook::react::LayoutConstraints> {
 
 struct std::hash<facebook::react::LayoutMetrics> {
   public size_t operator()(const facebook::react::LayoutMetrics& layoutMetrics) const;
+}
+
+struct std::hash<facebook::react::ParagraphAttributes> {
+  public size_t operator()(const facebook::react::ParagraphAttributes& attributes) const;
 }
 
 struct std::hash<facebook::react::Point> {

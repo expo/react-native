@@ -120,7 +120,7 @@ static BOOL RCTRunGeometryMatchesYogaFrame(CGRect frame, facebook::react::Rect y
       @"text-children run paint geometry must be the run's Yoga frame, pixel-aligned");
 
   [nativeTextLayoutManager drawAttributedString:_run.attributedString
-                            paragraphAttributes:facebook::react::ParagraphAttributes {}
+                            paragraphAttributes:_run.paragraphAttributes
                                           frame:frame
                               drawHighlightPath:nil];
 }
@@ -150,7 +150,7 @@ static BOOL RCTRunGeometryMatchesYogaFrame(CGRect frame, facebook::react::Rect y
   CGPoint localPoint = CGPointMake(point.x - frame.origin.x, point.y - frame.origin.y);
   auto eventEmitter =
       [nativeTextLayoutManager getEventEmitterWithAttributeString:_run.attributedString
-                                              paragraphAttributes:facebook::react::ParagraphAttributes {}
+                                              paragraphAttributes:_run.paragraphAttributes
                                                             frame:frame
                                                           atPoint:localPoint];
   return std::dynamic_pointer_cast<const facebook::react::TouchEventEmitter>(eventEmitter);

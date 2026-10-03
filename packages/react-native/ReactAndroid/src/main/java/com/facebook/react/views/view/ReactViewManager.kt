@@ -11,6 +11,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.text.StaticLayout
 import android.text.TextPaint
+import android.text.TextUtils
 import android.view.View
 import com.facebook.common.logging.FLog
 import com.facebook.react.bridge.Dynamic
@@ -540,6 +541,19 @@ public open class ReactViewManager : ReactClippingViewManager<ReactViewGroup>() 
       val top = Math.round(runMb.getDouble(2).dpToPx()).toFloat()
       val width = runMb.getDouble(3).dpToPx()
       val documentOrder = runMb.getInt(5)
+      val maximumNumberOfLines = if (runMb.contains(8)) runMb.getInt(8) else 0
+      // The ellipsize mode in the C++ enum's order: clip, head, tail, middle
+      val ellipsizeMode =
+          if (maximumNumberOfLines > 0) {
+            when (if (runMb.contains(9)) runMb.getInt(9) else 0) {
+              1 -> TextUtils.TruncateAt.START
+              2 -> TextUtils.TruncateAt.END
+              3 -> TextUtils.TruncateAt.MIDDLE
+              else -> null
+            }
+          } else {
+            null
+          }
       val spannable = TextLayoutManager.getOrCreateSpannableForText(assets, attributedString, null)
       val paint = TextPaint(Paint.ANTI_ALIAS_FLAG)
       val layout =
@@ -550,8 +564,22 @@ public open class ReactViewManager : ReactClippingViewManager<ReactViewGroup>() 
                   paint,
                   ceil(width.toDouble()).toInt(),
               )
+              .apply {
+                if (maximumNumberOfLines > 0) {
+                  setMaxLines(maximumNumberOfLines)
+                  if (ellipsizeMode != null) {
+                    setEllipsize(ellipsizeMode)
+                  }
+                }
+              }
               .build()
-      runs.add(ReactViewGroup.TextRunLayout(layout, left, top, documentOrder))
+      runs.add(
+          ReactViewGroup.TextRunLayout(layout, left, top, documentOrder).apply {
+            isSelectable = runMb.contains(10) && runMb.getBoolean(10)
+            maxLines = maximumNumberOfLines
+            ellipsize = ellipsizeMode
+          }
+      )
     }
     view.setTextRunLayouts(runs)
     return null

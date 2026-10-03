@@ -18,10 +18,14 @@ import android.text.Spanned
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.style.ReplacementSpan
+import android.view.MotionEvent
 import android.view.View
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.get
 import com.facebook.react.internal.featureflags.ReactNativeFeatureFlagsForTests
+import com.facebook.react.uimanager.TouchTargetHelper
+import com.facebook.react.views.text.internal.span.ReactTagSpan
+import com.facebook.react.views.text.internal.span.TextInlineViewPlaceholderSpan
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -67,7 +71,167 @@ class ReactViewGroupTextRunPaintOrderTest {
     assertThat(hasRunInk(render(documentOrder = 1))).isTrue()
   }
 
-  private fun render(documentOrder: Int): Bitmap {
+  @Test
+  fun selectableTextRunPaintsOnTheCorrectSideOfBlockChild() {
+    assertThat(hasRunInk(render(documentOrder = 0, selectable = true))).isFalse()
+    assertThat(hasRunInk(render(documentOrder = 1, selectable = true))).isTrue()
+  }
+
+  @Test
+  fun blockChildAboveOverlappingTextRunsReceivesTouches() {
+    val view = ReactViewGroup(context).apply { id = 1 }
+    var childReceivedTouch = false
+    val child =
+        View(context).apply {
+          id = 2
+          setOnTouchListener { _, _ ->
+            childReceivedTouch = true
+            true
+          }
+        }
+    view.addView(child)
+    measureAndLayout(child)
+    view.setTextRunLayouts(
+        listOf(
+            ReactViewGroup.TextRunLayout(solidBlackRunLayout(), 0f, 0f, 0).apply {
+              isSelectable = true
+            },
+            ReactViewGroup.TextRunLayout(solidBlackRunLayout(), 0f, 0f, 0),
+        )
+    )
+    measureAndLayout(view)
+
+    val targetTag = TouchTargetHelper.findTargetTagForTouch(5f, 5f, view)
+    assertThat(targetTag).isEqualTo(child.id)
+    val event = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 5f, 5f, 0)
+    try {
+      view.dispatchTouchEvent(event)
+      assertThat(childReceivedTouch).isTrue()
+    } finally {
+      event.recycle()
+    }
+  }
+
+  @Test
+  fun frontmostOverlappingTextRunReceivesReactTouch() {
+    val view = ReactViewGroup(context).apply { id = 1 }
+    view.setTextRunLayouts(
+        listOf(
+            ReactViewGroup.TextRunLayout(solidBlackRunLayout(tag = 3), 0f, 0f, 0).apply {
+              isSelectable = true
+            },
+            ReactViewGroup.TextRunLayout(solidBlackRunLayout(tag = 4), 0f, 0f, 0).apply {
+              isSelectable = true
+            },
+        )
+    )
+    measureAndLayout(view)
+
+    assertThat(TouchTargetHelper.findTargetTagForTouch(5f, 5f, view)).isEqualTo(4)
+  }
+
+  @Test
+  fun selectableRunYieldsToTextBelowItsBlankSpace() {
+    val view = ReactViewGroup(context).apply { id = 1 }
+    val lowerTag = 3
+    val upperTag = 4
+    view.setTextRunLayouts(
+        listOf(
+            ReactViewGroup.TextRunLayout(solidBlackRunLayout(tag = lowerTag), 0f, 0f, 0).apply {
+              isSelectable = true
+            },
+            ReactViewGroup.TextRunLayout(
+                    solidBlackRunLayout(tag = upperTag, inkWidth = size / 2),
+                    0f,
+                    0f,
+                    0,
+                )
+                .apply { isSelectable = true },
+        )
+    )
+    measureAndLayout(view)
+    var nativeTarget = View.NO_ID
+    for ((index, tag) in listOf(lowerTag, upperTag).withIndex()) {
+      view.getChildAt(index).setOnTouchListener { _, event ->
+        if (event.actionMasked == MotionEvent.ACTION_UP) {
+          nativeTarget = tag
+        }
+        false
+      }
+    }
+    val x = size * 0.75f
+    val y = 5f
+
+    assertThat(TouchTargetHelper.findTargetTagForTouch(x, y, view)).isEqualTo(lowerTag)
+    for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+      val event = MotionEvent.obtain(0L, 0L, action, x, y, 0)
+      try {
+        view.dispatchTouchEvent(event)
+      } finally {
+        event.recycle()
+      }
+    }
+    assertThat(nativeTarget).isEqualTo(lowerTag)
+  }
+
+  @Test
+  fun selectableTextBesideInlineAttachmentReceivesTouch() {
+    val attachmentTag = 2
+    val textTag = 3
+    val text = SpannableString("MM￼MM")
+    text.setSpan(
+        TextInlineViewPlaceholderSpan(attachmentTag, 30, 20),
+        2,
+        3,
+        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+    )
+    text.setSpan(ReactTagSpan(textTag), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    val width = 160
+    val paint = TextPaint().apply { textSize = 20f }
+    val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width).build()
+    val attachmentLeft = layout.getPrimaryHorizontal(2).toInt()
+    val attachmentRight = layout.getPrimaryHorizontal(3).toInt()
+    val view = ReactViewGroup(context).apply { id = 1 }
+    var nativeTarget = View.NO_ID
+    val attachment =
+        View(context).apply {
+          id = attachmentTag
+          setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_UP) {
+              nativeTarget = attachmentTag
+            }
+            true
+          }
+        }
+    view.addView(attachment)
+    attachment.layout(attachmentLeft, 0, attachmentRight, size)
+    view.setTextRunLayouts(
+        listOf(ReactViewGroup.TextRunLayout(layout, 0f, 0f, 0).apply { isSelectable = true })
+    )
+    view.getChildAt(1).setOnTouchListener { _, event ->
+      if (event.actionMasked == MotionEvent.ACTION_UP) {
+        nativeTarget = textTag
+      }
+      false
+    }
+    measureAndLayout(view, width)
+
+    for ((x, tag) in
+        listOf(attachmentLeft + 10f to attachmentTag, attachmentRight + 2f to textTag)) {
+      assertThat(TouchTargetHelper.findTargetTagForTouch(x, 5f, view)).isEqualTo(tag)
+      for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+        val event = MotionEvent.obtain(0L, 0L, action, x, 5f, 0)
+        try {
+          view.dispatchTouchEvent(event)
+        } finally {
+          event.recycle()
+        }
+      }
+      assertThat(nativeTarget).isEqualTo(tag)
+    }
+  }
+
+  private fun render(documentOrder: Int, selectable: Boolean = false): Bitmap {
     val rvg = ReactViewGroup(context)
 
     val box = View(context)
@@ -76,21 +240,29 @@ class ReactViewGroupTextRunPaintOrderTest {
     measureAndLayout(box)
 
     rvg.setTextRunLayouts(
-        listOf(ReactViewGroup.TextRunLayout(solidBlackRunLayout(), 0f, 0f, documentOrder)))
+        listOf(
+            ReactViewGroup.TextRunLayout(solidBlackRunLayout(), 0f, 0f, documentOrder).apply {
+              isSelectable = selectable
+            }
+        ))
 
     measureAndLayout(rvg)
     return createBitmap(size, size).also { rvg.draw(Canvas(it)) }
   }
 
-  private fun measureAndLayout(view: View) {
-    val spec = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
-    view.measure(spec, spec)
-    view.layout(0, 0, size, size)
+  private fun measureAndLayout(view: View, width: Int = size) {
+    val heightSpec = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
+    val widthSpec = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY)
+    view.measure(widthSpec, heightSpec)
+    view.layout(0, 0, width, size)
   }
 
-  private fun solidBlackRunLayout(): StaticLayout {
+  private fun solidBlackRunLayout(tag: Int? = null, inkWidth: Int = size): StaticLayout {
     val text = SpannableString("x")
-    text.setSpan(SolidBlockSpan(size), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    text.setSpan(SolidBlockSpan(inkWidth), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    if (tag != null) {
+      text.setSpan(ReactTagSpan(tag), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
     return StaticLayout.Builder.obtain(text, 0, text.length, TextPaint(), size).build()
   }
 

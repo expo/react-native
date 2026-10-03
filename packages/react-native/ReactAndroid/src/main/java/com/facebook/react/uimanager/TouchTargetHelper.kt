@@ -17,6 +17,7 @@ import com.facebook.react.R
 import com.facebook.react.bridge.UiThreadUtil
 import com.facebook.react.common.ReactConstants
 import com.facebook.react.touch.ReactHitSlopView
+import com.facebook.react.views.view.ReactViewGroup
 import java.util.EnumSet
 
 /**
@@ -209,7 +210,8 @@ public object TouchTargetHelper {
         }
       }
 
-      val childrenCount = viewGroup.childCount
+      val childrenCount =
+          if (viewGroup is ReactViewGroup) viewGroup.reactChildCount else viewGroup.childCount
       for (i in childrenCount - 1 downTo 0) {
         val child = viewGroup.getChildAt(i)
         // A child Android would not dispatch to (ViewGroup.canViewReceivePointerEvents).
@@ -281,6 +283,15 @@ public object TouchTargetHelper {
     val overflowInset = view.overflowInset
     return (x >= overflowInset.left && x < view.width - overflowInset.right) &&
         (y >= overflowInset.top && y < view.height - overflowInset.bottom)
+  }
+
+  internal fun hasTouchTargetInChild(parent: ViewGroup, child: View, x: Float, y: Float): Boolean {
+    if (child.visibility != View.VISIBLE && child.animation == null) {
+      return false
+    }
+    val point = PointF()
+    return getChildPoint(x, y, parent, child, point) &&
+        findTouchTargetViewWithPointerEvents(floatArrayOf(point.x, point.y), child) != null
   }
 
   /**

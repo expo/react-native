@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include <react/renderer/attributedstring/ParagraphAttributes.h>
+
 #include <memory>
 #include <vector>
 
@@ -56,6 +58,12 @@ class InlineTextContentAccessor {
   // origin.
   virtual std::vector<InlineAttachmentPlacement> getInlineAttachmentPlacements(
       const LayoutContext &layoutContext) const = 0;
+  virtual const ParagraphAttributes &getContentParagraphAttributes() const = 0;
+  virtual bool isContentSelectable() const
+  {
+    return false;
+  }
+  virtual void dispatchTextLayoutIfNeeded(const LayoutContext & /*layoutContext*/) const {}
 };
 
 } // namespace facebook::react
