@@ -4910,6 +4910,7 @@ struct facebook::react::ViewState::TextRun {
   public facebook::react::AttributedString attributedString;
   public facebook::react::ParagraphAttributes paragraphAttributes;
   public facebook::react::Rect frame;
+  public facebook::react::Tag runTag;
   public int documentOrder;
 }
 

@@ -338,6 +338,7 @@ void AbstractViewShadowNode<concreteComponentName, ViewPropsT>::
                 contentAccessor->getContentAttributedString(fontSizeMultiplier),
             .frame = box->getLayoutMetrics().frame,
             .documentOrder = documentOrder,
+            .runTag = box->getTag(),
             .paragraphAttributes = contentAccessor->getContentParagraphAttributes(),
             .isSelectable = contentAccessor->isContentSelectable()});
   }
