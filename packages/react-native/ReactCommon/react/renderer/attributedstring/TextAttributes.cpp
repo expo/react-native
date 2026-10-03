@@ -62,6 +62,8 @@ void TextAttributes::apply(TextAttributes textAttributes) {
   textTransform = textAttributes.textTransform.has_value()
       ? textAttributes.textTransform
       : textTransform;
+  whiteSpace = textAttributes.whiteSpace.has_value() ? textAttributes.whiteSpace
+                                                     : whiteSpace;
 
   // Paragraph Styles
   lineHeight = !std::isnan(textAttributes.lineHeight)
@@ -183,6 +185,7 @@ bool TextAttributes::equals(const TextAttributes& rhs) const {
              accessibilityRole,
              role,
              textTransform,
+             whiteSpace,
              textEffects) ==
       std::tie(
              rhs.foregroundColor,
@@ -208,6 +211,7 @@ bool TextAttributes::equals(const TextAttributes& rhs) const {
              rhs.accessibilityRole,
              rhs.role,
              rhs.textTransform,
+             rhs.whiteSpace,
              rhs.textEffects) &&
       equal(maxFontSizeMultiplier, rhs.maxFontSizeMultiplier) &&
       equal(opacity, rhs.opacity) && equal(fontSize, rhs.fontSize) &&
