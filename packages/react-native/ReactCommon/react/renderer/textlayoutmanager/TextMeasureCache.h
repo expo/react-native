@@ -259,6 +259,13 @@ inline bool areAttributedStringFragmentsEquivalentLayoutWise(
     const AttributedString::Fragment &rhs)
 {
   return lhs.string == rhs.string && areTextAttributesEquivalentLayoutWise(lhs.textAttributes, rhs.textAttributes) &&
+      // An inline element's inline-axis margin/border/padding is reserved as
+      // real advance (box-model-scope.md G3), so it changes the measured size
+      // and two runs differing only by it are NOT interchangeable. Only the
+      // inline axis is compared: block-axis padding and border overflow the
+      // line box rather than growing it (CSS2 §10.6.1), so they genuinely do
+      // not affect layout — comparing them would only cost cache misses.
+      lhs.leadingInlineSpace() == rhs.leadingInlineSpace() && lhs.trailingInlineSpace() == rhs.trailingInlineSpace() &&
       // LayoutMetrics of an attachment fragment affects the size of a measured
       // attributed string.
       (!lhs.isAttachment() || (lhs.parentShadowView.layoutMetrics == rhs.parentShadowView.layoutMetrics));
@@ -269,6 +276,8 @@ inline bool areAttributedStringFragmentsEquivalentDisplayWise(
     const AttributedString::Fragment &rhs)
 {
   return lhs.string == rhs.string && lhs.textAttributes.equalsForTextCache(rhs.textAttributes) &&
+      std::tie(lhs.inlineBox, lhs.isInlineBoxStart, lhs.isInlineBoxEnd, lhs.atomicInlineBaseline) ==
+          std::tie(rhs.inlineBox, rhs.isInlineBoxStart, rhs.isInlineBoxEnd, rhs.atomicInlineBaseline) &&
       // LayoutMetrics of an attachment fragment affects the size of a measured
       // attributed string.
       (!lhs.isAttachment() || (lhs.parentShadowView.layoutMetrics == rhs.parentShadowView.layoutMetrics));
@@ -281,6 +290,7 @@ inline size_t attributedStringFragmentHashLayoutWise(const AttributedString::Fra
   // between hash and equivalence functions (and cause cache misses).
   auto seed = std::hash<std::string>{}(fragment.string);
   facebook::react::hash_combine(seed, textAttributesHashLayoutWise(fragment.textAttributes));
+  detail::combineTextCacheFloatPair(seed, fragment.leadingInlineSpace(), fragment.trailingInlineSpace());
   return seed;
 }
 
