@@ -124,8 +124,7 @@ class ReactEditTextSpannableCacheTest {
           YogaMeasureMode.EXACTLY,
           null,
           null,
-          null,
-          runtime,
+          spannableCacheOwner = runtime,
       )
 
   private companion object {
