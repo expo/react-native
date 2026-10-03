@@ -59,6 +59,8 @@ class ParagraphShadowNode
 
   Float baseline(const LayoutContext &layoutContext, Size size) const override;
 
+  Float lastLineBaseline(const LayoutContext &layoutContext, Size size) const override;
+
   /*
    * The lines of the last layout, measured when the paragraph has an
    * `onTextLayout` handler. Null otherwise, and in a revision with new props
