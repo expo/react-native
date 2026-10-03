@@ -52,9 +52,11 @@ class TextLayoutManager {
       const LayoutConstraints &layoutConstraints) const;
 
   /*
-   * Measures the lines of `attributedStringBox` laid out at `size`. This
-   * implementation does not lay text out and returns no lines; a subclass that
-   * does, such as Fantom's `FantomTextLayoutManager`, overrides it.
+   * Measures the lines of `attributedStringBox` laid out at `size`. With
+   * string children enabled, this implementation lays the text out with the
+   * same deterministic metrics as `measure`; otherwise it returns no lines. A
+   * subclass that lays text out, such as Fantom's `FantomTextLayoutManager`,
+   * overrides it.
    */
   virtual LinesMeasurements measureLines(
       const AttributedStringBox &attributedStringBox,
