@@ -58,6 +58,76 @@ const config = {
     // The vendored Astryx sources (js/astryx/vendor) import '@stylexjs/stylex'
     // verbatim; resolve it to the RN StyleX runtime so they run unmodified.
     resolveRequest: (context, moduleName, platform) => {
+      // @expo/ui imports requireNativeView, requireNativeModule,
+      // installOnUIRuntime and the shared-object API from 'expo', all of which
+      // the `expo` package merely re-exports from expo-modules-core. The tester
+      // deliberately does not depend on `expo` itself (the Podfile excludes it,
+      // because it drags in Expo's AppDelegate/factory pod), so the import
+      // resolves to a shim over the module that actually defines them. It has
+      // to be a shim rather than expo-modules-core directly, because one of
+      // them is exported under a different name there; see the file.
+      // A handful of tester screens import React Native internals by deep path
+      // (`react-native/src/private/featureflags/...`, `.../webapis/geometry/...`,
+      // `.../components/switch/specs/...`). The package's `exports` map has no
+      // `./src/*` entry — deliberately, since these are private — so Metro warns
+      // and falls back to file-based resolution on every bundle. Resolving them
+      // here says where the files are without widening React Native's public
+      // surface, which is the part that should not change.
+      if (moduleName.startsWith('react-native/src/')) {
+        return context.resolveRequest(
+          context,
+          path.resolve(
+            __dirname,
+            '../react-native',
+            moduleName.slice('react-native/'.length),
+          ),
+          platform,
+        );
+      }
+      // Linked Expo packages also see their checkout's pnpm copies. Resolve
+      // shared runtimes from this app so the bundle has one React renderer.
+      if (
+        context.originModulePath.startsWith(expoCheckout + path.sep) &&
+        /^(react|react-native|react-native-screens|react-native-safe-area-context|expo-modules-core|expo-image)(\/.*)?$/.test(
+          moduleName,
+        )
+      ) {
+        return context.resolveRequest(
+          {...context, originModulePath: path.join(__dirname, 'package.json')},
+          moduleName,
+          platform,
+        );
+      }
+      if (moduleName === 'expo') {
+        return {
+          type: 'sourceFile',
+          filePath: path.resolve(__dirname, 'js/expo-package-shim.js'),
+        };
+      }
+      // expo-modules-core is *linked* from the expo checkout, so Metro resolves
+      // its imports by walking up from there — into a pnpm store with no
+      // hoisted @babel/runtime — and never consults this repo's copy. Babel's
+      // transform of that source emits helper requires, so without this the
+      // bundle fails on `@babel/runtime/helpers/*` before reaching any Expo
+      // code. Point them at the repo's own @babel/runtime.
+      // Scoped to importers inside that checkout on purpose: redirecting every
+      // caller would also re-point React Native's own helper imports at this
+      // exact file, changing which interop shape they get, and the app dies on
+      // its first render with "undefined is not a function".
+      if (
+        moduleName.startsWith('@babel/runtime/') &&
+        context.originModulePath != null &&
+        context.originModulePath.includes(
+          `${path.sep}Developer${path.sep}expo${path.sep}`,
+        )
+      ) {
+        return {
+          type: 'sourceFile',
+          filePath: require.resolve(moduleName, {
+            paths: [path.resolve(__dirname, '../..')],
+          }),
+        };
+      }
       // Astryx 0.5.0's `Layer/useLayer` imports `createPortal`. react-dom is
       // banned here — these components are meant to run on the renderer, not
       // on the web — and the branch that calls it is unreachable anyway, since
@@ -86,20 +156,6 @@ const config = {
           type: 'sourceFile',
           filePath: path.resolve(__dirname, 'js/astryx/jsx-runtime.js'),
         };
-      }
-      // Linked Expo packages also see their checkout's pnpm copies. Resolve
-      // shared runtimes from this app so the bundle has one React renderer.
-      if (
-        context.originModulePath.startsWith(expoCheckout + path.sep) &&
-        /^(react|react-native|react-native-screens|react-native-safe-area-context|expo-modules-core|expo-image)(\/.*)?$/.test(
-          moduleName,
-        )
-      ) {
-        return context.resolveRequest(
-          {...context, originModulePath: path.join(__dirname, 'package.json')},
-          moduleName,
-          platform,
-        );
       }
       return context.resolveRequest(context, moduleName, platform);
     },
