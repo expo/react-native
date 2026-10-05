@@ -15,8 +15,7 @@
 #include <React/View.h>
 #include <react/renderer/components/text/BaseTextShadowNode.h>
 #include <react/renderer/components/text/TextProps.h>
-#include <react/renderer/components/view/ViewEventEmitter.h>
-#include <react/renderer/core/ConcreteShadowNode.h>
+#include <react/renderer/components/view/BaseViewEventEmitter.h>
 #include <react/renderer/core/LayoutConstraints.h>
 #include <react/renderer/core/LayoutContext.h>
 #include <react/renderer/core/LayoutableShadowNode.h>
@@ -25,7 +24,9 @@ namespace facebook::react {
 
 extern const char TextComponentName[];
 
-using TextEventEmitter = TouchEventEmitter;
+// Inline authored elements participate in the complete accessibility event
+// contract even though they do not mount a native text view of their own.
+using TextEventEmitter = BaseViewEventEmitter;
 
 /**
  * Inline text elements — authored `<Text>` and every intrinsic derived from it
@@ -54,6 +55,23 @@ class TextShadowNode : public ConcreteShadowNode<TextComponentName, LayoutableSh
     traits.set(ShadowNodeTraits::Trait::FormsView);
 #endif
     return traits;
+  }
+
+  using BaseShadowNode = ConcreteShadowNode<TextComponentName, LayoutableShadowNode, TextProps, TextEventEmitter>;
+
+  TextShadowNode(const ShadowNodeFragment &fragment, const ShadowNodeFamily::Shared &family, ShadowNodeTraits traits)
+      : BaseShadowNode(fragment, family, traits), BaseTextShadowNode()
+  {
+    updateTextTraits();
+#ifdef ANDROID
+    orderIndex_ = std::numeric_limits<decltype(orderIndex_)>::max();
+#endif
+  }
+
+  TextShadowNode(const ShadowNode &sourceShadowNode, const ShadowNodeFragment &fragment)
+      : BaseShadowNode(sourceShadowNode, fragment), BaseTextShadowNode()
+  {
+    updateTextTraits();
   }
 
   // Inert: an inline text element never runs a layout pass of its own. See the
@@ -104,23 +122,6 @@ class TextShadowNode : public ConcreteShadowNode<TextComponentName, LayoutableSh
     auto metrics = getLayoutMetrics();
     metrics.frame.size = Size{};
     return metrics;
-  }
-
-  using BaseShadowNode = ConcreteShadowNode<TextComponentName, LayoutableShadowNode, TextProps, TextEventEmitter>;
-
-  TextShadowNode(const ShadowNodeFragment &fragment, const ShadowNodeFamily::Shared &family, ShadowNodeTraits traits)
-      : BaseShadowNode(fragment, family, traits), BaseTextShadowNode()
-  {
-    updateTextTraits();
-#ifdef ANDROID
-    orderIndex_ = std::numeric_limits<decltype(orderIndex_)>::max();
-#endif
-  }
-
-  TextShadowNode(const ShadowNode &sourceShadowNode, const ShadowNodeFragment &fragment)
-      : BaseShadowNode(sourceShadowNode, fragment), BaseTextShadowNode()
-  {
-    updateTextTraits();
   }
 
  private:
