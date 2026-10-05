@@ -46,6 +46,7 @@ class BackgroundImageLayerTest {
     assertThat(layer?.uri).isEqualTo("https://example.com/a.png")
     assertThat(layer?.intrinsicWidth).isNull()
     assertThat(layer?.intrinsicHeight).isNull()
+    assertThat(layer?.colorLongs()).isEmpty()
   }
 
   @Test
