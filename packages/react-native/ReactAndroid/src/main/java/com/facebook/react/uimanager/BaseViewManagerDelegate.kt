@@ -49,7 +49,10 @@ public abstract class BaseViewManagerDelegate<
           mViewManager.setAccessibilityValue(view, value as ReadableMap?)
 
       ViewProps.BACKGROUND_COLOR ->
-          mViewManager.setBackgroundColor(view, ColorPropConverter.getColor(value, view.context, 0))
+          mViewManager.setBackgroundColor(
+              view,
+              ColorPropConverter.getColorLongForProp(value, view.context),
+          )
 
       ViewProps.BORDER_RADIUS ->
           mViewManager.setBorderRadius(
