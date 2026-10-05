@@ -298,6 +298,7 @@ inline bool areAttributedStringFragmentsEquivalentLayoutWise(
       // line box rather than growing it (CSS2 §10.6.1), so they genuinely do
       // not affect layout — comparing them would only cost cache misses.
       lhs.leadingInlineSpace() == rhs.leadingInlineSpace() && lhs.trailingInlineSpace() == rhs.trailingInlineSpace() &&
+      lhs.atomicInlineVerticalAlign == rhs.atomicInlineVerticalAlign &&
       // LayoutMetrics of an attachment fragment affects the size of a measured
       // attributed string.
       (!lhs.isAttachment() || (lhs.parentShadowView.layoutMetrics == rhs.parentShadowView.layoutMetrics));
@@ -308,8 +309,9 @@ inline bool areAttributedStringFragmentsEquivalentDisplayWise(
     const AttributedString::Fragment &rhs)
 {
   return lhs.string == rhs.string && lhs.textAttributes.equalsForTextCache(rhs.textAttributes) &&
-      std::tie(lhs.inlineBox, lhs.isInlineBoxStart, lhs.isInlineBoxEnd, lhs.atomicInlineBaseline) ==
-          std::tie(rhs.inlineBox, rhs.isInlineBoxStart, rhs.isInlineBoxEnd, rhs.atomicInlineBaseline) &&
+      std::tie(lhs.inlineBox, lhs.isInlineBoxStart, lhs.isInlineBoxEnd, lhs.atomicInlineVerticalAlign) ==
+          std::tie(rhs.inlineBox, rhs.isInlineBoxStart, rhs.isInlineBoxEnd, rhs.atomicInlineVerticalAlign) &&
+      exactFloatEquality(lhs.atomicInlineBaseline, rhs.atomicInlineBaseline) &&
       // LayoutMetrics of an attachment fragment affects the size of a measured
       // attributed string.
       (!lhs.isAttachment() || (lhs.parentShadowView.layoutMetrics == rhs.parentShadowView.layoutMetrics));
@@ -323,6 +325,7 @@ inline size_t attributedStringFragmentHashLayoutWise(const AttributedString::Fra
   auto seed = std::hash<std::string>{}(fragment.string);
   facebook::react::hash_combine(seed, textAttributesHashLayoutWise(fragment.textAttributes));
   detail::combineTextCacheFloatPair(seed, fragment.leadingInlineSpace(), fragment.trailingInlineSpace());
+  facebook::react::hash_combine(seed, fragment.atomicInlineVerticalAlign);
   return seed;
 }
 
