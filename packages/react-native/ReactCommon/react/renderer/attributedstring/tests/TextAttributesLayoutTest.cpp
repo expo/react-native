@@ -49,17 +49,15 @@ Member describeMember(
 
 } // namespace
 
-// The Font group of TextAttributes lists its 4-byte fields before its 2-byte
-// optionals to mitigate alignment gaps. This checks the span the group's
-// fields cover against the sum of their sizes, so it does not depend on the
-// order below matching the header's. A field added to the group belongs among
-// the fields of its size, and in this list.
 TEST(TextAttributesLayoutTest, fontGroupHasNoAlignmentGaps) {
   TextAttributes attributes;
 #define MEMBER(field) describeMember(#field, attributes, attributes.field)
   std::vector<Member> fontGroup = {
       MEMBER(fontFamily),
       MEMBER(fontSize),
+      MEMBER(fontSizeEm),
+      MEMBER(fontSizeRem),
+      MEMBER(uaFontSizeEm),
       MEMBER(fontSizeMultiplier),
       MEMBER(maxFontSizeMultiplier),
       MEMBER(letterSpacing),

@@ -171,7 +171,8 @@ inline bool areTextAttributesEquivalentLayoutWise(const TextAttributes &lhs, con
              lhs.lineBreakStrategy,
              lhs.lineBreakMode,
              lhs.layoutDirection,
-             lhs.alignment) ==
+             lhs.alignment,
+             lhs.verticalAlign) ==
       std::tie(
              rhs.fontFamily,
              rhs.fontWeight,
@@ -185,7 +186,8 @@ inline bool areTextAttributesEquivalentLayoutWise(const TextAttributes &lhs, con
              rhs.lineBreakStrategy,
              rhs.lineBreakMode,
              rhs.layoutDirection,
-             rhs.alignment) &&
+             rhs.alignment,
+             rhs.verticalAlign) &&
       exactFloatEquality(lhs.fontSize, rhs.fontSize) &&
       exactFloatEquality(lhs.fontSizeMultiplier, rhs.fontSizeMultiplier) &&
       exactFloatEquality(lhs.letterSpacing, rhs.letterSpacing) && exactFloatEquality(lhs.lineHeight, rhs.lineHeight) &&
@@ -231,6 +233,7 @@ void combineTextCacheOptionals(size_t &seed, const TextAttributes &attributes, c
       attributes.allowFontScaling,
       attributes.dynamicTypeRamp,
       attributes.alignment,
+      attributes.verticalAlign,
       display...);
 }
 
