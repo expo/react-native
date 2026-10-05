@@ -54,6 +54,8 @@ public abstract class BaseViewManagerDelegate<
               ColorPropConverter.getColorLongForProp(value, view.context),
           )
 
+      "dynamicRangeLimit" -> mViewManager.setDynamicRangeLimit(view, value as String?)
+
       ViewProps.BORDER_RADIUS ->
           mViewManager.setBorderRadius(
               view,
