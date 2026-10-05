@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<19896cf027f1b35d22454e4645b9f93b>>
+ * @generated SignedSource<<89700526ed217e8c32352e13caef4ab1>>
  */
 
 /**
@@ -198,6 +198,15 @@ class ReactNativeFeatureFlagsDynamicProvider : public ReactNativeFeatureFlagsDef
     }
 
     return ReactNativeFeatureFlagsDefaults::enableBridgelessArchitecture();
+  }
+
+  bool enableColorSpaces() override {
+    auto value = values_["enableColorSpaces"];
+    if (!value.isNull()) {
+      return value.getBool();
+    }
+
+    return ReactNativeFeatureFlagsDefaults::enableColorSpaces();
   }
 
   bool enableCppPropsIteratorSetter() override {

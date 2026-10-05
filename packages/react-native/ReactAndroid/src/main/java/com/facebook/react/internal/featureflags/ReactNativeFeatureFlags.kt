@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<60663b62c27efd83a9657d6ee0ca35b5>>
+ * @generated SignedSource<<a3f7e89dc8d406c0bb39d8e13dead65d>>
  */
 
 /**
@@ -131,6 +131,12 @@ public object ReactNativeFeatureFlags {
    */
   @JvmStatic
   public fun enableBridgelessArchitecture(): Boolean = accessor.enableBridgelessArchitecture()
+
+  /**
+   * Enables CSS Color 4 colors in their own color spaces (color(), lab(), lch(), oklab(), oklch(), and CSS Color HDR's rec2100 spaces): processColor passes them to native as objects, native draws them in the space the device resolves, and untagged integer colors are always sRGB.
+   */
+  @JvmStatic
+  public fun enableColorSpaces(): Boolean = accessor.enableColorSpaces()
 
   /**
    * Enable prop iterator setter-style construction of Props in C++ (this flag is not used in Java).
