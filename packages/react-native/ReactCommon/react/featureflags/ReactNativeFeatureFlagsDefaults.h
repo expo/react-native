@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<ecc43ceb5fed6d8b22ea0a90c8a08822>>
+ * @generated SignedSource<<9ff239c07c548cf66348116f71f31f74>>
  */
 
 /**
@@ -99,6 +99,10 @@ class ReactNativeFeatureFlagsDefaults : public ReactNativeFeatureFlagsProvider {
 
   bool enableBridgelessArchitecture() override {
     return true;
+  }
+
+  bool enableColorSpaces() override {
+    return false;
   }
 
   bool enableCppPropsIteratorSetter() override {
