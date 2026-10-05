@@ -108,82 +108,82 @@ internal class ReactViewManagerDelegate(viewManager: ReactViewManager) :
       ViewProps.BORDER_INLINE_START_WIDTH ->
           mViewManager.setBorderWidth(view, 12, (value as Double?)?.toFloat() ?: Float.NaN)
       ViewProps.BORDER_COLOR ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               0,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       ViewProps.BORDER_LEFT_COLOR ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               1,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       ViewProps.BORDER_RIGHT_COLOR ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               2,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       ViewProps.BORDER_TOP_COLOR ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               3,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       ViewProps.BORDER_BOTTOM_COLOR ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               4,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       ViewProps.BORDER_START_COLOR ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               5,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       ViewProps.BORDER_END_COLOR ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               6,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       ViewProps.BORDER_BLOCK_COLOR ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               7,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       ViewProps.BORDER_BLOCK_END_COLOR ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               8,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       ViewProps.BORDER_BLOCK_START_COLOR ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               9,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       ViewProps.BORDER_INLINE_COLOR ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               10,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       ViewProps.BORDER_INLINE_END_COLOR ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               11,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       ViewProps.BORDER_INLINE_START_COLOR ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               12,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       ViewProps.COLLAPSABLE -> mViewManager.setCollapsable(view, value as Boolean? ?: false)
       ViewProps.COLLAPSABLE_CHILDREN ->

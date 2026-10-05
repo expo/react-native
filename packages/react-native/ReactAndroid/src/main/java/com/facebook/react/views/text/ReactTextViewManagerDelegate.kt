@@ -72,34 +72,34 @@ internal class ReactTextViewManagerDelegate(viewManager: ReactTextViewManager) :
       ViewProps.BORDER_END_WIDTH ->
           mViewManager.setBorderWidth(view, 6, (value as Double?)?.toFloat() ?: Float.NaN)
       "borderColor" ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               0,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       "borderLeftColor" ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               1,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       "borderRightColor" ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               2,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       "borderTopColor" ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               3,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       "borderBottomColor" ->
-          mViewManager.setBorderColor(
+          mViewManager.setBorderColorLong(
               view,
               4,
-              value?.let { ColorPropConverter.getColor(it, view.context) },
+              ColorPropConverter.getColorLongForProp(value, view.context),
           )
       ViewProps.INCLUDE_FONT_PADDING ->
           mViewManager.setIncludeFontPadding(view, value as Boolean? ?: true)
