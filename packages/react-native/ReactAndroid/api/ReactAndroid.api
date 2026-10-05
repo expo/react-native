@@ -5359,6 +5359,7 @@ public final class com/facebook/react/views/image/ReactImageView : com/facebook/
 	public final fun setBorderRadius (FI)V
 	public final fun setBorderWidth (F)V
 	public final fun setDefaultSource (Ljava/lang/String;)V
+	public final fun setDynamicRangeLimit (Ljava/lang/String;)V
 	public final fun setFadeDuration (I)V
 	public final fun setHeaders (Lcom/facebook/react/bridge/ReadableMap;)V
 	public final fun setLoadingIndicatorSource (Ljava/lang/String;)V
