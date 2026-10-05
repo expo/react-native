@@ -696,14 +696,7 @@ TEST_F(YogaCloneTest, cloneInheritsSourceYogaChildrenWithoutDisturbance) {
   }
 }
 
-// `cloneTree` clones every node on the path from root to the target, AND
-// every sibling on that path — because Fabric forces ownership transfer via
-// `adoptYogaChild`, which clones any child whose yoga node is still owned by
-// the previous parent. Grandchildren below an unchanged sibling are NOT
-// touched (structural sharing kicks in there).
-//
-// This is the actual "number of clones" invariant for Fabric's cloneTree.
-TEST_F(YogaCloneTest, cloneTreeClonesPathPlusSiblings) {
+TEST_F(YogaCloneTest, cloneTreeSharesUnchangedSiblings) {
   // Build a four-level tree so we have a grandchild we can pointer-compare
   // against under an unchanged sibling.
   std::shared_ptr<ViewShadowNode> grandchildOfA;
@@ -768,16 +761,9 @@ TEST_F(YogaCloneTest, cloneTreeClonesPathPlusSiblings) {
   EXPECT_NE(newParent, origParent) << "Parent cloned (on path)";
   EXPECT_NE(newChildB, origChildB) << "Target cloned";
 
-  // Siblings of the target ARE cloned in Fabric, because parent's
-  // updateYogaChildren() → adoptYogaChild() clones any child whose yoga
-  // node is still owned by the previous parent.
-  EXPECT_NE(newChildA, origChildA)
-      << "Sibling cloned to take new yoga ownership";
-
-  // But the sibling's children are NOT cloned — structural sharing kicks in
-  // one level below the disturbance.
-  EXPECT_EQ(newGrandchildA, origGrandchildA)
-      << "Grandchild under unchanged sibling must be shared";
+  EXPECT_EQ(newChildA, origChildA);
+  EXPECT_EQ(newGrandchildA, origGrandchildA);
+  EXPECT_FALSE(static_cast<RootShadowNode&>(*newRoot).layoutIfNeeded());
 }
 
 // NOLINTNEXTLINE(modernize-avoid-c-arrays)

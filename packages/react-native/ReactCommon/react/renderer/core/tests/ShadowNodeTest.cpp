@@ -366,8 +366,7 @@ TEST_F(ShadowNodeTest, cloneMultiple) {
   auto newNodeAA = newRoot->getChildren()[0];
   EXPECT_EQ(newNodeAA->getTag(), nodeAA_->getTag());
   EXPECT_EQ(newNodeAA->getProps(), nodeAA_->getProps());
-  // AA was cloned when its parent was cloned as it was shared
-  EXPECT_NE(newNodeAA.get(), nodeAA_.get());
+  EXPECT_EQ(newNodeAA.get(), nodeAA_.get());
 
   auto newNodeAB = newRoot->getChildren()[1];
   EXPECT_EQ(newNodeAB->getTag(), nodeAB_->getTag());
@@ -398,8 +397,7 @@ TEST_F(ShadowNodeTest, cloneMultipleWithSingleFamily) {
   auto newNodeAA = newRoot->getChildren()[0];
   EXPECT_EQ(newNodeAA->getTag(), nodeAA_->getTag());
   EXPECT_EQ(newNodeAA->getProps(), nodeAA_->getProps());
-  // AA was cloned when its parent was cloned as it was shared
-  EXPECT_NE(newNodeAA.get(), nodeAA_.get());
+  EXPECT_EQ(newNodeAA.get(), nodeAA_.get());
 
   auto newNodeAB = newRoot->getChildren()[1];
   EXPECT_EQ(newNodeAB->getTag(), nodeAB_->getTag());
