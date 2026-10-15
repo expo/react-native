@@ -141,6 +141,8 @@ const char* YGExperimentalFeatureToString(const YGExperimentalFeature value) {
       return "fix-flex-basis-fit-content";
     case YGExperimentalFeatureMinContentHeightAtGivenWidth:
       return "min-content-height-at-given-width";
+    case YGExperimentalFeatureWebPercentageHeights:
+      return "web-percentage-heights";
   }
   return "unknown";
 }
