@@ -10,6 +10,8 @@ packages/gradle-plugin/**/build/
 # picks up as TypeScript and fails to parse.
 private/react-native-fantom/build/
 
+# Gradle's output for the demo apps' Android projects, including generated reports
+packages/*/android/**/build/
 packages/react-native/Libraries/Renderer/*
 packages/react-native/Libraries/vendor/**/*
 # Vendored Astryx sources, kept byte-identical to upstream on purpose. They
@@ -20,6 +22,10 @@ packages/rn-tester/js/astryx/vendor/**/*
 # Astryx's themes as `astryx theme build` writes them, generated and vendored
 # as they are
 packages/rn-tester/js/astryx/vendor-themes/*/built/**/*
+# Astryx's page templates, kept identical to upstream (`scripts/sync-templates.js
+# --check`), and the web build the app's timings compare against
+packages/astryx-demo/templates/**/*
+packages/astryx-demo/web/
 node_modules/
 packages/*/node_modules
 packages/*/dist
