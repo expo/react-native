@@ -19,11 +19,12 @@ enum class ExperimentalFeature : uint8_t {
   WebFlexBasis = YGExperimentalFeatureWebFlexBasis,
   FixFlexBasisFitContent = YGExperimentalFeatureFixFlexBasisFitContent,
   MinContentHeightAtGivenWidth = YGExperimentalFeatureMinContentHeightAtGivenWidth,
+  WebPercentageHeights = YGExperimentalFeatureWebPercentageHeights,
 };
 
 template <>
 constexpr int32_t ordinalCount<ExperimentalFeature>() {
-  return 3;
+  return 4;
 }
 
 constexpr ExperimentalFeature scopedEnum(YGExperimentalFeature unscoped) {
