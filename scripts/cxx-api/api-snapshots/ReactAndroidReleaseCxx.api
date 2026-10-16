@@ -9033,6 +9033,7 @@ struct facebook::yoga::GridStyle {
   public facebook::yoga::GridTrackList autoRows;
   public facebook::yoga::GridTrackList templateColumns;
   public facebook::yoga::GridTrackList templateRows;
+  public int32_t order;
   public std::string area;
 }
 
