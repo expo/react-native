@@ -17,8 +17,9 @@ namespace facebook::yoga {
 
 /**
  * A node's layout children in order-modified document order: by ascending
- * `order`, then in document order (css-display-4 §3). This is the order a flex
- * container places its items in.
+ * `order`, then in document order (css-display-4 §3). This is the order a flex,
+ * grid or grid-lanes container places its items in; a block container's stay
+ * in document order.
  *
  * It is a view of the node's own child vector, and so costs one pass over it,
  * unless `display: contents` children have to be flattened into the list or
@@ -37,6 +38,13 @@ class OrderedChildren {
       children_ = copy_;
     }
 
+    // Only flex, grid and lanes containers place their items by `order`; a
+    // block container keeps document order
+    const Display display = node->style().display();
+    if (display != Display::Flex && display != Display::Grid &&
+        display != Display::GridLanes) {
+      return;
+    }
     const auto order = [](const yoga::Node* child) {
       return child->style().order();
     };
