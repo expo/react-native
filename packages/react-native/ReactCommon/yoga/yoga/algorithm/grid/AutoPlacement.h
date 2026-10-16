@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include <yoga/algorithm/OrderedChildren.h>
+
 #include <yoga/node/Node.h>
 #include <yoga/style/GridAutoFlow.h>
 #include <yoga/style/GridTemplateAreas.h>
@@ -357,7 +359,7 @@ struct AutoPlacement {
     // Definite row positions only, exclude items with definite column
     // positions.
     std::unordered_map<int32_t, int32_t> rowStartToColumnStartCache;
-    for (auto child : node->getLayoutChildren()) {
+    for (auto child : OrderedChildren{node}) {
       if (child->style().positionType() == PositionType::Absolute ||
           child->style().display() == Display::None) {
         continue;
@@ -449,7 +451,7 @@ struct AutoPlacement {
 
     // Step 4: Position the remaining grid items.
     std::array<int32_t, 2> autoPlacementCursor = {minColumnStart, minRowStart};
-    for (auto child : node->getLayoutChildren()) {
+    for (auto child : OrderedChildren{node}) {
       if (child->style().positionType() == PositionType::Absolute ||
           child->style().display() == Display::None) {
         continue;

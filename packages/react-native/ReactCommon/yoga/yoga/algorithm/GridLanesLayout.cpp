@@ -10,6 +10,7 @@
 #include <yoga/algorithm/CalculateLayout.h>
 #include <yoga/algorithm/GridAutoRepeat.h>
 #include <yoga/algorithm/GridLanesLayout.h>
+#include <yoga/algorithm/OrderedChildren.h>
 #include <yoga/algorithm/TrailingPosition.h>
 #include <yoga/algorithm/grid/TrackSizing.h>
 
@@ -177,12 +178,11 @@ void calculateGridLanesLayoutInternal(
   }
   size_t trackCount = expandedTracks.size();
 
-  // Collect the in-flow items and their grid-axis placements, in document
-  // order: `DOM-CSS-LIMITATION(lanes-order)`. css-grid-3 §2.1 reorders items
-  // by `order` first, which neither Yoga nor React Native's style surface has.
+  // Collect the in-flow items and their grid-axis placements in
+  // order-modified document order (css-grid-3 §2.1)
   std::vector<LaneItem> items;
   items.reserve(node->getChildCount());
-  for (auto child : node->getLayoutChildren()) {
+  for (auto child : OrderedChildren{node}) {
     // Style dimensions are resolved lazily, and until this runs a child's own
     // `height: 50` is not yet visible to hasDefiniteLength — which would make
     // every item measure as though it had no size at all.
