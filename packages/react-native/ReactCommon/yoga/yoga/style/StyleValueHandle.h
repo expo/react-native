@@ -57,6 +57,23 @@ class StyleValueHandle {
     return type() == Type::Point;
   }
 
+  constexpr bool isCalc() const {
+    return type() == Type::Calc;
+  }
+
+  // A percentage or a math function with one, which resolves against a
+  // reference length
+  constexpr bool isRelative() const {
+    return static_cast<uint8_t>(static_cast<uint8_t>(type()) - 2) <=
+        static_cast<uint8_t>(Type::Calc) - 2;
+  }
+
+  // A point, percentage or math-function length, which resolves to a number
+  constexpr bool isResolvable() const {
+    return static_cast<uint8_t>(static_cast<uint8_t>(type()) - 1) <=
+        static_cast<uint8_t>(Type::Calc) - 1;
+  }
+
  private:
   friend class StyleValuePool;
 
@@ -64,13 +81,17 @@ class StyleValueHandle {
   static constexpr uint16_t kHandleIndexedMask = 0b0000'0000'0000'1000;
   static constexpr uint16_t kHandleValueMask = 0b1111'1111'1111'0000;
 
+  // The types a length resolves to a number from (Point, Percent, Calc) are
+  // adjacent, so Style::resolve rejects the others with one comparison
   enum class Type : uint8_t {
     Undefined,
     Point,
     Percent,
+    // A math function's id in `CalcRegistry`, stored as a number is
+    Calc,
     Number,
     Auto,
-    Keyword
+    Keyword,
   };
 
   // Intentionally leaving out auto as a fast path
