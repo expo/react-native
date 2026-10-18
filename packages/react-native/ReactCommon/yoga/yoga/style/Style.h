@@ -443,6 +443,14 @@ class YG_EXPORT Style {
         maxDimensions_[yoga::to_underlying(Dimension::Height)].isPercent();
   }
 
+  // A height, min-height or max-height that is a percentage or a math function
+  // with one, which resolve against the owner's height
+  bool hasRelativeHeight() const {
+    return dimensions_[yoga::to_underlying(Dimension::Height)].isRelative() ||
+        minDimensions_[yoga::to_underlying(Dimension::Height)].isRelative() ||
+        maxDimensions_[yoga::to_underlying(Dimension::Height)].isRelative();
+  }
+
   // Kept out of resolvesAgainstOwnerWidth(), which every cache lookup runs.
   bool hasPercentMargin() const {
     return anyIsPercent(margin_);
@@ -1005,6 +1013,10 @@ class YG_EXPORT Style {
    * calculations.
    */
   FloatOptional resolve(StyleValueHandle handle, float referenceLength) const {
+    // Most edges are unset, so reject everything unresolvable first
+    if (!handle.isResolvable()) {
+      return FloatOptional{};
+    }
     if (handle.isPoint()) {
       return FloatOptional{pool_.getStoredValue(handle)};
     }
@@ -1012,7 +1024,20 @@ class YG_EXPORT Style {
       return FloatOptional{
           pool_.getStoredValue(handle) * referenceLength * 0.01f};
     }
-    return FloatOptional{};
+    return resolveCalc(handle, referenceLength);
+  }
+
+  // Kept out of line so that resolving the other units does not pay for the
+  // evaluator's registers and stack
+#if defined(__GNUC__) || defined(__clang__)
+  [[gnu::noinline]]
+#elif defined(_MSC_VER)
+  __declspec(noinline)
+#endif
+  FloatOptional resolveCalc(StyleValueHandle handle, float referenceLength)
+      const {
+    return CalcRegistry::evaluate(
+        static_cast<uint32_t>(pool_.getStoredValue(handle)), referenceLength);
   }
 
   Direction direction_ : bitCount<Direction>() = Direction::Inherit;
