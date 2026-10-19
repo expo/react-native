@@ -153,6 +153,15 @@ class YG_EXPORT Style {
   void setOverflow(Overflow value) {
     overflow_ = value;
   }
+  // `clip` paints like hidden but is not scrollable (CSS Overflow §3).
+  // Keep the native clipping enum stable while preserving that distinction
+  // for automatic minimum sizing and block formatting contexts.
+  bool overflowClip() const {
+    return overflowClip_;
+  }
+  void setOverflowClip(bool value) {
+    overflowClip_ = value;
+  }
 
   Display display() const {
     return display_;
@@ -429,23 +438,15 @@ class YG_EXPORT Style {
 
   // Percentage margins and paddings resolve against the owner's width on both
   // axes, and a percentage size or size bound against the owner's size on its
-  // own axis.
+  // own axis. A math function with a percentage resolves as a percentage does.
   bool resolvesAgainstOwnerWidth() const {
-    return anyIsPercent(margin_) || anyIsPercent(padding_) ||
-        dimensions_[yoga::to_underlying(Dimension::Width)].isPercent() ||
-        minDimensions_[yoga::to_underlying(Dimension::Width)].isPercent() ||
-        maxDimensions_[yoga::to_underlying(Dimension::Width)].isPercent();
+    return anyIsRelative(margin_) || anyIsRelative(padding_) ||
+        dimensions_[yoga::to_underlying(Dimension::Width)].isRelative() ||
+        minDimensions_[yoga::to_underlying(Dimension::Width)].isRelative() ||
+        maxDimensions_[yoga::to_underlying(Dimension::Width)].isRelative();
   }
 
   bool resolvesAgainstOwnerHeight() const {
-    return dimensions_[yoga::to_underlying(Dimension::Height)].isPercent() ||
-        minDimensions_[yoga::to_underlying(Dimension::Height)].isPercent() ||
-        maxDimensions_[yoga::to_underlying(Dimension::Height)].isPercent();
-  }
-
-  // A height, min-height or max-height that is a percentage or a math function
-  // with one, which resolve against the owner's height
-  bool hasRelativeHeight() const {
     return dimensions_[yoga::to_underlying(Dimension::Height)].isRelative() ||
         minDimensions_[yoga::to_underlying(Dimension::Height)].isRelative() ||
         maxDimensions_[yoga::to_underlying(Dimension::Height)].isRelative();
@@ -453,11 +454,11 @@ class YG_EXPORT Style {
 
   // Kept out of resolvesAgainstOwnerWidth(), which every cache lookup runs.
   bool hasPercentMargin() const {
-    return anyIsPercent(margin_);
+    return anyIsRelative(margin_);
   }
 
   bool hasPercentPadding() const {
-    return anyIsPercent(padding_);
+    return anyIsRelative(padding_);
   }
 
   FloatOptional aspectRatio() const {
@@ -774,7 +775,8 @@ class YG_EXPORT Style {
         floatSide_ == other.floatSide_ && clear_ == other.clear_ &&
         formattingContextRoot_ == other.formattingContextRoot_ &&
         flexWrap_ == other.flexWrap_ &&
-        overflow_ == other.overflow_ && display_ == other.display_ &&
+        overflow_ == other.overflow_ && overflowClip_ == other.overflowClip_ &&
+        display_ == other.display_ &&
         boxSizing_ == other.boxSizing_ &&
         numbersEqual(flex_, pool_, other.flex_, other.pool_) &&
         numbersEqual(flexGrow_, pool_, other.flexGrow_, other.pool_) &&
@@ -800,11 +802,11 @@ class YG_EXPORT Style {
   using Gutters = std::array<StyleValueHandle, ordinalCount<Gutter>()>;
 
   template <size_t N>
-  static inline bool anyIsPercent(
+  static inline bool anyIsRelative(
       const std::array<StyleValueHandle, N>& handles) {
     return std::any_of(
         handles.begin(), handles.end(), [](const StyleValueHandle& handle) {
-          return handle.isPercent();
+          return handle.isRelative();
         });
   }
 
@@ -1057,6 +1059,7 @@ class YG_EXPORT Style {
   FloatSide floatSide_ : bitCount<FloatSide>() = FloatSide::None;
   Clear clear_ : bitCount<Clear>() = Clear::None;
   bool formattingContextRoot_ : 1 = false;
+  bool overflowClip_ : 1 = false;
   BoxSizing boxSizing_ : bitCount<BoxSizing>() = BoxSizing::BorderBox;
 
   StyleValueHandle flex_{};
