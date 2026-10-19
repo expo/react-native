@@ -116,6 +116,27 @@ describe('a math function with a percentage is a length', () => {
     expect(rectOf(child).width).toBe(750);
     Fantom.runTask(() => root.destroy());
   });
+  test('resolves a padding against its owner again when the owner resizes', () => {
+    // The child's own size is fixed, so only its owner's width says that its
+    // padding changed
+    const root = Fantom.createRoot({viewportWidth: 390});
+    const inner = createRef<HostInstance>();
+    Fantom.runTask(() => {
+      root.render(
+        <View style={{width: '100%'}}>
+          {/* $FlowExpectedError[incompatible-type] lengths as math functions */}
+          <View style={{width: 50, paddingTop: 'calc(10% + 0px)'}}>
+            <View ref={inner} style={{height: 10}} />
+          </View>
+        </View>,
+      );
+    });
+    expect(rectOf(inner).y).toBe(39);
+    Fantom.runTask(() => root.updateSurfaceConstraints(200, 844));
+    expect(rectOf(inner).y).toBe(20);
+    Fantom.runTask(() => root.destroy());
+  });
+
   test('max() caps a width by the larger of its arguments', () => {
     expect(
       layout(BOX, {width: 1000, height: 10, maxWidth: 'max(80%, 280px)'}).width,
