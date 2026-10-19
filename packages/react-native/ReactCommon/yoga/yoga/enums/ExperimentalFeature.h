@@ -21,6 +21,7 @@ enum class ExperimentalFeature : uint8_t {
   MinContentHeightAtGivenWidth = YGExperimentalFeatureMinContentHeightAtGivenWidth,
   WebPercentageHeights = YGExperimentalFeatureWebPercentageHeights,
   WebDefiniteFlexBasis = YGExperimentalFeatureWebDefiniteFlexBasis,
+  WebFitContentMainSize = YGExperimentalFeatureWebFitContentMainSize,
 };
 
 template <>

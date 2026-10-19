@@ -81,7 +81,8 @@ YG_ENUM_DECL(
     YGExperimentalFeatureFixFlexBasisFitContent,
     YGExperimentalFeatureMinContentHeightAtGivenWidth,
     YGExperimentalFeatureWebPercentageHeights,
-    YGExperimentalFeatureWebDefiniteFlexBasis)
+    YGExperimentalFeatureWebDefiniteFlexBasis,
+    YGExperimentalFeatureWebFitContentMainSize)
 
 YG_ENUM_DECL(
     YGFlexDirection,
