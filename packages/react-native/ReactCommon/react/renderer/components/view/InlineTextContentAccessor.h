@@ -7,12 +7,11 @@
 
 #pragma once
 
-#include <react/renderer/attributedstring/ParagraphAttributes.h>
-
 #include <memory>
 #include <vector>
 
 #include <react/renderer/attributedstring/AttributedString.h>
+#include <react/renderer/attributedstring/ParagraphAttributes.h>
 #include <react/renderer/components/view/InlineAccessibilityContent.h>
 #include <react/renderer/core/LayoutMetrics.h>
 #include <react/renderer/graphics/Rect.h>
@@ -73,6 +72,19 @@ class InlineTextContentAccessor {
   virtual std::shared_ptr<const TextLayoutManager> getContentTextLayoutManager() const = 0;
 
   /*
+   * The paragraph attributes the run measures and paints with: the line limit
+   * and the ellipsis its block decided (`text-overflow`, `line-clamp`). They
+   * belong to the BLOCK, not to the text, so the owning View sets them when it
+   * configures the box, as it does the cascade; the run only carries them.
+   */
+  virtual void setContentParagraphAttributes(const ParagraphAttributes &paragraphAttributes) = 0;
+  virtual const ParagraphAttributes &getContentParagraphAttributes() const = 0;
+  virtual bool isContentSelectable() const
+  {
+    return false;
+  }
+
+  /*
    * An `outside` list marker, already measured (css-lists-3 §3.2).
    *
    * Measuring happens on this side of the interface because the view layer
@@ -108,12 +120,6 @@ class InlineTextContentAccessor {
   // origin.
   virtual std::vector<InlineAttachmentPlacement> getInlineAttachmentPlacements(
       const LayoutContext &layoutContext) const = 0;
-  virtual const ParagraphAttributes &getContentParagraphAttributes() const = 0;
-  virtual bool isContentSelectable() const
-  {
-    return false;
-  }
-  virtual void dispatchTextLayoutIfNeeded(const LayoutContext & /*layoutContext*/) const {}
 
   // Stamps the run's inline elements (`<b>`, `<span>`, nested `<Text>`) with
   // the box each occupies, so `getBoundingClientRect()` reports a real rect
@@ -126,6 +132,8 @@ class InlineTextContentAccessor {
       const LayoutContext &layoutContext,
       Point contentOrigin,
       const LayoutMetrics &ownerLayoutMetrics) const = 0;
+
+  virtual void dispatchTextLayoutIfNeeded(const LayoutContext & /*layoutContext*/) const {}
 };
 
 } // namespace facebook::react

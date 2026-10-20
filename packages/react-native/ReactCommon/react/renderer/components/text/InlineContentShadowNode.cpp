@@ -562,6 +562,23 @@ void InlineContentShadowNode::initFromVirtualTextChild() {
   }
 }
 
+ParagraphAttributes InlineContentShadowNode::resolveParagraphAttributes(
+    const ParagraphAttributes& containerAttributes) const {
+  if (containerAttributes.maximumNumberOfLines > 0 ||
+      !preservesVerbatimWhitespace()) {
+    return containerAttributes;
+  }
+  const auto* textProps =
+      dynamic_cast<const TextProps*>(getChildren()[0]->getProps().get());
+  if (textProps == nullptr || textProps->maximumNumberOfLines <= 0) {
+    return containerAttributes;
+  }
+  auto resolved = containerAttributes;
+  resolved.maximumNumberOfLines = textProps->maximumNumberOfLines;
+  resolved.ellipsizeMode = textProps->ellipsizeMode;
+  return resolved;
+}
+
 void InlineContentShadowNode::appendListMarkerIfNeeded(
     AttributedString& attributedString,
     const TextAttributes& textAttributes) const {
@@ -806,7 +823,7 @@ AttributedString InlineContentShadowNode::getContentAttributedString(
           .maximumSize = {
               runWidth > 0 ? runWidth : std::numeric_limits<Float>::infinity(),
               std::numeric_limits<Float>::infinity()}});
-  collapseWhitespace(attributedString);
+  collapseWhitespaceIfNeeded(attributedString);
   attributedString.setBaseTextAttributes(textAttributes);
   memoize(textAttributes, attributedString, !attachments.empty(), {}, {});
   return attributedString;
@@ -1215,7 +1232,7 @@ InlineContentShadowNode::stampFromString(
     rects = textLayoutManager_
                 ->measure(
                     AttributedStringBox{attributedString},
-                    ParagraphAttributes{},
+                    paragraphAttributes_,
                     textLayoutContext,
                     placementConstraints)
                 .fragmentRects;

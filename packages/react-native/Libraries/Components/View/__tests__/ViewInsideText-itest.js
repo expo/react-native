@@ -323,17 +323,79 @@ describe('ViewNativeComponent inside Text (no TextAncestorContext reset)', () =>
     root.destroy();
   });
 
+  it('clamps nested Text with numberOfLines and ellipsizeMode', () => {
+    const clampedRef = createRef<HostInstance>();
+    const unclampedRef = createRef<HostInstance>();
+    const wrapperClampedRef = createRef<HostInstance>();
+    const root = Fantom.createRoot({viewportWidth: 300, viewportHeight: 300});
+
+    Fantom.runTask(() => {
+      root.render(
+        <View>
+          <Text>
+            Outer{' '}
+            <ViewNativeComponent
+              ref={clampedRef}
+              collapsable={false}
+              style={{width: 60}}>
+              <Text numberOfLines={1} ellipsizeMode="tail">
+                one two three four five six seven eight
+              </Text>
+            </ViewNativeComponent>
+          </Text>
+          <Text>
+            Outer{' '}
+            <ViewNativeComponent
+              ref={unclampedRef}
+              collapsable={false}
+              style={{width: 60}}>
+              <Text>one two three four five six seven eight</Text>
+            </ViewNativeComponent>
+          </Text>
+          <Text>
+            Outer{' '}
+            <View
+              ref={wrapperClampedRef}
+              collapsable={false}
+              style={{width: 60}}>
+              <Text numberOfLines={1} ellipsizeMode="tail">
+                one two three four five six seven eight
+              </Text>
+            </View>
+          </Text>
+        </View>,
+      );
+    });
+
+    const clampedHeight = nullthrows(
+      clampedRef.current,
+    ).getBoundingClientRect().height;
+    const unclampedHeight = nullthrows(
+      unclampedRef.current,
+    ).getBoundingClientRect().height;
+    const wrapperHeight = nullthrows(
+      wrapperClampedRef.current,
+    ).getBoundingClientRect().height;
+
+    expect(clampedHeight).toBeGreaterThan(0);
+    expect(clampedHeight).toBeLessThan(unclampedHeight);
+    expect(clampedHeight).toBeCloseTo(wrapperHeight, 1);
+
+    root.destroy();
+  });
+
   it('forwards onTextLayout for Text inside ViewNativeComponent inside Text', () => {
     const events: Array<ReadonlyArray<{readonly text: string, ...}>> = [];
     const root = Fantom.createRoot({viewportWidth: 300, viewportHeight: 300});
 
-    const renderWithWidth = (width: number) => {
+    const renderWithWidth = (width: number, numberOfLines?: number) => {
       Fantom.runTask(() => {
         root.render(
           <Text>
             Outer{' '}
             <ViewNativeComponent collapsable={false} style={{width}}>
               <Text
+                numberOfLines={numberOfLines}
                 onTextLayout={event => {
                   events.push(event.nativeEvent.lines);
                 }}>
@@ -356,10 +418,15 @@ describe('ViewNativeComponent inside Text (no TextAncestorContext reset)', () =>
     renderWithWidth(80);
     expect(events.length).toBe(1);
 
+    // Clamping via numberOfLines updates onTextLayout with clamped lines.
+    renderWithWidth(80, 2);
+    expect(events.length).toBe(2);
+    expect(events[1].length).toBe(2);
+
     // Widening re-wraps and dispatches updated line measurements.
     renderWithWidth(260);
-    expect(events.length).toBe(2);
-    expect(events[1].length).toBeLessThan(wrappedLines.length);
+    expect(events.length).toBe(3);
+    expect(events[2].length).toBeLessThan(wrappedLines.length);
 
     root.destroy();
   });
