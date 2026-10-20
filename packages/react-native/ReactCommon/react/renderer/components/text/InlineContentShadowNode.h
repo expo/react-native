@@ -56,12 +56,12 @@ class InlineContentShadowNode final
         // A clone must keep the cascade its source was stamped with: boxes
         // are cloned by state progression, and a fresh default here is text
         // dropping to the default font on re-render.
+        paragraphAttributes_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).paragraphAttributes_),
         inheritedCascade_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).inheritedCascade_),
         // Content depends only on children (fixed at construction; state
         // clones keep them), the cascade, and the list marker — the clone
         // shares its source's memoized build until either changes.
         cachedContent_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).cachedContent_),
-        paragraphAttributes_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).paragraphAttributes_),
         isSelectable_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).isSelectable_)
   {
   }
@@ -77,6 +77,32 @@ class InlineContentShadowNode final
   {
     return &inheritedCascade_;
   }
+
+  void setContentParagraphAttributes(const ParagraphAttributes &paragraphAttributes) override
+  {
+    const auto resolved = resolveParagraphAttributes(paragraphAttributes);
+    if (paragraphAttributes_ == resolved) {
+      return;
+    }
+    paragraphAttributes_ = resolved;
+    // A line limit changes the run's height and which lines are drawn, so
+    // Yoga's cached measure for the box is stale the moment it changes.
+    yogaNode_.markDirtyAndPropagate();
+  }
+
+  const ParagraphAttributes &getContentParagraphAttributes() const override
+  {
+    return paragraphAttributes_;
+  }
+
+  /*
+   * The line limit and ellipsis the owning block decided for its text
+   * (`text-overflow`, `line-clamp`), stamped by its configure pass beside the
+   * cascade. Default-constructed: no limit, clipped. The min-content probe and
+   * the list marker never use it: an intrinsic size ignores truncation
+   * (css-overflow-3 §5.1), and a marker is not a line of the content.
+   */
+  ParagraphAttributes paragraphAttributes_{};
 
   /*
    * The effective inherited cascade, stamped by the owning View's configure
@@ -281,11 +307,6 @@ class InlineContentShadowNode final
       Point contentOrigin,
       const LayoutMetrics &ownerLayoutMetrics) const override;
 
-  const ParagraphAttributes &getContentParagraphAttributes() const override
-  {
-    return paragraphAttributes_;
-  }
-
   bool isContentSelectable() const override
   {
     return isSelectable_;
@@ -308,8 +329,8 @@ class InlineContentShadowNode final
   bool preservesVerbatimWhitespace() const;
   void collapseWhitespaceIfNeeded(AttributedString &attributedString) const;
   void initFromVirtualTextChild();
+  ParagraphAttributes resolveParagraphAttributes(const ParagraphAttributes &containerAttributes) const;
 
-  ParagraphAttributes paragraphAttributes_{};
   bool isSelectable_{false};
 
   // The baseline of the run's first or last line.
