@@ -821,7 +821,7 @@ interface RCTBackedTextViewDelegateAdapter : public NSObject {
 
 interface RCTBackgroundImageUtils : public NSObject {
   public virtual static CALayer* createBackgroundImageLayerWithSize:paintingArea:itemSize:backgroundPosition:backgroundRepeat:itemLayer:(const CGRect& positioningArea, const CGRect& paintingArea, const CGSize& itemSize, const facebook::react::BackgroundPosition& backgroundPosition, const facebook::react::BackgroundRepeat& backgroundRepeat, CALayer* itemLayer);
-  public virtual static CGSize calculateBackgroundImageSize:itemIntrinsicSize:backgroundSize:backgroundRepeat:(const CGRect& positioningArea, CGSize itemIntrinsicSize, const facebook::react::BackgroundSize& backgroundSize, const facebook::react::BackgroundRepeat& backgroundRepeat);
+  public virtual static CGSize calculateBackgroundImageSize:itemIntrinsicSize:itemHasNaturalSize:backgroundSize:backgroundRepeat:(const CGRect& positioningArea, CGSize itemIntrinsicSize, BOOL itemHasNaturalSize, const facebook::react::BackgroundSize& backgroundSize, const facebook::react::BackgroundRepeat& backgroundRepeat);
 }
 
 interface RCTBlobManager : public NSObject <RCTBridgeModule, RCTURLRequestHandler, RCTInitializing> {
@@ -978,6 +978,7 @@ interface RCTComponentViewFactory : public NSObject {
 }
 
 interface RCTComponentViewRegistry : public NSObject {
+  public @property (strong) id<RCTBackgroundImageProvider> backgroundImageProvider;
   public @property (strong, readonly) RCTComponentViewFactory* componentViewFactory;
   public virtual _Nullable UIView<RCTComponentViewProtocol>* findComponentViewWithTag:(facebook::react::Tag tag);
   public virtual const RCTComponentViewDescriptor& componentViewDescriptorWithTag:(facebook::react::Tag tag);
@@ -1346,6 +1347,10 @@ interface RCTImageLoader : public NSObject <RCTBridgeModule, RCTImageLoaderProto
   public virtual instancetype initWithRedirectDelegate:loadersProvider:decodersProvider:(id<RCTImageRedirectProtocol> redirectDelegate, NSArray<id<RCTImageURLLoader>>*(^)(RCTModuleRegistry*) getLoaders, NSArray<id<RCTImageDataDecoder>>*(^)(RCTModuleRegistry*) getDecoders);
 }
 
+interface RCTImageManagerBackgroundImageProvider : public NSObject <RCTBackgroundImageProvider> {
+  public virtual _Nullable instancetype initWithContextContainer:(const std::shared_ptr<const facebook::react::ContextContainer>& contextContainer);
+}
+
 interface RCTImageSource : public NSObject {
   public @property (assign, readonly) CGFloat scale;
   public @property (assign, readonly) CGSize size;
@@ -1559,6 +1564,7 @@ interface RCTModuloAnimatedNode : public RCTValueAnimatedNode {
 
 interface RCTMountingManager : public NSObject {
   public @property (strong) RCTComponentViewRegistry* componentViewRegistry;
+  public @property (strong) id<RCTBackgroundImageProvider> backgroundImageProvider;
   public @property (weak) id<RCTMountingManagerDelegate> delegate;
   public virtual void attachSurfaceToView:surfaceId:(UIView* view, facebook::react::SurfaceId surfaceId);
   public virtual void detachSurfaceFromView:surfaceId:(UIView* view, facebook::react::SurfaceId surfaceId);
@@ -2262,6 +2268,7 @@ interface RCTViewComponentView : public UIView <RCTComponentViewProtocol, RCTTou
   public @property (assign, readonly) UIView* _Nonnull chromeContainerView;
   public @property (strong) NSString* nativeId;
   public @property (strong) UIView* contentView;
+  public @property (strong) id<RCTBackgroundImageProvider> backgroundImageProvider;
   public @property (strong, readonly) NSObject* accessibilityElement;
   public FOUNDATION_EXPORT BOOL EXPAnyFixedBackgrounds(void);
   public virtual BOOL isHostChromeSubview:(UIView* _Nonnull view);
@@ -2774,6 +2781,15 @@ protocol RCTBackedTextInputViewProtocol : public UITextInput {
   public @property (weak) id<RCTBackedTextInputDelegate> textInputDelegate;
   public virtual void scrollRangeToVisible:(NSRange selectedTextRange);
   public virtual void setSelectedTextRange:notifyDelegate:(_Nullable UITextRange* selectedTextRange, BOOL notifyDelegate);
+}
+
+protocol RCTBackgroundImage : public NSObject {
+  public @property (assign, readonly) CGSize naturalSize;
+  public virtual CALayer* makeLayer();
+}
+
+protocol RCTBackgroundImageProvider : public NSObject {
+  public virtual id requestImageWithURI:completion:(NSString* uri, void(^)(id<RCTBackgroundImage> _Nullable image) completion);
 }
 
 protocol RCTBridgeDelegate : public NSObject {
@@ -3448,7 +3464,6 @@ const char facebook::react::InlineContentComponentName[];
 const char facebook::react::InlineTextComponentName[];
 const char facebook::react::TextNodeComponentName[];
 const char facebook::react::ViewComponentName[];
-const char* facebook::react::currentConvertedPropName;
 const facebook::react::EventTag facebook::react::EMPTY_EVENT_TAG;
 constexpr auto facebook::react::kEnvironmentTargets;
 constexpr facebook::react::Float facebook::react::kExpoChatBubbleRadius;
@@ -3859,6 +3874,7 @@ JSI_EXPORT const char facebook::react::ActivityIndicatorViewComponentName[];
 JSI_EXPORT const char facebook::react::DebuggingOverlayComponentName[];
 JSI_EXPORT const char facebook::react::PullToRefreshViewComponentName[];
 JSI_EXPORT const char facebook::react::UnimplementedNativeViewComponentName[];
+std::string_view facebook::react::currentConvertedPropName;
 std::vector<facebook::react::EnvironmentDependency>* facebook::react::currentEnvironmentCollector;
 
 class facebook::react::AccessibilityProps {
@@ -5538,8 +5554,8 @@ class facebook::react::SafeAreaViewProps : public facebook::react::HostPlatformV
 }
 
 class facebook::react::ScopedConvertedPropName {
-  public ScopedConvertedPropName(const char* name);
   public ScopedConvertedPropName(const facebook::react::ScopedConvertedPropName&) = delete;
+  public ScopedConvertedPropName(std::string_view name);
   public facebook::react::ScopedConvertedPropName& operator=(const facebook::react::ScopedConvertedPropName&) = delete;
   public ~ScopedConvertedPropName();
 }
@@ -10483,6 +10499,7 @@ class facebook::yoga::Style {
   public bool formattingContextRoot() const;
   public bool hasPercentMargin() const;
   public bool hasPercentPadding() const;
+  public bool hasRelativeHeight() const;
   public bool horizontalInsetsDefined() const;
   public bool inlineEndMarginIsAuto(facebook::yoga::FlexDirection axis, facebook::yoga::Direction direction) const;
   public bool inlineStartMarginIsAuto(facebook::yoga::FlexDirection axis, facebook::yoga::Direction direction) const;
@@ -10682,6 +10699,8 @@ class facebook::yoga::StyleValueHandle {
   public constexpr bool isDefined() const;
   public constexpr bool isPercent() const;
   public constexpr bool isPoint() const;
+  public constexpr bool isRelative() const;
+  public constexpr bool isResolvable() const;
   public constexpr bool isUndefined() const;
   public static constexpr facebook::yoga::StyleValueHandle ofAuto();
 }
@@ -11132,7 +11151,6 @@ struct facebook::yoga::GridStyle {
   public facebook::yoga::GridTrackList autoRows;
   public facebook::yoga::GridTrackList templateColumns;
   public facebook::yoga::GridTrackList templateRows;
-  public int32_t order;
   public std::string area;
 }
 
