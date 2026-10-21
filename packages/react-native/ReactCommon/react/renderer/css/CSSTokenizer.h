@@ -256,6 +256,12 @@ class CSSTokenizer {
         return consumeRemnantsOfBadUrl();
       }
 
+      if (next == '\\') {
+        if (peek(1) == '\0' || isNewline(peek(1))) {
+          return consumeRemnantsOfBadUrl();
+        }
+        advance();
+      }
       advance();
     }
   }
@@ -287,6 +293,11 @@ class CSSTokenizer {
         return CSSToken{CSSTokenType::BadString};
       }
 
+      // DOM-CSS-LIMITATION(css-url-escapes-kept)
+      // Keep escapes in the raw token without treating the next byte as syntax
+      if (next == '\\' && peek(1) != '\0') {
+        advance();
+      }
       advance();
     }
   }
@@ -304,6 +315,9 @@ class CSSTokenizer {
       if (next == '\0') {
         consumeRunningValue();
         return CSSToken{CSSTokenType::BadUrl};
+      }
+      if (next == '\\' && peek(1) != '\0') {
+        advance();
       }
       advance();
     }
