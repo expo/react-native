@@ -679,6 +679,10 @@ void fromCSSConicColorStop(
 
 std::optional<BackgroundImage> fromCSSBackgroundImage(
     const CSSBackgroundImage& cssBackgroundImage) {
+  if (std::holds_alternative<CSSBackgroundImageNone>(cssBackgroundImage)) {
+    return BackgroundImage{URLBackgroundImage{}};
+  }
+
   if (std::holds_alternative<CSSURLFunction>(cssBackgroundImage)) {
     const auto& urlFunc = std::get<CSSURLFunction>(cssBackgroundImage);
     URLBackgroundImage urlBackgroundImage;
@@ -836,9 +840,12 @@ void parseUnprocessedBackgroundImageString(
   }
 
   std::vector<BackgroundImage> backgroundImages;
+  bool drawsAnything = false;
   for (const auto& cssBackgroundImage :
        std::get<CSSBackgroundImageList>(backgroundImageList)) {
     if (auto backgroundImage = fromCSSBackgroundImage(cssBackgroundImage)) {
+      drawsAnything = drawsAnything ||
+          !std::holds_alternative<CSSBackgroundImageNone>(cssBackgroundImage);
       backgroundImages.push_back(std::move(*backgroundImage));
     } else {
       result = {};
@@ -846,7 +853,8 @@ void parseUnprocessedBackgroundImageString(
     }
   }
 
-  result = std::move(backgroundImages);
+  result = drawsAnything ? std::move(backgroundImages)
+                         : std::vector<BackgroundImage>{};
 }
 
 } // namespace facebook::react
