@@ -104,7 +104,6 @@ const char facebook::react::ScrollViewComponentName[];
 const char facebook::react::TextComponentName[];
 const char facebook::react::TextNodeComponentName[];
 const char facebook::react::ViewComponentName[];
-const char* facebook::react::currentConvertedPropName;
 const facebook::react::EventTag facebook::react::EMPTY_EVENT_TAG;
 constexpr Float facebook::react::kExpoChatBubbleRadius;
 constexpr Float facebook::react::kExpoChatBubbleTailDrop;
@@ -152,7 +151,7 @@ using facebook::react::BorderRadii = facebook::react::RectangleCorners<facebook:
 using facebook::react::BorderStyles = facebook::react::RectangleEdges<facebook::react::BorderStyle>;
 using facebook::react::BorderWidths = facebook::react::RectangleEdges<Float>;
 using facebook::react::CSSAngularPosition = std::variant<facebook::react::CSSAngle, facebook::react::CSSPercentage>;
-using facebook::react::CSSBackgroundImage = facebook::react::CSSCompoundDataType<facebook::react::CSSConicGradientFunction, facebook::react::CSSLinearGradientFunction, facebook::react::CSSRadialGradientFunction, facebook::react::CSSURLFunction>;
+using facebook::react::CSSBackgroundImage = facebook::react::CSSCompoundDataType<facebook::react::CSSConicGradientFunction, facebook::react::CSSLinearGradientFunction, facebook::react::CSSRadialGradientFunction, facebook::react::CSSURLFunction, facebook::react::CSSBackgroundImageNone>;
 using facebook::react::CSSBackgroundImageList = facebook::react::CSSCommaSeparatedList<facebook::react::CSSBackgroundImage>;
 using facebook::react::CSSFilterFunction = facebook::react::CSSCompoundDataType<facebook::react::CSSBlurFilter, facebook::react::CSSBrightnessFilter, facebook::react::CSSContrastFilter, facebook::react::CSSDropShadowFilter, facebook::react::CSSGrayscaleFilter, facebook::react::CSSHueRotateFilter, facebook::react::CSSInvertFilter, facebook::react::CSSOpacityFilter, facebook::react::CSSSaturateFilter, facebook::react::CSSSepiaFilter>;
 using facebook::react::CSSFilterList = facebook::react::CSSWhitespaceSeparatedList<facebook::react::CSSFilterFunction>;
@@ -706,6 +705,7 @@ template <typename T>
 facebook::react::RectangleEdges<T> facebook::react::operator+(const facebook::react::RectangleEdges<T>& lhs, const facebook::react::RectangleEdges<T>& rhs) noexcept;
 template <typename T>
 facebook::react::RectangleEdges<T> facebook::react::operator-(const facebook::react::RectangleEdges<T>& lhs, const facebook::react::RectangleEdges<T>& rhs) noexcept;
+std::string_view facebook::react::currentConvertedPropName;
 std::vector<facebook::react::EnvironmentDependency>* facebook::react::currentEnvironmentCollector;
 
 class facebook::react::AccessibilityProps {
@@ -2927,8 +2927,8 @@ class facebook::react::SchedulerDelegate {
 }
 
 class facebook::react::ScopedConvertedPropName {
-  public ScopedConvertedPropName(const char* name);
   public ScopedConvertedPropName(const facebook::react::ScopedConvertedPropName&) = delete;
+  public ScopedConvertedPropName(std::string_view name);
   public facebook::react::ScopedConvertedPropName& operator=(const facebook::react::ScopedConvertedPropName&) = delete;
   public ~ScopedConvertedPropName();
 }
@@ -3963,6 +3963,10 @@ enum facebook::react::CSSAngleUnit : uint8_t {
   Grad,
   Rad,
   Turn,
+}
+
+enum facebook::react::CSSBackgroundImageNone : std::underlying_type_t<facebook::react::CSSKeyword> {
+  None,
 }
 
 enum facebook::react::CSSDelimiter {
@@ -9926,6 +9930,7 @@ class facebook::yoga::Style {
   public bool formattingContextRoot() const;
   public bool hasPercentMargin() const;
   public bool hasPercentPadding() const;
+  public bool hasRelativeHeight() const;
   public bool horizontalInsetsDefined() const;
   public bool inlineEndMarginIsAuto(facebook::yoga::FlexDirection axis, facebook::yoga::Direction direction) const;
   public bool inlineStartMarginIsAuto(facebook::yoga::FlexDirection axis, facebook::yoga::Direction direction) const;
@@ -10125,6 +10130,8 @@ class facebook::yoga::StyleValueHandle {
   public constexpr bool isDefined() const;
   public constexpr bool isPercent() const;
   public constexpr bool isPoint() const;
+  public constexpr bool isRelative() const;
+  public constexpr bool isResolvable() const;
   public constexpr bool isUndefined() const;
   public static constexpr facebook::yoga::StyleValueHandle ofAuto();
 }
@@ -10575,7 +10582,6 @@ struct facebook::yoga::GridStyle {
   public facebook::yoga::GridTrackList autoRows;
   public facebook::yoga::GridTrackList templateColumns;
   public facebook::yoga::GridTrackList templateRows;
-  public int32_t order;
   public std::string area;
 }
 

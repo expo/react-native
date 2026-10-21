@@ -1212,12 +1212,23 @@ struct CSSDataTypeParser<CSSURLFunction> {
 
 static_assert(CSSDataType<CSSURLFunction>);
 
+/** A layer of <background-image> that draws nothing. */
+enum class CSSBackgroundImageNone : std::underlying_type_t<CSSKeyword> {
+  None = to_underlying(CSSKeyword::None),
+};
+
+static_assert(CSSDataType<CSSBackgroundImageNone>);
+
 /**
  * Representation of <background-image>
  * https://www.w3.org/TR/css-backgrounds-3/#background-image
  */
-using CSSBackgroundImage =
-    CSSCompoundDataType<CSSConicGradientFunction, CSSLinearGradientFunction, CSSRadialGradientFunction, CSSURLFunction>;
+using CSSBackgroundImage = CSSCompoundDataType<
+    CSSConicGradientFunction,
+    CSSLinearGradientFunction,
+    CSSRadialGradientFunction,
+    CSSURLFunction,
+    CSSBackgroundImageNone>;
 
 /**
  * Representation of <background-image-list>
