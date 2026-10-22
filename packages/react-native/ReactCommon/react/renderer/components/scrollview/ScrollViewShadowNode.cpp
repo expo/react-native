@@ -61,7 +61,70 @@ ScrollViewState ScrollViewShadowNode::initialStateData(
 void ScrollViewShadowNode::layout(LayoutContext layoutContext) {
   ConcreteViewShadowNode::layout(layoutContext);
   updateScrollContentOffsetIfNeeded();
+  extendContentOverOverflowIfNeeded();
   updateStateIfNeeded();
+}
+
+/*
+ * With `contentSizeIncludesOverflow`, the content container's frame reaches
+ * over what its content overflows it by toward the end of the scroll axis (a
+ * row's for a horizontal scroll view), the platform views' scrolling extent
+ * on both platforms. CSS lays a scroll container's content out at its width
+ * and scrolls to what overflows it (css-overflow-3 §2.2); laid out at its
+ * max-content width instead, a paragraph in a sideways scroller never wrapped
+ * and a table at `width: 100%` was measured against no width at all.
+ * The scroll container's end padding follows overflowing in-flow content
+ * (css-overflow-3 §2.2). For a CSS scroll container, that padding lives on
+ * the synthetic content element just inside the native content container.
+ * DOM-CSS-LIMITATION(scroll-overflow-end-edge): only overflow past the end
+ * edge is reached; a `direction: rtl` scroller's left overflow is not.
+ */
+void ScrollViewShadowNode::extendContentOverOverflowIfNeeded() {
+  if (!getConcreteProps().contentSizeIncludesOverflow) {
+    return;
+  }
+  const auto direction = getConcreteProps().yogaStyle.flexDirection();
+  const bool horizontal = direction == yoga::FlexDirection::Row ||
+      direction == yoga::FlexDirection::RowReverse;
+  // The horizontal half of a CSS two-axis scroll box is inside its vertical
+  // viewport. It must paint the content's full block extent; the outer native
+  // scroll view owns that axis. Extend mounted geometry after Yoga, as for
+  // the content frame below, while keeping the CSS containing block definite.
+  if (getConcreteProps().expandCrossAxisToContent) {
+    auto own = getLayoutMetrics();
+    for (const auto& child : getLayoutableChildNodes()) {
+      const auto& content = child->getLayoutMetrics();
+      if (horizontal) {
+        own.frame.size.height = std::max(
+            own.frame.size.height, content.getOverflowInsetFrame().getMaxY());
+      } else {
+        own.frame.size.width = std::max(
+            own.frame.size.width, content.getOverflowInsetFrame().getMaxX());
+      }
+    }
+    setLayoutMetrics(own);
+  }
+  for (const auto& childNode : getLayoutableChildNodes()) {
+    auto metrics = childNode->getLayoutMetrics();
+    const Float overflow = horizontal ? -metrics.overflowInset.right
+                                      : -metrics.overflowInset.bottom;
+    // A child this pass did not lay out is shared with a committed tree, and
+    // keeps the frame it was given when it was laid out
+    if (overflow <= 0 || childNode->isPublished()) {
+      continue;
+    }
+    const Float padding = horizontal
+        ? metrics.contentInsets.right - metrics.borderWidth.right
+        : metrics.contentInsets.bottom - metrics.borderWidth.bottom;
+    if (horizontal) {
+      metrics.frame.size.width += overflow + padding;
+      metrics.overflowInset.right = 0;
+    } else {
+      metrics.frame.size.height += overflow + padding;
+      metrics.overflowInset.bottom = 0;
+    }
+    childNode->setLayoutMetrics(metrics);
+  }
 }
 
 Point ScrollViewShadowNode::getContentOriginOffset(
