@@ -10,7 +10,7 @@
 
 import '@react-native/fantom/src/setUpDefaultReactNativeEnvironment';
 
-import {useMediaQuery} from '../../native-css/useMediaQuery';
+import {useMediaQuery} from '../useDocumentMediaQuery';
 import {PageViewportContext} from '../TopLayerElement';
 import * as Fantom from '@react-native/fantom';
 import * as React from 'react';

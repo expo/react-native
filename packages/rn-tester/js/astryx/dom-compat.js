@@ -15,6 +15,10 @@ import type {ElementRecord} from './elementRegistry';
 import type ReadOnlyElement from 'react-native/src/private/webapis/dom/nodes/ReadOnlyElement';
 import type ReadOnlyNode from 'react-native/src/private/webapis/dom/nodes/ReadOnlyNode';
 
+import {
+  nativeScrollDocuments,
+  nativeScrollGeometry,
+} from '../../../expo-intrinsics/src/NativeScroll';
 import {currentContext} from './css';
 import {selectorMatches} from './css/match';
 import {compileSelector} from './css/parse';
@@ -22,6 +26,7 @@ import {forwardShimEventsTo} from './document-shim';
 import {observeRegistrations, recordOf} from './elementRegistry';
 import {setAnchorNames} from './overlay/anchorNames';
 import {isTopLayerHandle} from './overlay/topLayerHandles';
+import scrollAlignment from './scrollAlignment';
 import {Platform, StyleSheet} from 'react-native';
 import {getFabricUIManager} from 'react-native/Libraries/ReactNative/FabricUIManager';
 import LegacySyntheticEvent from 'react-native/src/private/renderer/events/LegacySyntheticEvent';
@@ -52,11 +57,12 @@ import './imperativeEvents';
  *   descriptor and the native node tree;
  * - `window.getComputedStyle` from the style the element resolved to.
  *
- * DOM-CSS-LIMITATION(dom-methods-are-a-subset): `scrollTo`, `scrollBy`,
- * `scrollIntoView` and `animate` do nothing here — the platform's scrolling
- * is driven through the elements' props —
- * and an attribute written with `setAttribute` is readable but reaches no
- * native prop.
+ * DOM-CSS-LIMITATION(dom-methods-are-a-subset): `animate` does nothing here,
+ * `scrollTo` and `scrollBy` move only a scroll
+ * container the runtime lays out in a platform scroll view, and an attribute
+ * written with `setAttribute` is read and matched but reaches no native prop
+ * (a script's `aria-label` is not what the accessibility tree reads), nor
+ * does a written `class` or `style` restyle the element.
  */
 
 // $FlowFixMe[unclear-type] prototypes are patched by name
@@ -483,6 +489,8 @@ define(
 // and the stub document's elements would never be found
 const nativeGetElementById: ?(id: string) => ?Object =
   documentPrototype.getElementById;
+const globalShim = shimDocument();
+const shimGetElementById = globalShim?.getElementById.bind(globalShim);
 Object.defineProperty(documentPrototype, 'getElementById', {
   value: function (this: ReactNativeDocument, id: string): ?Object {
     // The rendered elements whose id reached the native tree
@@ -493,7 +501,7 @@ Object.defineProperty(documentPrototype, 'getElementById', {
     // The stub document's own elements: the `<style>` sheets the sources
     // append to `head`, which they look up by id before appending again (each
     // Layer's `ensureSlideRules`)
-    const shimElement = shimDocument()?.getElementById(id);
+    const shimElement = shimGetElementById?.(id);
     if (shimElement != null) {
       return shimElement;
     }
@@ -528,6 +536,46 @@ for (const method of ['createElement', 'createElementNS', 'createTextNode']) {
       return shim == null ? null : shim[method](...args);
     },
   );
+}
+
+// The global facade owns injected sheets and unattached nodes. Rendered
+// lookups use Fabric's real documents, discovered from mounted viewports.
+// Ref cleanup removes a viewport when its native tree leaves.
+if (globalShim != null) {
+  globalShim.getElementById = (id: string): ?Object => {
+    const own = shimGetElementById?.(id);
+    if (own != null) {
+      return own;
+    }
+    for (const document of nativeScrollDocuments()) {
+      const found = document.getElementById(id);
+      if (found != null) {
+        return found;
+      }
+    }
+    return null;
+  };
+  const shimQuerySelector = globalShim.querySelector.bind(globalShim);
+  const shimQuerySelectorAll = globalShim.querySelectorAll.bind(globalShim);
+  globalShim.querySelector = (selector: string): ?Object => {
+    const own = shimQuerySelector(selector);
+    if (own != null) {
+      return own;
+    }
+    for (const document of nativeScrollDocuments()) {
+      const found = (document as PatchedInstance).querySelector(selector);
+      if (found != null) {
+        return found;
+      }
+    }
+    return null;
+  };
+  globalShim.querySelectorAll = (selector: string): Array<Object> => [
+    ...shimQuerySelectorAll(selector),
+    ...nativeScrollDocuments().flatMap((document: PatchedInstance) =>
+      document.querySelectorAll(selector),
+    ),
+  ];
 }
 
 function shimDocument(): ?PatchedInstance {
@@ -764,9 +812,242 @@ function kebab(name: string): string {
 // ---- the rest ------------------------------------------------------------
 
 const noop = () => {};
-for (const method of ['scrollTo', 'scrollBy', 'scrollIntoView']) {
-  define(elementPrototype, method, noop);
+
+/*
+ * A scroll container the runtime lays out in a platform scroll view
+ * reports the scrolling viewport’s geometry, so its
+ * scroll offsets and its scrolling area's size are the view's (cssom-view-1
+ * §7), and `scrollTo`, `scrollBy` and a write to `scrollTop` or `scrollLeft`
+ * move it. A bottom sheet hands a pull to the sheet only when its body reads
+ * `scrollTop` 0; read off the box, which never scrolls, it always did, so a
+ * pull on scrolled content dragged the sheet as well as the content. Any other
+ * element answers as React Native's element does.
+ */
+function scrollViewOf(
+  element: unknown,
+  horizontal: boolean = false,
+): ?ScrollViewInstance {
+  const record = recordOf(element);
+  return (
+    (horizontal ? record?.horizontalScrollView : null) ??
+    record?.scrollView ??
+    null
+  );
 }
+
+const readOnlyElementPrototype = Object.getPrototypeOf(elementPrototype);
+for (const name of ['scrollTop', 'scrollLeft', 'scrollHeight', 'scrollWidth']) {
+  const own = Object.getOwnPropertyDescriptor(readOnlyElementPrototype, name);
+  const get = own?.get;
+  if (get == null) {
+    continue;
+  }
+  const axis = name === 'scrollTop' ? 'y' : name === 'scrollLeft' ? 'x' : null;
+  Object.defineProperty(elementPrototype, name, {
+    configurable: true,
+    get: function (this: unknown): unknown {
+      return get.call(
+        scrollViewOf(this, name === 'scrollLeft' || name === 'scrollWidth') ??
+          this,
+      );
+    },
+    set: function (this: unknown, value: unknown): void {
+      if (axis != null && typeof value === 'number') {
+        scrollViewTo(
+          this,
+          axis === 'x' ? value : null,
+          axis === 'y' ? value : null,
+          false,
+        );
+      }
+    },
+  });
+}
+
+// Moves the element's scroll view to `left` and `top`, keeping the offset
+// along an axis given as null
+function scrollViewTo(
+  element: unknown,
+  left: ?number,
+  top: ?number,
+  animated: boolean,
+): void {
+  const view = scrollViewOf(element);
+  if (view == null) {
+    return;
+  }
+  const horizontal = scrollViewOf(element, true);
+  if (horizontal != null && horizontal !== view && left != null) {
+    horizontal.scrollTo({x: left, y: horizontal.scrollTop, animated});
+  }
+  view.scrollTo({
+    x: horizontal === view ? (left ?? view.scrollLeft) : view.scrollLeft,
+    y: top ?? view.scrollTop,
+    animated,
+  });
+}
+
+// `scrollTo(x, y)` or `scrollTo({left, top, behavior})` (cssom-view-1 §7)
+function scrollOptions(args: ReadonlyArray<unknown>): {
+  left: ?number,
+  top: ?number,
+  animated: boolean,
+} {
+  const [first, second] = args;
+  if (typeof first === 'object' && first != null) {
+    const options: {left?: unknown, top?: unknown, behavior?: unknown} =
+      first as $FlowFixMe;
+    return {
+      left: typeof options.left === 'number' ? options.left : null,
+      top: typeof options.top === 'number' ? options.top : null,
+      animated: options.behavior === 'smooth',
+    };
+  }
+  return {
+    left: typeof first === 'number' ? first : null,
+    top: typeof second === 'number' ? second : null,
+    animated: false,
+  };
+}
+
+define(
+  elementPrototype,
+  'scrollTo',
+  function (this: Object, ...args: ReadonlyArray<unknown>): void {
+    const {left, top, animated} = scrollOptions(args);
+    scrollViewTo(this, left, top, animated);
+  },
+);
+define(
+  elementPrototype,
+  'scrollBy',
+  function (this: ReactNativeElement, ...args: ReadonlyArray<unknown>): void {
+    const view = scrollViewOf(this);
+    if (view == null) {
+      return;
+    }
+    const {left, top, animated} = scrollOptions(args);
+    scrollViewTo(
+      this,
+      left == null ? null : this.scrollLeft + left,
+      top == null ? null : this.scrollTop + top,
+      animated,
+    );
+  },
+);
+
+// The dictionary `scrollIntoView` takes (cssom-view-1, ScrollIntoViewOptions)
+type ScrollLogicalPosition = 'start' | 'center' | 'end' | 'nearest';
+type ScrollIntoViewOptions = {
+  readonly behavior?: 'auto' | 'instant' | 'smooth',
+  readonly block?: ScrollLogicalPosition,
+  readonly inline?: ScrollLogicalPosition,
+  readonly container?: 'all' | 'nearest',
+};
+
+// CSSOM View §6.1: visit scroll boxes from the target outwards. Geometry
+// comes from Fabric; the host performs the scroll and clamps its range.
+define(
+  elementPrototype,
+  'scrollIntoView',
+  function (
+    this: ReactNativeElement,
+    argument?: boolean | ScrollIntoViewOptions,
+  ): void {
+    const options =
+      typeof argument === 'object' && argument != null ? argument : {};
+    const block = options.block ?? (argument === false ? 'end' : 'start');
+    const inline = options.inline ?? 'nearest';
+    for (const alignment of [block, inline]) {
+      if (!['start', 'center', 'end', 'nearest'].includes(alignment)) {
+        throw new TypeError('Invalid scrollIntoView alignment');
+      }
+    }
+    const animated = options.behavior === 'smooth';
+    let target: interface {
+      readonly left: number,
+      readonly right: number,
+      readonly top: number,
+      readonly bottom: number,
+    } = this.getBoundingClientRect();
+    for (
+      let ancestor = this.parentElement;
+      ancestor != null;
+      ancestor = ancestor.parentElement
+    ) {
+      const geometry = nativeScrollGeometry(ancestor);
+      const view = geometry != null ? ancestor : scrollViewOf(ancestor);
+      if (view == null) {
+        continue;
+      }
+      const frame = view.getBoundingClientRect();
+      const inset = geometry?.inset;
+      const shift = geometry?.contentShift;
+      const dx =
+        ancestor.scrollWidth > view.clientWidth
+          ? scrollAlignment(
+              target.left - (shift?.x ?? 0),
+              target.right - (shift?.x ?? 0),
+              frame.left + (inset?.left ?? 0),
+              frame.right - (inset?.right ?? 0),
+              inline,
+            )
+          : 0;
+      const dy =
+        view.scrollHeight > view.clientHeight
+          ? scrollAlignment(
+              target.top - (shift?.y ?? 0),
+              target.bottom - (shift?.y ?? 0),
+              frame.top + (inset?.top ?? 0),
+              frame.bottom - (inset?.bottom ?? 0),
+              block,
+            )
+          : 0;
+      const currentLeft = ancestor.scrollLeft + (shift?.x ?? 0);
+      const currentTop = ancestor.scrollTop + (shift?.y ?? 0);
+      const minLeft = -(inset?.left ?? 0);
+      const minTop = -(inset?.top ?? 0);
+      const maxLeft = Math.max(
+        minLeft,
+        ancestor.scrollWidth - view.clientWidth + (inset?.right ?? 0),
+      );
+      const maxTop = Math.max(
+        minTop,
+        ancestor.scrollHeight - view.clientHeight + (inset?.bottom ?? 0),
+      );
+      const left = Math.max(minLeft, Math.min(maxLeft, currentLeft + dx));
+      const top = Math.max(minTop, Math.min(maxTop, currentTop + dy));
+      const movedX = left - currentLeft;
+      const movedY = top - currentTop;
+      if (movedX !== 0 || movedY !== 0) {
+        if (geometry != null) {
+          const node = getNativeElementReference(view);
+          if (node != null) {
+            // $FlowExpectedError[incompatible-type] an element's native reference is the shadow node `dispatchCommand` takes
+            getFabricUIManager()?.dispatchCommand(node, 'scrollTo', [
+              left,
+              top,
+              animated,
+            ]);
+          }
+        } else {
+          scrollViewTo(ancestor, left, top, animated);
+        }
+        // An outer box must see where the target will be after the inner
+        // scroll, including when that scroll is animated.
+        target = {
+          left: target.left - movedX,
+          right: target.right - movedX,
+          top: target.top - movedY,
+          bottom: target.bottom - movedY,
+        };
+      }
+      if (options.container === 'nearest') {
+        break;
+      }
+    }
+  },
+);
 
 // The popover methods (HTML §6.12.2) show and hide the element: the runtime
 // renders a popover `display: none` until it is shown, and `:popover-open`
