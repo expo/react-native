@@ -27,11 +27,32 @@ static constexpr CGFloat LegacyTopInset = 50;
 static constexpr CGFloat LegacyBottomInset = 65;
 
 /**
- * A tab's view controller, which reports when the tab bar or window changes
- * the area its content needs to clear.
+ * Reports each layout pass, after which the tab bar is where the pass put it:
+ * along the bottom, along a side, or replaced by a floating bar.
+ */
+@interface RNTesterTabBarController : UITabBarController
+@property (nonatomic, copy) void (^didLayoutSubviews)(void);
+@end
+
+@implementation RNTesterTabBarController
+
+- (void)viewDidLayoutSubviews
+{
+  [super viewDidLayoutSubviews];
+  if (self.didLayoutSubviews != nil) {
+    self.didLayoutSubviews();
+  }
+}
+
+@end
+
+/**
+ * A tab's view controller, which reports when the area its content needs to
+ * clear changes. Its safe area is updated after the tab bar controller's
+ * layout pass, when its own view is laid out.
  */
 @interface RNTesterTabViewController : UIViewController
-@property (nonatomic, copy) void (^safeAreaInsetsDidChange)(UIEdgeInsets insets);
+@property (nonatomic, copy) void (^safeAreaInsetsDidChange)(void);
 @end
 
 @implementation RNTesterTabViewController
@@ -40,7 +61,7 @@ static constexpr CGFloat LegacyBottomInset = 65;
 {
   [super viewSafeAreaInsetsDidChange];
   if (self.safeAreaInsetsDidChange != nil) {
-    self.safeAreaInsetsDidChange(self.view.safeAreaInsets);
+    self.safeAreaInsetsDidChange();
   }
 }
 
@@ -50,7 +71,7 @@ static constexpr CGFloat LegacyBottomInset = 65;
 @end
 
 @implementation RNTesterTabsIOSComponentView {
-  UITabBarController *_tabBarController;
+  RNTesterTabBarController *_tabBarController;
   // Holds the mounted React children, and moves into the selected tab.
   UIView *_containerView;
   NSArray<NSString *> *_tabKeys;
@@ -77,8 +98,12 @@ static constexpr CGFloat LegacyBottomInset = 65;
     _containerView = [UIView new];
     _containerView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
 
-    _tabBarController = [UITabBarController new];
+    __weak RNTesterTabsIOSComponentView *weakSelf = self;
+    _tabBarController = [RNTesterTabBarController new];
     _tabBarController.delegate = self;
+    _tabBarController.didLayoutSubviews = ^{
+      [weakSelf updateContentInsets];
+    };
   }
   return self;
 }
@@ -174,8 +199,8 @@ static constexpr CGFloat LegacyBottomInset = 65;
                                       image:[UIImage systemImageNamed:RCTNSStringFromString(tab.systemImage)]
                                         tag:0];
     viewController.tabBarItem.accessibilityIdentifier = RCTNSStringFromString(tab.testID);
-    viewController.safeAreaInsetsDidChange = ^(UIEdgeInsets insets) {
-      [weakSelf tabSafeAreaInsetsDidChange:insets];
+    viewController.safeAreaInsetsDidChange = ^{
+      [weakSelf updateContentInsets];
     };
     [viewControllers addObject:viewController];
   }
@@ -213,23 +238,20 @@ static constexpr CGFloat LegacyBottomInset = 65;
 
 #pragma mark - Insets
 
-- (void)updateEventEmitter:(const EventEmitter::Shared &)eventEmitter
+// Runs after each layout pass of the tab bar controller and after the change of the selected tab's
+// safe area that follows it, so it reads the tab bar and the safe area where the pass left them.
+- (void)updateContentInsets
 {
-  [super updateEventEmitter:eventEmitter];
-  // The insets can settle before the first event emitter arrives.
   UIViewController *selectedViewController = _tabBarController.selectedViewController;
-  if (selectedViewController.isViewLoaded && selectedViewController.view.window != nil) {
-    _contentInsets = UIEdgeInsetsZero;
-    [self tabSafeAreaInsetsDidChange:selectedViewController.view.safeAreaInsets];
+  if (_eventEmitter == nullptr || !selectedViewController.isViewLoaded || selectedViewController.view.window == nil) {
+    return;
   }
-}
-
-- (void)tabSafeAreaInsetsDidChange:(UIEdgeInsets)insets
-{
-  CGRect tabBarFrame = _tabBarController.tabBar.frame;
+  UIEdgeInsets insets = selectedViewController.view.safeAreaInsets;
+  UITabBar *tabBar = _tabBarController.tabBar;
+  CGRect tabBarFrame = tabBar.frame;
   CGRect bounds = _tabBarController.view.bounds;
   // Where a floating tab bar along the top replaces it, as on iPad, the tab bar has no window.
-  BOOL hasBottomTabBar = _tabBarController.tabBar.window != nil && !_tabBarController.tabBar.hidden &&
+  BOOL hasBottomTabBar = tabBar.window != nil && !tabBar.hidden &&
       CGRectGetWidth(tabBarFrame) >= CGRectGetWidth(bounds) && CGRectGetMaxY(tabBarFrame) >= CGRectGetMaxY(bounds);
   // Never less at the top than the window's own inset (the status bar, a
   // notch): the tab's view reports its safe area once with no top inset while
@@ -248,7 +270,7 @@ static constexpr CGFloat LegacyBottomInset = 65;
       insets.top = 16;
     }
   }
-  if (UIEdgeInsetsEqualToEdgeInsets(insets, _contentInsets) || _eventEmitter == nullptr) {
+  if (UIEdgeInsetsEqualToEdgeInsets(insets, _contentInsets)) {
     return;
   }
   _contentInsets = insets;
