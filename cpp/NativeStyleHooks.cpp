@@ -12,10 +12,8 @@
 
 #include "NativeStyleRegistry.h"
 
+#include <React/RendererCore.h>
 #include <glog/logging.h>
-#include <react/renderer/core/EventListener.h>
-#include <react/renderer/core/RawEvent.h>
-#include <react/renderer/core/ShadowNodeTraits.h>
 #include <react/renderer/uimanager/UIManager.h>
 
 namespace facebook::react {

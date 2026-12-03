@@ -8,9 +8,7 @@
 #pragma once
 
 #include <folly/dynamic.h>
-#include <react/renderer/core/ComponentDescriptor.h>
-#include <react/renderer/core/Props.h>
-#include <react/renderer/core/PropsParserContext.h>
+#include <React/RendererCore.h>
 
 #include <cstdint>
 #include <list>
@@ -111,7 +109,7 @@ class NativeStyleRegistry {
   // `compileNamespace`), or a module's table as JSON text,
   // `{"n": namespaces, "c": [[handle, [id, ...]], ...]}`, whose static
   // combinations compile when a view first carries their handles
-  void add(const folly::dynamic& table);
+  void add(folly::dynamic table);
 
   // The combination of the namespaces `ids` names, in order, as JavaScript
   // gets it (`CompiledStyle::javaScript`)
@@ -157,7 +155,8 @@ class NativeStyleRegistry {
   static int64_t hash(std::string_view text);
 
  private:
-  void addNamespacesLocked(const folly::dynamic& namespaces);
+  // Takes the namespaces' contents out of `namespaces`
+  void addNamespacesLocked(folly::dynamic& namespaces);
   std::shared_ptr<const CompiledStyle> findLocked(int64_t handle);
   std::shared_ptr<const CompiledStyle> combineLocked(
       int64_t handle,

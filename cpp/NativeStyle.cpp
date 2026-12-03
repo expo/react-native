@@ -15,13 +15,13 @@
 #include <glog/logging.h>
 #include <react/renderer/uimanager/UIManager.h>
 #include <react/renderer/components/root/RootShadowNode.h>
-#include <react/renderer/components/view/AccessibilityProps.h>
-#include <react/renderer/components/view/BaseViewProps.h>
-#include <react/renderer/components/view/PointerEvent.h>
+#include <React/Graphics.h>
+#include <React/RendererCore.h>
+#include <React/View.h>
 #include <react/renderer/core/DynamicPointerEvent.h>
-#include <react/renderer/core/RawEvent.h>
+#ifndef RN_STRICT_API
 #include <react/featureflags/ReactNativeFeatureFlags.h>
-#include <react/renderer/graphics/Color.h>
+#endif
 
 #include <algorithm>
 #include <bit>
@@ -2339,6 +2339,19 @@ constexpr size_t kMaxFollowUps = 256;
 // `didCommit` to confirm: a commit runs its hooks and lands on one thread
 thread_local std::vector<std::pair<SurfaceId, uint64_t>> tWalks;
 
+/*
+ * Whether React's commits go to a branch of their own, merged into the mounted
+ * tree later. Feature flags are private under React Native's stable C++ API
+ * (`RN_STRICT_API`): there the resolver takes branching's default, off.
+ */
+bool commitBranching() {
+#ifndef RN_STRICT_API
+  return ReactNativeFeatureFlags::enableFabricCommitBranching();
+#else
+  return false;
+#endif
+}
+
 // How deep this thread is in `didCommit`, to tell a follow-up an executor
 // runs inline apart from one it schedules
 thread_local int tDidCommitDepth = 0;
@@ -2365,8 +2378,7 @@ uint64_t takeWalk(SurfaceId surfaceId) {
  */
 void beginWalk(Pass& pass, SurfaceId surfaceId, bool react) {
   auto& surface = pass.surface;
-  pass.full = !surface.confirmed ||
-      ReactNativeFeatureFlags::enableFabricCommitBranching();
+  pass.full = !surface.confirmed || commitBranching();
   surface.confirmed = false;
   takeWalk(surfaceId);
   tWalks.emplace_back(surfaceId, ++surface.walks);
@@ -2455,7 +2467,7 @@ RootShadowNode::Unshared NativeStyle::willCommit(
       surface.confirmed && surface.pending == 0 && surface.modified == 0 &&
       surface.siblingReaders == 0 && surface.inheritedReaders.empty() &&
       surface.deferred.empty() &&
-      !ReactNativeFeatureFlags::enableFabricCommitBranching()) {
+      !commitBranching()) {
     return newRoot;
   }
   auto environment = prepareRootScope(surface);

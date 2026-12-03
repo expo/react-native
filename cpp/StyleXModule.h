@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include <ReactCommon/TurboModule.h>
+#include <React/NativeModuleCore.h>
 
 #include <memory>
 #include <string_view>
