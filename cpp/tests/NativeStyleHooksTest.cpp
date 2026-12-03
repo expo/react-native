@@ -316,6 +316,27 @@ TEST_F(NativeStyleHooksTest, LateStopLeavesAnUnstyledReplacementRunning) {
   EXPECT_TRUE(nativeStyle_->isRunning(6));
 }
 
+// A surface started again under the ID without a reported start, whose first
+// commit has only plain views, is the surface's registration: a stop of the
+// earlier tree told late leaves it running
+TEST_F(NativeStyleHooksTest, LateStopLeavesAnUnannouncedReplacementRunning) {
+  auto& first = startSurface(7);
+  ASSERT_EQ(
+      commitChildren(first, {createStyledView(71, 7)}),
+      ShadowTree::CommitStatus::Succeeded);
+  // The registry lets the first tree go; its stop is told late
+  auto stopped = uiManager_->stopSurface(7);
+  std::erase(surfaces_, 7);
+  auto& replacement = startSurface(7);
+  auto plain = uiManager_->createNode(
+      72, "View", 7, RawProps(folly::dynamic::object()), nullptr);
+  ASSERT_EQ(
+      commitChildren(replacement, {plain}), ShadowTree::CommitStatus::Succeeded);
+  ASSERT_TRUE(nativeStyle_->isRunning(7));
+  nativeStyle_->retireSurface(*stopped);
+  EXPECT_TRUE(nativeStyle_->isRunning(7));
+}
+
 // A UIManager keeps one props hook: a second installation finds the
 // resolver, and another library's hook keeps it out
 TEST(NativeStyleInstallTest, OnePropsHookPerUIManager) {

@@ -2493,9 +2493,10 @@ RootShadowNode::Unshared NativeStyle::willCommit(
   // reported; a stopped tree's last commit, which is empty, leaves it stopped
   const bool views = !newRoot->getChildren().empty();
   if (views) {
-    // The tree that commits views first is the surface's, when its start
-    // was not reported
-    registrations_.try_emplace(surfaceId, &tree);
+    // Only a registered tree commits views: a stopped one commits only its
+    // last, empty root. A tree that commits views is the surface's, whether
+    // or not its start was reported.
+    registrations_[surfaceId] = &tree;
   }
   auto found = surfaces_.find(surfaceId);
   if (found == surfaces_.end()) {
@@ -2504,14 +2505,19 @@ RootShadowNode::Unshared NativeStyle::willCommit(
     }
     return newRoot;
   }
-  auto& surface = *found->second;
   // The records belong to the tree tracking a created node registered, or the
-  // first to commit. A stopped tree's commits, as its last empty one, leave a
-  // surface started again under its ID alone.
+  // first to commit. A stopped tree's last, empty commit leaves a surface
+  // started again under its ID alone; a commit of views from another tree is
+  // that surface's, and what the stopped tree recorded is not its own.
+  if (found->second->tree != nullptr && found->second->tree != &tree) {
+    if (!views) {
+      return newRoot;
+    }
+    found->second = std::make_unique<Surface>();
+  }
+  auto& surface = *found->second;
   if (surface.tree == nullptr) {
     surface.tree = &tree;
-  } else if (surface.tree != &tree) {
-    return newRoot;
   }
   if (views) {
     running_.insert(surfaceId);
