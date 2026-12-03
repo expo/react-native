@@ -36,20 +36,23 @@ export default function mockComponent<
     : // $FlowFixMe[incompatible-type]
       jest.requireActual<TComponentModule>(moduleName);
 
+  const isHostComponent = typeof RealComponent === 'string';
   const SuperClass: typeof React.Component<{...}> =
     typeof RealComponent === 'function' &&
     RealComponent.prototype?.constructor instanceof React.Component
       ? RealComponent
       : React.Component;
 
-  const name =
-    RealComponent.displayName ??
-    RealComponent.name ??
-    // $FlowFixMe[prop-missing] - Checking for `forwardRef` values.
-    (RealComponent.render == null
-      ? 'Unknown'
-      : // $FlowFixMe[incompatible-use]
-        (RealComponent.render.displayName ?? RealComponent.render.name));
+  const name = isHostComponent
+    ? // $FlowFixMe[incompatible-type] Host components are strings at runtime.
+      (RealComponent as string)
+    : (RealComponent.displayName ??
+      RealComponent.name ??
+      // $FlowFixMe[prop-missing] - Checking for `forwardRef` values.
+      (RealComponent.render == null
+        ? 'Unknown'
+        : // $FlowFixMe[incompatible-use]
+          (RealComponent.render.displayName ?? RealComponent.render.name)));
 
   const nameWithoutPrefix = name.replace(/^(RCT|RK)/, '');
 
@@ -58,7 +61,7 @@ export default function mockComponent<
 
     render(): React.Node {
       // $FlowFixMe[prop-missing]
-      const props = {...RealComponent.defaultProps};
+      const props = isHostComponent ? {} : {...RealComponent.defaultProps};
 
       if (this.props) {
         Object.keys(this.props).forEach(prop => {
@@ -88,10 +91,12 @@ export default function mockComponent<
 
   Component.displayName = nameWithoutPrefix;
 
-  // $FlowFixMe[not-an-object]
-  Object.keys(RealComponent).forEach(classStatic => {
-    Component[classStatic] = RealComponent[classStatic];
-  });
+  if (!isHostComponent) {
+    // $FlowFixMe[not-an-object]
+    Object.keys(RealComponent).forEach(classStatic => {
+      Component[classStatic] = RealComponent[classStatic];
+    });
+  }
 
   if (instanceMethods != null) {
     // $FlowFixMe[unsafe-object-assign]

@@ -1357,6 +1357,17 @@ const definitions: FeatureFlagDefinitions = {
       },
       ossReleaseStage: 'none',
     },
+    shouldUseNativeViewComponent: {
+      defaultValue: false,
+      metadata: {
+        dateAdded: '2026-12-03',
+        description:
+          'Exports View directly as the native host component without the JavaScript wrapper fiber when enableStringChildren is also enabled.',
+        expectedReleaseValue: true,
+        purpose: 'experimentation',
+      },
+      ossReleaseStage: 'none',
+    },
     shouldUseRemoveClippedSubviewsAsDefaultOnIOS: {
       defaultValue: false,
       metadata: {

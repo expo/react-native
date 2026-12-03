@@ -16,8 +16,15 @@ import setUpFantomEnvironment from '@react-native/fantom/src/setUpFantomEnvironm
 import * as React from 'react';
 import {useEffect} from 'react';
 import {LogBox, Text, View} from 'react-native';
+import * as ReactNativeFeatureFlags from 'react-native/src/private/featureflags/ReactNativeFeatureFlags';
 
 setUpFantomEnvironment();
+
+const APP_CONTAINER_THIRD_FRAME =
+  ReactNativeFeatureFlags.shouldUseNativeViewComponent() &&
+  ReactNativeFeatureFlags.enableStringChildren()
+    ? '<AppContainer />'
+    : '<View />';
 
 // If a test uses this, it should have a component frame.
 // This is a bug we'll fix in a followup.
@@ -350,7 +357,7 @@ describe('LogBox', () => {
         componentStackFrames: [
           '<TestComponent />',
           '<SurfaceErrorBoundary />',
-          '<View />',
+          APP_CONTAINER_THIRD_FRAME,
         ],
         isDismissable: true,
       });
@@ -402,7 +409,7 @@ describe('LogBox', () => {
         componentStackFrames: [
           '<TestComponent />',
           '<SurfaceErrorBoundary />',
-          '<View />',
+          APP_CONTAINER_THIRD_FRAME,
         ],
         isDismissable: true,
       });
@@ -506,7 +513,7 @@ describe('LogBox', () => {
         componentStackFrames: [
           '<TestComponent />',
           '<SurfaceErrorBoundary />',
-          '<View />',
+          APP_CONTAINER_THIRD_FRAME,
         ],
         isDismissable: true,
       });
@@ -735,7 +742,7 @@ describe('LogBox', () => {
         componentStackFrames: [
           '<TestComponent />',
           '<SurfaceErrorBoundary />',
-          '<View />',
+          APP_CONTAINER_THIRD_FRAME,
         ],
         stackFrames: ['TestComponent'],
         isDismissable: true,
@@ -760,7 +767,7 @@ describe('LogBox', () => {
         componentStackFrames: [
           '<TestComponent />',
           '<SurfaceErrorBoundary />',
-          '<View />',
+          APP_CONTAINER_THIRD_FRAME,
         ],
         stackFrames: ['anonymous'],
         isDismissable: true,

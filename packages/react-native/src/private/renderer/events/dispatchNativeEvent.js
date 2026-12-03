@@ -14,6 +14,8 @@ import {
   customBubblingEventTypes,
   customDirectEventTypes,
 } from '../../../../Libraries/Renderer/shims/ReactNativeViewConfigRegistry';
+import {warnIfDispatchingTooOften} from '../../components/view/warnOnRepeatedSafeAreaInsetsChanges';
+import * as ReactNativeFeatureFlags from '../../featureflags/ReactNativeFeatureFlags';
 import {
   EVENT_INIT_TIMESTAMP_KEY,
   setBubbledPropName,
@@ -51,6 +53,15 @@ export default function dispatchNativeEvent(
     // the responder step above applies.
     if (internalTarget == null) {
       return;
+    }
+
+    if (
+      __DEV__ &&
+      type === 'topSafeAreaInsetsChange' &&
+      ReactNativeFeatureFlags.shouldUseNativeViewComponent() &&
+      ReactNativeFeatureFlags.enableStringChildren()
+    ) {
+      warnIfDispatchingTooOften(internalTarget);
     }
 
     // Normal EventTarget dispatch

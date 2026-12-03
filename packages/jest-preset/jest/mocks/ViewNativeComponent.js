@@ -21,3 +21,7 @@ export default class View extends React.Component<ViewProps> {
 }
 
 View.displayName = 'View';
+
+export function getViewHostComponent(): typeof View {
+  return View;
+}

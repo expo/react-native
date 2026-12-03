@@ -54,3 +54,39 @@ test('native component mocks work with a partial react-native mock', () => {
     }).not.toThrow();
   });
 });
+
+test.each([
+  [false, true],
+  [true, true],
+  [true, false],
+])(
+  'View mock preserves View name and MockNativeMethods when shouldUseNativeViewComponent=%s and enableStringChildren=%s',
+  (shouldUseNativeViewComponent, enableStringChildren) => {
+    jest.isolateModules(() => {
+      const ReactNativeFeatureFlags = jest.requireActual<{
+        override: (overrides: {
+          enableStringChildren: () => boolean,
+          shouldUseNativeViewComponent: () => boolean,
+        }) => void,
+      }>('react-native/src/private/featureflags/ReactNativeFeatureFlags');
+      ReactNativeFeatureFlags.override({
+        enableStringChildren: () => enableStringChildren,
+        shouldUseNativeViewComponent: () => shouldUseNativeViewComponent,
+      });
+
+      const MockedView = jest.requireActual<{
+        default: {
+          displayName?: ?string,
+          name: string,
+          prototype: {measure?: unknown},
+          [key: string]: unknown,
+        },
+      }>('../mocks/View').default;
+
+      expect(MockedView.displayName).toBe('View');
+      expect(MockedView.name).toBe('View');
+      expect(typeof MockedView.prototype.measure).toBe('function');
+      expect(MockedView['0']).toBeUndefined();
+    });
+  },
+);

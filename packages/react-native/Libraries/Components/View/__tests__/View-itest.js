@@ -7,6 +7,7 @@
  * @flow strict-local
  * @fantom_flags enableNativeCSSParsing:*
  * @fantom_flags enableCppPropsIteratorSetter:*
+ * @fantom_flags shouldUseNativeViewComponent:*
  * @format
  */
 
@@ -23,7 +24,9 @@ import {View} from 'react-native';
 
 describe('<View>', () => {
   it('has displayName', () => {
-    expect(View.displayName ?? View.name).toBe('View');
+    expect(
+      typeof View === 'string' ? View : (View.displayName ?? View.name),
+    ).toBe('View');
   });
 
   describe('props', () => {

@@ -18,7 +18,10 @@ import type {
 import type {NativeTextProps} from './TextNativeComponent';
 import type {PressRetentionOffset, TextProps} from './TextProps';
 
-import {enableStringChildren} from '../../src/private/featureflags/ReactNativeFeatureFlags';
+import {
+  enableStringChildren,
+  shouldUseNativeViewComponent,
+} from '../../src/private/featureflags/ReactNativeFeatureFlags';
 import {getNativeElementReference} from '../../src/private/webapis/dom/nodes/internals/NodeInternals';
 import NativeDOM from '../../src/private/webapis/dom/nodes/specs/NativeDOM';
 import * as PressabilityDebug from '../Pressability/PressabilityDebug';
@@ -298,7 +301,7 @@ const TextImpl: component(
   if (hasTextAncestor) {
     processedProps.disabled = disabled;
     processedProps.children = children;
-    if (enableStringChildren()) {
+    if (shouldUseNativeViewComponent() && enableStringChildren()) {
       processedProps.isBlockInContainer = true;
     }
     if (isPressable) {

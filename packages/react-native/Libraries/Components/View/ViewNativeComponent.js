@@ -20,6 +20,20 @@ const ViewNativeComponent: HostComponent<Props> =
     uiViewClassName: 'RCTView',
   }));
 
+let cachedViewHostComponent: ?HostComponent<Props> = null;
+
+export function getViewHostComponent(): HostComponent<Props> {
+  if (cachedViewHostComponent == null) {
+    cachedViewHostComponent = NativeComponentRegistry.get<Props>(
+      'View',
+      () => ({
+        uiViewClassName: 'RCTView',
+      }),
+    );
+  }
+  return cachedViewHostComponent;
+}
+
 interface NativeCommands {
   readonly focus: (viewRef: HostInstance) => void;
   readonly blur: (viewRef: HostInstance) => void;
