@@ -712,7 +712,9 @@ function descend(node: CacheNode | null, style: unknown): CacheNode | null {
     }
     return node;
   }
-  if (compiled.$d != null) {
+  // Compared strictly: Hermes compiles a strict comparison inline, and a
+  // loose one with an object through its general equality
+  if (compiled.$d !== undefined) {
     // The cache follows the template; the values travel beside the handle
     sawDynamic = true;
     compiled = compiled.$d;
@@ -723,12 +725,10 @@ function descend(node: CacheNode | null, style: unknown): CacheNode | null {
   if (node === null) {
     return compiled;
   }
+  // `??=` tests for null and undefined without the general equality
+  const next = (node.$n ??= new WeakMap());
+  // $FlowFixMe[incompatible-type] refined above: a namespace
   const namespace: CompiledNamespace = compiled;
-  let next = node.$n;
-  if (next == null) {
-    next = new WeakMap();
-    node.$n = next;
-  }
   let child = next.get(namespace);
   if (child === undefined) {
     child = {$p: undefined, $n: undefined};
