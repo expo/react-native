@@ -39,7 +39,7 @@ export default function warnOnRepeatedSafeAreaInsetsChanges(
   };
 }
 
-function warnIfDispatchingTooOften(target: interface {}): void {
+export function warnIfDispatchingTooOften(target: interface {}): void {
   const now = performance.now();
   let dispatchRate: ?DispatchRate = dispatchRates.get(target);
   if (dispatchRate == null) {

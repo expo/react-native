@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<3a58a7ede77270cc8dd4cca2137dfbb8>>
+ * @generated SignedSource<<bd32aee64ff084744e14efcb35b949f0>>
  * @flow strict
  * @noformat
  */
@@ -40,6 +40,7 @@ export type ReactNativeFeatureFlagsJsOnly = Readonly<{
   fixVirtualizeListCollapseWindowSize: Getter<boolean>,
   isLayoutAnimationEnabled: Getter<boolean>,
   shouldUseAnimatedObjectForTransform: Getter<boolean>,
+  shouldUseNativeViewComponent: Getter<boolean>,
   shouldUseRemoveClippedSubviewsAsDefaultOnIOS: Getter<boolean>,
   shouldUseSetNativePropsInFabric: Getter<boolean>,
 }>;
@@ -220,6 +221,11 @@ export const isLayoutAnimationEnabled: Getter<boolean> = createJavaScriptFlagGet
  * Enables use of AnimatedObject for animating transform values.
  */
 export const shouldUseAnimatedObjectForTransform: Getter<boolean> = createJavaScriptFlagGetter('shouldUseAnimatedObjectForTransform', false);
+
+/**
+ * Exports View directly as the native host component without the JavaScript wrapper fiber when enableStringChildren is also enabled.
+ */
+export const shouldUseNativeViewComponent: Getter<boolean> = createJavaScriptFlagGetter('shouldUseNativeViewComponent', false);
 
 /**
  * removeClippedSubviews prop will be used as the default in FlatList on iOS to match Android

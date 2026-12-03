@@ -12,8 +12,9 @@ import type {HostInstance} from '../../../src/private/types/HostInstance';
 import type {SafeAreaInsetsChangeEvent} from '../../Types/CoreEventTypes';
 import type {ViewProps} from './ViewPropTypes';
 
+import * as ReactNativeFeatureFlags from '../../../src/private/featureflags/ReactNativeFeatureFlags';
 import TextAncestorContext from '../../Text/TextAncestorContext';
-import ViewNativeComponent from './ViewNativeComponent';
+import ViewNativeComponent, {getViewHostComponent} from './ViewNativeComponent';
 import * as React from 'react';
 import {use} from 'react';
 
@@ -36,7 +37,10 @@ export type ViewInstance = HostInstance;
  *
  * @see https://reactnative.dev/docs/view
  */
-component View(ref?: React.RefSetter<ViewInstance>, ...props: ViewProps) {
+component ViewWrapper(
+  ref?: React.RefSetter<ViewInstance>,
+  ...props: ViewProps
+) {
   const hasTextAncestor = use(TextAncestorContext);
 
   const {
@@ -152,6 +156,16 @@ component View(ref?: React.RefSetter<ViewInstance>, ...props: ViewProps) {
   return actualView;
 }
 
-View.displayName = 'View';
+ViewWrapper.displayName = 'View';
+
+const View: component(
+  ref?: React.RefSetter<ViewInstance>,
+  ...props: ViewProps
+) =
+  ReactNativeFeatureFlags.shouldUseNativeViewComponent() &&
+  ReactNativeFeatureFlags.enableStringChildren()
+    ? // $FlowFixMe[incompatible-type] NativeComponentRegistry.get returns a host component string
+      getViewHostComponent()
+    : ViewWrapper;
 
 export default View;

@@ -5,6 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  *
  * @fantom_flags enableStringChildren:true
+ * @fantom_flags shouldUseNativeViewComponent:true
  * @flow strict-local
  * @format
  */
