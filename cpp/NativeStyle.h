@@ -12,6 +12,7 @@
 #include <jsi/jsi.h>
 #include <react/renderer/mounting/ShadowTree.h>
 #include <react/renderer/uimanager/UIManagerCommitHook.h>
+#include <react/renderer/uimanager/UIManagerMountHook.h>
 #include <react/renderer/uimanager/UIManagerPropsHook.h>
 
 #include <memory>
@@ -71,7 +72,8 @@ struct NativeStyleSource {
  */
 class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
                     public UIManagerPropsHook,
-                    public UIManagerCommitHook {
+                    public UIManagerCommitHook,
+                    public UIManagerMountHook {
  public:
   // `runtimeExecutor` runs the restyle that follows a layout change of a
   // query container
@@ -117,6 +119,16 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
       const std::vector<const LayoutableShadowNode*>& affectedLayoutableNodes)
       noexcept override;
 
+#pragma mark - UIManagerMountHook
+
+  void shadowTreeDidMount(
+      const RootShadowNode::Shared& rootShadowNode,
+      HighResTimeStamp mountTime) noexcept override;
+  // A surface the registry no longer holds mounted its last tree: its state
+  // goes, unless a surface started again under its ID holds it now
+  void shadowTreeDidUnmount(SurfaceId surfaceId, HighResTimeStamp unmountTime)
+      noexcept override;
+
   NativeStyle(const NativeStyle&) = delete;
   NativeStyle& operator=(const NativeStyle&) = delete;
 
@@ -156,14 +168,6 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
   // commits
   void startSurface(SurfaceId surfaceId);
   void stopSurface(SurfaceId surfaceId);
-  /*
-   * A surface's tree committed an empty root, which landed: none of its views
-   * remain, and a stopping surface commits one. Forgets the surface's state if
-   * this tree is the one its records belong to, so a surface started again
-   * under the ID keeps its own; a running surface's next commit starts
-   * afresh.
-   */
-  void emptied(SurfaceId surfaceId, const ShadowTree& tree);
 
   RootShadowNode::Unshared willCommit(
       const ShadowTree& tree,
@@ -177,6 +181,7 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
    * scheduled on the runtime executor.
    */
   void didCommit(
+      const ShadowTree& tree,
       SurfaceId surfaceId,
       const std::vector<const LayoutableShadowNode*>& affected);
 

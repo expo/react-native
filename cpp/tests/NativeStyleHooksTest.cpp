@@ -30,10 +30,12 @@ namespace facebook::react {
 
 namespace {
 
-// Cancels every commit of an empty root, as a hook after the resolver's or a
-// conflicting revision can
-class CancelEmptyCommits : public UIManagerCommitHook {
+// Cancels commits after the resolver's hook has seen them, as a later hook or
+// a conflicting revision can: every commit of an empty root, or all of them
+class CancelCommits : public UIManagerCommitHook {
  public:
+  bool all{false};
+
   void commitHookWasRegistered(const UIManager& /*uiManager*/) noexcept
       override {}
   void commitHookWasUnregistered(const UIManager& /*uiManager*/) noexcept
@@ -44,7 +46,7 @@ class CancelEmptyCommits : public UIManagerCommitHook {
       const RootShadowNode::Unshared& newRootShadowNode,
       const ShadowTreeCommitOptions& /*commitOptions*/) noexcept override {
     if (newRootShadowNode != nullptr &&
-        newRootShadowNode->getChildren().empty()) {
+        (all || newRootShadowNode->getChildren().empty())) {
       return nullptr;
     }
     return newRootShadowNode;
@@ -92,9 +94,23 @@ class NativeStyleHooksTest : public ::testing::Test {
         {"width": {"t": 4000, "f": {"s": {"width": 10}, "r": null, "p": null}, "v": null},
          "opacity": {"t": 3000, "f": {"s": {"opacity": 1}, "r": null, "p": null},
            "v": [[3130, [1, 0], {"s": {"opacity": 0.5}, "r": null, "p": null}]]}}]])"));
+    // `{width: 10, opacity: {default: 1, '@media (prefers-color-scheme:
+    // dark)': 0.5}}`
+    nativeStyle_->registry().add(folly::parseJson(R"([[8,
+        ["width", "opacity"],
+        {"width": {"t": 4000, "f": {"s": {"width": 10}, "r": null, "p": null}, "v": null},
+         "opacity": {"t": 3000, "f": {"s": {"opacity": 1}, "r": null, "p": null},
+           "v": [[3200, [0, 0, null, [["prefers-color-scheme", "=", "dark"]]],
+             {"s": {"opacity": 0.5}, "r": null, "p": null}]]}}]])"));
+    handle_ = handleOf(7);
+    darkHandle_ = handleOf(8);
+    nativeStyle_->setEnvironment(folly::dynamic::object("colorScheme", "light"));
+  }
+
+  int64_t handleOf(int64_t id) {
     auto combined =
-        nativeStyle_->registry().combine(folly::dynamic::array(7));
-    handle_ = combined.isObject() ? combined["h"].asInt() : combined.asInt();
+        nativeStyle_->registry().combine(folly::dynamic::array(id));
+    return combined.isObject() ? combined["h"].asInt() : combined.asInt();
   }
 
   ~NativeStyleHooksTest() override {
@@ -117,13 +133,23 @@ class NativeStyleHooksTest : public ::testing::Test {
     return reference;
   }
 
-  std::shared_ptr<ShadowNode> createStyledView(Tag tag, SurfaceId surfaceId) {
+  std::shared_ptr<ShadowNode>
+  createStyledView(Tag tag, SurfaceId surfaceId, int64_t handle = 0) {
     return uiManager_->createNode(
         tag,
         "View",
         surfaceId,
-        RawProps(folly::dynamic::object("nativeStyle", handle_)),
+        RawProps(folly::dynamic::object(
+            "nativeStyle", handle != 0 ? handle : handle_)),
         nullptr);
+  }
+
+  // The opacity of the view the tree has as its only child
+  static float committedOpacity(const ShadowTree& tree) {
+    auto root = tree.getCurrentRevision().rootShadowNode;
+    return static_cast<const ViewProps&>(
+               *root->getChildren().front()->getProps())
+        .opacity;
   }
 
   static ShadowTree::CommitStatus commitChildren(
@@ -157,6 +183,7 @@ class NativeStyleHooksTest : public ::testing::Test {
   std::shared_ptr<UIManager> uiManager_;
   std::shared_ptr<NativeStyle> nativeStyle_;
   int64_t handle_{0};
+  int64_t darkHandle_{0};
   std::vector<SurfaceId> surfaces_;
 };
 
@@ -168,37 +195,76 @@ TEST_F(NativeStyleHooksTest, CancelledEmptyCommitKeepsRecords) {
   ASSERT_EQ(commitChildren(tree, {view}), ShadowTree::CommitStatus::Succeeded);
   ASSERT_TRUE(committedViewIsTracked(tree));
 
-  CancelEmptyCommits cancel;
+  CancelCommits cancel;
   uiManager_->registerCommitHook(cancel);
   EXPECT_EQ(commitChildren(tree, {}), ShadowTree::CommitStatus::Cancelled);
   EXPECT_TRUE(committedViewIsTracked(tree));
   uiManager_->unregisterCommitHook(cancel);
 }
 
-// The empty root a stopping surface commits after a surface started again
-// under its ID has created views leaves the new surface's records
-TEST_F(NativeStyleHooksTest, StoppingSurfaceLeavesItsReplacementsRecords) {
-  auto& first = startSurface(2);
+// A surface hidden and shown again commits an empty root, then its saved
+// root, whose props never pass through the props hook: its views keep their
+// styles
+TEST_F(NativeStyleHooksTest, HiddenSurfaceKeepsItsViewsStyles) {
+  auto& tree = startSurface(2);
   ASSERT_EQ(
-      commitChildren(first, {createStyledView(21, 2)}),
+      commitChildren(tree, {createStyledView(21, 2, darkHandle_)}),
       ShadowTree::CommitStatus::Succeeded);
-  auto stopped = uiManager_->stopSurface(2);
-  surfaces_.clear();
-
-  startSurface(2);
-  auto replacement = createStyledView(22, 2);
-  ASSERT_TRUE(nativeStyle_->sourceFor(*replacement).input != nullptr);
-  stopped->commitEmptyTree();
-  EXPECT_TRUE(nativeStyle_->sourceFor(*replacement).input != nullptr);
+  auto saved = tree.getCurrentRevision().rootShadowNode;
+  ASSERT_EQ(commitChildren(tree, {}), ShadowTree::CommitStatus::Succeeded);
+  ASSERT_EQ(
+      tree.commit(
+          [&](const RootShadowNode& /*oldRoot*/) {
+            return std::make_shared<RootShadowNode>(
+                *saved, ShadowNodeFragment{});
+          },
+          {}),
+      ShadowTree::CommitStatus::Succeeded);
+  EXPECT_TRUE(committedViewIsTracked(tree));
+  nativeStyle_->setEnvironment(folly::dynamic::object("colorScheme", "dark"));
+  EXPECT_FLOAT_EQ(committedOpacity(tree), 0.5);
 }
 
-// An empty root that lands forgets the surface's records
-TEST_F(NativeStyleHooksTest, LandedEmptyCommitForgetsRecords) {
-  auto& tree = startSurface(3);
-  auto view = createStyledView(31, 3);
+// A stopped tree's commits, as its last empty one, leave a surface started
+// again under its ID alone: its records, and the readers its walks found
+TEST_F(NativeStyleHooksTest, StoppedTreeLeavesItsReplacementAlone) {
+  auto& first = startSurface(3);
+  ASSERT_EQ(
+      commitChildren(first, {createStyledView(31, 3, darkHandle_)}),
+      ShadowTree::CommitStatus::Succeeded);
+  auto stopped = uiManager_->stopSurface(3);
+  surfaces_.clear();
+
+  auto& replacement = startSurface(3);
+  auto view = createStyledView(32, 3, darkHandle_);
+  ASSERT_EQ(
+      commitChildren(replacement, {view}), ShadowTree::CommitStatus::Succeeded);
+  // A commit the resolver walks but a later hook cancels leaves the records
+  // unconfirmed, so the next walk would be a full one
+  CancelCommits cancel;
+  cancel.all = true;
+  uiManager_->registerCommitHook(cancel);
+  ASSERT_EQ(
+      commitChildren(replacement, {view}), ShadowTree::CommitStatus::Cancelled);
+  uiManager_->unregisterCommitHook(cancel);
+
+  stopped->commitEmptyTree();
+  EXPECT_TRUE(committedViewIsTracked(replacement));
+  nativeStyle_->setEnvironment(folly::dynamic::object("colorScheme", "dark"));
+  EXPECT_FLOAT_EQ(committedOpacity(replacement), 0.5);
+}
+
+// A surface the registry no longer holds is forgotten once React Native
+// reports its unmount
+TEST_F(NativeStyleHooksTest, RetiredSurfaceIsForgotten) {
+  auto& tree = startSurface(4);
+  auto view = createStyledView(41, 4);
   ASSERT_EQ(commitChildren(tree, {view}), ShadowTree::CommitStatus::Succeeded);
+  auto stopped = uiManager_->stopSurface(4);
+  surfaces_.clear();
+  stopped->commitEmptyTree();
   ASSERT_TRUE(nativeStyle_->sourceFor(*view).input != nullptr);
-  ASSERT_EQ(commitChildren(tree, {}), ShadowTree::CommitStatus::Succeeded);
+  uiManager_->reportMount(4);
   EXPECT_TRUE(nativeStyle_->sourceFor(*view).input == nullptr);
 }
 

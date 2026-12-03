@@ -1171,16 +1171,6 @@ void NativeStyle::stopSurface(SurfaceId surfaceId) {
   running_.erase(surfaceId);
 }
 
-void NativeStyle::emptied(SurfaceId surfaceId, const ShadowTree& tree) {
-  auto lock = std::scoped_lock{mutex_};
-  auto found = surfaces_.find(surfaceId);
-  if (found == surfaces_.end() || found->second->tree != &tree) {
-    return;
-  }
-  surfaces_.erase(found);
-  running_.erase(surfaceId);
-}
-
 
 
 // --- Resolution ------------------------------------------------------------------
@@ -2477,13 +2467,16 @@ RootShadowNode::Unshared NativeStyle::willCommit(
   if (found == surfaces_.end()) {
     return newRoot;
   }
-  TraceSection trace("NativeStyle::willCommit");
   auto& surface = *found->second;
-  // The registration the records belong to, which tracking a created node
-  // sets; a stopping tree's last commit leaves a replacement's alone
+  // The records belong to the tree tracking a created node registered, or the
+  // first to commit. A stopped tree's commits, as its last empty one, leave a
+  // surface started again under its ID alone.
   if (surface.tree == nullptr) {
     surface.tree = &tree;
+  } else if (surface.tree != &tree) {
+    return newRoot;
   }
+  TraceSection trace("NativeStyle::willCommit");
   surface.followUps.clear();
   bool resized = false;
   const auto& rootProps = newRoot->getConcreteProps();
@@ -2654,6 +2647,7 @@ bool NativeStyle::restyleOnce(
 }
 
 void NativeStyle::didCommit(
+    const ShadowTree& tree,
     SurfaceId surfaceId,
     const std::vector<const LayoutableShadowNode*>& affected) {
   std::unordered_set<Tag> dirty;
@@ -2661,7 +2655,8 @@ void NativeStyle::didCommit(
     auto lock = std::scoped_lock{mutex_};
     auto walk = takeWalk(surfaceId);
     auto found = surfaces_.find(surfaceId);
-    if (found == surfaces_.end()) {
+    if (found == surfaces_.end() ||
+        (found->second->tree != nullptr && found->second->tree != &tree)) {
       return;
     }
     auto& surface = *found->second;

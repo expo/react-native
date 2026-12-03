@@ -166,6 +166,7 @@ std::shared_ptr<NativeStyle> NativeStyle::install(
     return std::dynamic_pointer_cast<NativeStyle>(uiManager.getPropsHook());
   }
   uiManager.registerCommitHook(*nativeStyle);
+  uiManager.registerMountHook(*nativeStyle);
   // Pointer and focus state is recorded for every view, so a style attached
   // later reads the state its view is in
   uiManager.addEventListener(std::make_shared<const EventListener>(
@@ -527,14 +528,30 @@ RootShadowNode::Unshared NativeStyle::shadowTreeWillCommit(
 
 void NativeStyle::shadowTreeDidCommit(
     const ShadowTree& shadowTree,
-    const RootShadowNode::Shared& rootShadowNode,
+    const RootShadowNode::Shared& /*rootShadowNode*/,
     const std::vector<const LayoutableShadowNode*>& affectedLayoutableNodes)
     noexcept {
-  didCommit(shadowTree.getSurfaceId(), affectedLayoutableNodes);
-  // Only once the empty root has landed: a hook after this one or a conflict
-  // can still drop it before
-  if (rootShadowNode != nullptr && rootShadowNode->getChildren().empty()) {
-    emptied(shadowTree.getSurfaceId(), shadowTree);
+  didCommit(shadowTree, shadowTree.getSurfaceId(), affectedLayoutableNodes);
+}
+
+#pragma mark - UIManagerMountHook
+
+void NativeStyle::shadowTreeDidMount(
+    const RootShadowNode::Shared& /*rootShadowNode*/,
+    HighResTimeStamp /*mountTime*/) noexcept {}
+
+void NativeStyle::shadowTreeDidUnmount(
+    SurfaceId surfaceId,
+    HighResTimeStamp /*unmountTime*/) noexcept {
+  auto owner = owner_.lock();
+  if (owned_ && owner == nullptr) {
+    return;
+  }
+  // The mount hook runs outside any registry visit and commit hook, so the
+  // registry is read here, before the resolver's lock
+  if (!uiManager_.getShadowTreeRegistry().visit(
+          surfaceId, [](const ShadowTree& /*shadowTree*/) {})) {
+    stopSurface(surfaceId);
   }
 }
 
