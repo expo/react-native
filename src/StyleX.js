@@ -81,8 +81,34 @@ export type CompiledNamespace = {
   $v?: Array<unknown>,
   // Whether it was compiled here and travels with the props
   $t?: boolean,
+  // A marker's name, which `when.*` reads
+  marker?: string | void,
   ...
 };
+
+/**
+ * A namespace, in the one shape every namespace has: `props()` reads its
+ * fields from slots Hermes caches by shape, and Hermes caches no lookup of a
+ * property an object lacks.
+ */
+function namespaceObject(
+  id: number,
+  keys: Array<string>,
+  entries: {readonly [key: string]: unknown},
+  transient: boolean,
+): CompiledNamespace {
+  return {
+    $$rn: 1,
+    id,
+    keys,
+    entries,
+    $p: undefined,
+    $n: undefined,
+    $d: undefined,
+    $t: transient,
+    marker: undefined,
+  };
+}
 
 // --- Native registry --------------------------------------------------------------
 
@@ -242,7 +268,7 @@ export function __module(table: string): void {
   }
   const parsed: ModuleTable = JSON.parse(table);
   for (const [id, keys, entries] of parsed.n) {
-    moduleNamespaces.set(id, {$$rn: 1, id, keys, entries, $p: undefined, $n: undefined});
+    moduleNamespaces.set(id, namespaceObject(id, keys, entries, false));
   }
 }
 
@@ -254,7 +280,7 @@ export function __ns(id: number): CompiledNamespace {
   let compiled = moduleNamespaces.get(id);
   if (compiled == null) {
     // The registry holds its entries; JavaScript needs only its identity
-    compiled = {$$rn: 1, id, keys: EMPTY_KEYS, entries: EMPTY_ENTRIES, $p: undefined, $n: undefined};
+    compiled = namespaceObject(id, EMPTY_KEYS, EMPTY_ENTRIES, false);
     moduleNamespaces.set(id, compiled);
   }
   return compiled;
@@ -416,15 +442,12 @@ function namespace(
   if (native != null && !transient) {
     unregistered.push([id, compiled.keys, compiled.entries]);
   }
-  return {
-    $$rn: 1,
+  return namespaceObject(
     id,
-    keys: compiled.keys,
-    entries: compiled.entries,
-    $p: undefined,
-    $n: undefined,
-    $t: transient && native != null,
-  };
+    compiled.keys,
+    compiled.entries,
+    transient && native != null,
+  );
 }
 
 /**
@@ -1218,7 +1241,6 @@ function markerNamespace(id: string): CompiledNamespace {
   const compiled = namespace(
     compile.compileNamespace({$$marker: id}, {report, supportsDeclaration}),
   );
-  // $FlowFixMe[prop-missing] the id `when.*` reads
   compiled.marker = id;
   return compiled;
 }
