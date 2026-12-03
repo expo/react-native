@@ -12,7 +12,6 @@
 #include <jsi/jsi.h>
 #include <react/renderer/mounting/ShadowTree.h>
 #include <react/renderer/uimanager/UIManagerCommitHook.h>
-#include <react/renderer/uimanager/UIManagerMountHook.h>
 #include <react/renderer/uimanager/UIManagerPropsHook.h>
 
 #include <memory>
@@ -72,8 +71,7 @@ struct NativeStyleSource {
  */
 class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
                     public UIManagerPropsHook,
-                    public UIManagerCommitHook,
-                    public UIManagerMountHook {
+                    public UIManagerCommitHook {
  public:
   // `runtimeExecutor` runs the restyle that follows a layout change of a
   // query container
@@ -119,15 +117,12 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
       const std::vector<const LayoutableShadowNode*>& affectedLayoutableNodes)
       noexcept override;
 
-#pragma mark - UIManagerMountHook
-
-  void shadowTreeDidMount(
-      const RootShadowNode::Shared& rootShadowNode,
-      HighResTimeStamp mountTime) noexcept override;
-  // A surface the registry no longer holds mounted its last tree: its state
-  // goes, unless a surface started again under its ID holds it now
-  void shadowTreeDidUnmount(SurfaceId surfaceId, HighResTimeStamp unmountTime)
-      noexcept override;
+  /*
+   * The registry let a surface's tree go (`UIManager::addSurfaceStopListener`):
+   * the surface's state goes if it belongs to that tree, and stays if a
+   * surface started again under the ID holds it.
+   */
+  void retireSurface(const ShadowTree& tree);
 
   NativeStyle(const NativeStyle&) = delete;
   NativeStyle& operator=(const NativeStyle&) = delete;

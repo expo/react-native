@@ -166,7 +166,11 @@ std::shared_ptr<NativeStyle> NativeStyle::install(
     return std::dynamic_pointer_cast<NativeStyle>(uiManager.getPropsHook());
   }
   uiManager.registerCommitHook(*nativeStyle);
-  uiManager.registerMountHook(*nativeStyle);
+  uiManager.addSurfaceStopListener([weak](const ShadowTree& shadowTree) {
+    if (auto self = weak.lock()) {
+      self->retireSurface(shadowTree);
+    }
+  });
   // Pointer and focus state is recorded for every view, so a style attached
   // later reads the state its view is in
   uiManager.addEventListener(std::make_shared<const EventListener>(
@@ -534,25 +538,5 @@ void NativeStyle::shadowTreeDidCommit(
   didCommit(shadowTree, shadowTree.getSurfaceId(), affectedLayoutableNodes);
 }
 
-#pragma mark - UIManagerMountHook
-
-void NativeStyle::shadowTreeDidMount(
-    const RootShadowNode::Shared& /*rootShadowNode*/,
-    HighResTimeStamp /*mountTime*/) noexcept {}
-
-void NativeStyle::shadowTreeDidUnmount(
-    SurfaceId surfaceId,
-    HighResTimeStamp /*unmountTime*/) noexcept {
-  auto owner = owner_.lock();
-  if (owned_ && owner == nullptr) {
-    return;
-  }
-  // The mount hook runs outside any registry visit and commit hook, so the
-  // registry is read here, before the resolver's lock
-  if (!uiManager_.getShadowTreeRegistry().visit(
-          surfaceId, [](const ShadowTree& /*shadowTree*/) {})) {
-    stopSurface(surfaceId);
-  }
-}
 
 } // namespace facebook::react

@@ -1171,6 +1171,21 @@ void NativeStyle::stopSurface(SurfaceId surfaceId) {
   running_.erase(surfaceId);
 }
 
+void NativeStyle::retireSurface(const ShadowTree& tree) {
+  auto surfaceId = tree.getSurfaceId();
+  auto lock = std::scoped_lock{mutex_};
+  auto found = surfaces_.find(surfaceId);
+  if (found != surfaces_.end() && found->second->tree != nullptr &&
+      found->second->tree != &tree) {
+    // A surface started again under the ID holds it
+    return;
+  }
+  if (found != surfaces_.end()) {
+    surfaces_.erase(found);
+  }
+  running_.erase(surfaceId);
+}
+
 
 
 // --- Resolution ------------------------------------------------------------------
@@ -2459,12 +2474,16 @@ RootShadowNode::Unshared NativeStyle::willCommit(
     ShadowTree::CommitSource source) {
   auto lock = std::scoped_lock{mutex_};
   auto surfaceId = newRoot->getSurfaceId();
-  // A surface that commits runs, whether or not its start was reported
-  running_.insert(surfaceId);
   // A walk an earlier commit on this thread noted and never landed
   takeWalk(surfaceId);
+  // A surface that commits views runs, whether or not its start was
+  // reported; a stopped tree's last commit, which is empty, leaves it stopped
+  const bool views = !newRoot->getChildren().empty();
   auto found = surfaces_.find(surfaceId);
   if (found == surfaces_.end()) {
+    if (views) {
+      running_.insert(surfaceId);
+    }
     return newRoot;
   }
   auto& surface = *found->second;
@@ -2475,6 +2494,9 @@ RootShadowNode::Unshared NativeStyle::willCommit(
     surface.tree = &tree;
   } else if (surface.tree != &tree) {
     return newRoot;
+  }
+  if (views) {
+    running_.insert(surfaceId);
   }
   TraceSection trace("NativeStyle::willCommit");
   surface.followUps.clear();

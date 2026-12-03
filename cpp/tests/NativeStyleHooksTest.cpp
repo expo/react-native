@@ -254,18 +254,39 @@ TEST_F(NativeStyleHooksTest, StoppedTreeLeavesItsReplacementAlone) {
   EXPECT_FLOAT_EQ(committedOpacity(replacement), 0.5);
 }
 
-// A surface the registry no longer holds is forgotten once React Native
-// reports its unmount
-TEST_F(NativeStyleHooksTest, RetiredSurfaceIsForgotten) {
+// A stopped surface is forgotten when the registry lets its tree go, whether
+// or not it ever mounted
+TEST_F(NativeStyleHooksTest, StoppedSurfaceIsForgotten) {
   auto& tree = startSurface(4);
   auto view = createStyledView(41, 4);
   ASSERT_EQ(commitChildren(tree, {view}), ShadowTree::CommitStatus::Succeeded);
+  ASSERT_TRUE(nativeStyle_->sourceFor(*view).input != nullptr);
   auto stopped = uiManager_->stopSurface(4);
   surfaces_.clear();
-  stopped->commitEmptyTree();
-  ASSERT_TRUE(nativeStyle_->sourceFor(*view).input != nullptr);
-  uiManager_->reportMount(4);
   EXPECT_TRUE(nativeStyle_->sourceFor(*view).input == nullptr);
+  stopped->commitEmptyTree();
+  EXPECT_TRUE(nativeStyle_->sourceFor(*view).input == nullptr);
+}
+
+// The stop of a tree that arrives after a surface started again under its ID
+// leaves the new surface's records
+TEST_F(NativeStyleHooksTest, LateStopLeavesTheReplacement) {
+  auto& first = startSurface(5);
+  ASSERT_EQ(
+      commitChildren(first, {createStyledView(51, 5)}),
+      ShadowTree::CommitStatus::Succeeded);
+  auto stopped = uiManager_->stopSurface(5);
+  surfaces_.clear();
+
+  auto& replacement = startSurface(5);
+  auto view = createStyledView(52, 5);
+  ASSERT_EQ(
+      commitChildren(replacement, {view}), ShadowTree::CommitStatus::Succeeded);
+  // The first tree's stop, as a listener that ran late would deliver it
+  nativeStyle_->retireSurface(*stopped);
+  EXPECT_TRUE(committedViewIsTracked(replacement));
+  stopped->commitEmptyTree();
+  EXPECT_TRUE(committedViewIsTracked(replacement));
 }
 
 // A UIManager keeps one props hook: a second installation finds the

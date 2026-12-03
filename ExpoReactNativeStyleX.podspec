@@ -12,7 +12,7 @@ Pod::Spec.new do |s|
   s.platforms       = min_supported_versions
   s.source          = { :path => "." }
   s.source_files    = "cpp/**/*.{h,cpp}", "ios/**/*.{h,mm}"
-  s.exclude_files   = "cpp/CMakeLists.txt"
+  s.exclude_files   = "cpp/CMakeLists.txt", "cpp/tests/**/*"
   s.compiler_flags  = "-Wno-nullability-completeness"
   s.pod_target_xcconfig = {
     "USE_HEADERMAP" => "YES",
