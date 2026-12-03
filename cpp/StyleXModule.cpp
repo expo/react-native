@@ -45,6 +45,10 @@ jsi::Value StyleXModule::install(
         };
     module.nativeStyle_ = NativeStyle::install(
         binding->getUIManager(), std::move(runtimeExecutor));
+    if (module.nativeStyle_ == nullptr) {
+      // Another library's props hook is set: the runtime reports it
+      return jsi::Value::null();
+    }
   }
   return NativeStyle::createBinding(runtime, module.nativeStyle_);
 }

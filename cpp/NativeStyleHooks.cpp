@@ -485,12 +485,13 @@ bool NativeStyle::didMakeNode(
   // Only the nodes of a registered surface are recorded
   bool tracked = false;
   uiManager_.getShadowTreeRegistry().visit(
-      node.getSurfaceId(), [&](const ShadowTree& /*shadowTree*/) {
+      node.getSurfaceId(), [&](const ShadowTree& shadowTree) {
         track(
             node,
             std::move(made.input),
             std::move(made.injected),
-            std::move(made.authoredValues));
+            std::move(made.authoredValues),
+            &shadowTree);
         tracked = true;
       });
   return tracked;
@@ -517,10 +518,6 @@ RootShadowNode::Unshared NativeStyle::shadowTreeWillCommit(
     // `restyle` resolved the tree in its transaction and noted its walk
     return newRootShadowNode;
   }
-  if (newRootShadowNode->getChildren().empty()) {
-    emptied(shadowTree.getSurfaceId(), shadowTree);
-    return newRootShadowNode;
-  }
   return willCommit(
       shadowTree,
       oldRootShadowNode,
@@ -530,10 +527,15 @@ RootShadowNode::Unshared NativeStyle::shadowTreeWillCommit(
 
 void NativeStyle::shadowTreeDidCommit(
     const ShadowTree& shadowTree,
-    const RootShadowNode::Shared& /*rootShadowNode*/,
+    const RootShadowNode::Shared& rootShadowNode,
     const std::vector<const LayoutableShadowNode*>& affectedLayoutableNodes)
     noexcept {
   didCommit(shadowTree.getSurfaceId(), affectedLayoutableNodes);
+  // Only once the empty root has landed: a hook after this one or a conflict
+  // can still drop it before
+  if (rootShadowNode != nullptr && rootShadowNode->getChildren().empty()) {
+    emptied(shadowTree.getSurfaceId(), shadowTree);
+  }
 }
 
 } // namespace facebook::react

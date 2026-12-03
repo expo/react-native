@@ -720,9 +720,9 @@ struct NativeStyle::Surface {
   std::unordered_set<Tag> interactionSources;
 
   Viewport viewport;
-  // The shadow tree that last committed under this surface's ID, to tell a
-  // stopping surface from one started again under its ID; compared, never
-  // dereferenced
+  // The shadow tree registered under the surface's ID that the records belong
+  // to, to tell a stopping surface from one started again under its ID;
+  // compared, never dereferenced
   const ShadowTree* tree{nullptr};
   // The root scope for this surface's viewport, and the version it was built at
   std::shared_ptr<const Scope> rootScope;
@@ -1076,11 +1076,18 @@ void NativeStyle::track(
     const ShadowNode& node,
     std::shared_ptr<const NativeStyleInput> input,
     folly::dynamic injected,
-    folly::dynamic authoredValues) {
+    folly::dynamic authoredValues,
+    const ShadowTree* tree) {
   auto lock = std::scoped_lock{mutex_};
   auto& surface = surfaces_[node.getSurfaceId()];
-  if (!surface) {
+  // A node of another registration under the surface's ID: the surface
+  // started again, and what the earlier one recorded is not its own
+  if (!surface ||
+      (tree != nullptr && surface->tree != nullptr && surface->tree != tree)) {
     surface = std::make_unique<Surface>();
+  }
+  if (tree != nullptr) {
+    surface->tree = tree;
   }
   const auto& props = node.getProps();
   surface->props[props.get()] = Surface::PropsEntry{
@@ -2375,7 +2382,8 @@ thread_local int tDidCommitDepth = 0;
 
 // The root of the commit `restyle` makes on this thread, which the commit
 // hook passes through: the restyle resolved it in its transaction. By the
-// root, so a commit another tree makes inside this one is resolved.
+// root, so a commit another tree makes inside this one is resolved; a restyle
+// nested in another puts the outer one's root back when it ends.
 thread_local const RootShadowNode* tRestyleRoot = nullptr;
 
 uint64_t takeWalk(SurfaceId surfaceId) {
@@ -2471,7 +2479,11 @@ RootShadowNode::Unshared NativeStyle::willCommit(
   }
   TraceSection trace("NativeStyle::willCommit");
   auto& surface = *found->second;
-  surface.tree = &tree;
+  // The registration the records belong to, which tracking a created node
+  // sets; a stopping tree's last commit leaves a replacement's alone
+  if (surface.tree == nullptr) {
+    surface.tree = &tree;
+  }
   surface.followUps.clear();
   bool resized = false;
   const auto& rootProps = newRoot->getConcreteProps();
@@ -2558,7 +2570,8 @@ bool NativeStyle::restyleOnce(
   uint64_t noOpWalk = 0;
   uiManager_.getShadowTreeRegistry().visit(surfaceId, [&](const ShadowTree& tree) {
     visited = true;
-    auto restyleCommit = folly::makeGuard([] { tRestyleRoot = nullptr; });
+    auto restyleCommit = folly::makeGuard(
+        [outer = tRestyleRoot] { tRestyleRoot = outer; });
     tree.commit(
         [&](const RootShadowNode& oldRoot) -> RootShadowNode::Unshared {
           auto lock = std::scoped_lock{mutex_};

@@ -130,11 +130,14 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
   // Records the payload a node's props carry, the resolved values `predict`
   // merged into props React just cloned, and the values React gave the props
   // the payload's references set
+  // `tree` is the shadow tree registered under the node's surface ID, when
+  // known: a node of another tree than the surface's starts its record anew
   void track(
       const ShadowNode& node,
       std::shared_ptr<const NativeStyleInput> input,
       folly::dynamic injected = nullptr,
-      folly::dynamic authoredValues = nullptr);
+      folly::dynamic authoredValues = nullptr,
+      const ShadowTree* tree = nullptr);
   // Notes that React removed the payload of a node that carried one
   void untrack(const ShadowNode& node);
   NativeStyleSource sourceFor(const ShadowNode& node);
@@ -154,10 +157,11 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
   void startSurface(SurfaceId surfaceId);
   void stopSurface(SurfaceId surfaceId);
   /*
-   * A surface's tree committed an empty root: none of its views remain, and a
-   * stopping surface commits one. Forgets the surface's state if this tree
-   * committed under its ID last, so a surface started again under the ID
-   * keeps its own; a running surface's next commit starts afresh.
+   * A surface's tree committed an empty root, which landed: none of its views
+   * remain, and a stopping surface commits one. Forgets the surface's state if
+   * this tree is the one its records belong to, so a surface started again
+   * under the ID keeps its own; a running surface's next commit starts
+   * afresh.
    */
   void emptied(SurfaceId surfaceId, const ShadowTree& tree);
 
