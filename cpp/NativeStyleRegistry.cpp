@@ -233,7 +233,7 @@ int64_t NativeStyleRegistry::hash(std::string_view text) {
   return static_cast<int64_t>(value) & kHandleMask;
 }
 
-void NativeStyleRegistry::add(const folly::dynamic& table) {
+void NativeStyleRegistry::add(folly::dynamic table) {
   if (table.isString()) {
     folly::dynamic parsed;
     try {
@@ -243,7 +243,7 @@ void NativeStyleRegistry::add(const folly::dynamic& table) {
       return;
     }
     std::lock_guard lock(mutex_);
-    if (const auto* namespaces = parsed.get_ptr("n")) {
+    if (auto* namespaces = parsed.get_ptr("n")) {
       addNamespacesLocked(*namespaces);
     }
     if (const auto* combinations = parsed.get_ptr("c");
@@ -272,16 +272,17 @@ void NativeStyleRegistry::add(const folly::dynamic& table) {
   addNamespacesLocked(table);
 }
 
-void NativeStyleRegistry::addNamespacesLocked(const folly::dynamic& namespaces) {
+void NativeStyleRegistry::addNamespacesLocked(folly::dynamic& namespaces) {
   if (!namespaces.isArray()) {
     return;
   }
-  for (const auto& entry : namespaces) {
+  for (auto& entry : namespaces) {
     if (!entry.isArray() || entry.size() < 3 || !entry[0].isNumber()) {
       continue;
     }
     auto id = integer(entry[0]);
-    auto namespace_ = folly::dynamic::array(entry[1], entry[2]);
+    auto namespace_ =
+        folly::dynamic::array(std::move(entry[1]), std::move(entry[2]));
     // IDs hash a namespace's content, so one with other content under an
     // existing ID is a collision: its combinations would merge the wrong one
     if (auto existing = namespaces_.find(id);
