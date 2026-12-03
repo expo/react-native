@@ -80,7 +80,8 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
 
   /*
    * Creates the native style primitives for `uiManager` and connects them to
-   * its hooks. The UIManager keeps them as long as it lives.
+   * its hooks, or returns the ones connected before. The UIManager keeps them
+   * as long as it lives. Null when the UIManager has another props hook.
    */
   static std::shared_ptr<NativeStyle> install(
       UIManager& uiManager,
@@ -97,12 +98,7 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
 
 #pragma mark - UIManagerPropsHook
 
-  Plan willMakeProps(
-      const ShadowNode* source,
-      const ComponentDescriptor& componentDescriptor,
-      const PropsParserContext& context,
-      RawProps& rawProps,
-      bool imperative) noexcept override;
+  Plan willMakeProps(const Request& request) noexcept override;
   bool didMakeNode(const ShadowNode& node, const State& state) noexcept
       override;
 
@@ -157,8 +153,16 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
   // commits
   void startSurface(SurfaceId surfaceId);
   void stopSurface(SurfaceId surfaceId);
+  /*
+   * A surface's tree committed an empty root: none of its views remain, and a
+   * stopping surface commits one. Forgets the surface's state if this tree
+   * committed under its ID last, so a surface started again under the ID
+   * keeps its own; a running surface's next commit starts afresh.
+   */
+  void emptied(SurfaceId surfaceId, const ShadowTree& tree);
 
   RootShadowNode::Unshared willCommit(
+      const ShadowTree& tree,
       const RootShadowNode::Shared& oldRoot,
       RootShadowNode::Unshared newRoot,
       ShadowTree::CommitSource source);
@@ -206,8 +210,8 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
       std::span<const Tag> nativePath = {});
 
   void restyle(SurfaceId surfaceId, std::unordered_set<Tag> dirty);
-  // Whether this thread is inside a commit `restyle` makes
-  static bool isRestyleCommit();
+  // Whether `root` is the root of the commit `restyle` makes on this thread
+  static bool isRestyleCommit(const RootShadowNode* root);
   // Runs `restyle` for work this class deferred, unless the UIManager it
   // belongs to is gone
   static void restyleLater(

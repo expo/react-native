@@ -720,6 +720,10 @@ struct NativeStyle::Surface {
   std::unordered_set<Tag> interactionSources;
 
   Viewport viewport;
+  // The shadow tree that last committed under this surface's ID, to tell a
+  // stopping surface from one started again under its ID; compared, never
+  // dereferenced
+  const ShadowTree* tree{nullptr};
   // The root scope for this surface's viewport, and the version it was built at
   std::shared_ptr<const Scope> rootScope;
   uint64_t rootScopeVersion{0};
@@ -1157,6 +1161,16 @@ void NativeStyle::startSurface(SurfaceId surfaceId) {
 void NativeStyle::stopSurface(SurfaceId surfaceId) {
   auto lock = std::scoped_lock{mutex_};
   surfaces_.erase(surfaceId);
+  running_.erase(surfaceId);
+}
+
+void NativeStyle::emptied(SurfaceId surfaceId, const ShadowTree& tree) {
+  auto lock = std::scoped_lock{mutex_};
+  auto found = surfaces_.find(surfaceId);
+  if (found == surfaces_.end() || found->second->tree != &tree) {
+    return;
+  }
+  surfaces_.erase(found);
   running_.erase(surfaceId);
 }
 
@@ -2094,9 +2108,12 @@ class Resolver {
       }
       const auto& metrics = layoutable->getLayoutMetrics();
       const auto& insets = metrics.contentInsets;
+      // `Float` is a double on Apple platforms
       Viewport viewport{
-          metrics.frame.size.width - insets.left - insets.right,
-          metrics.frame.size.height - insets.top - insets.bottom,
+          static_cast<float>(
+              metrics.frame.size.width - insets.left - insets.right),
+          static_cast<float>(
+              metrics.frame.size.height - insets.top - insets.bottom),
           1};
       for (const auto& test : tests) {
         if (test.query == query->query &&
@@ -2356,9 +2373,10 @@ bool commitBranching() {
 // runs inline apart from one it schedules
 thread_local int tDidCommitDepth = 0;
 
-// Whether this thread is inside a commit `restyle` makes, which the commit
-// hook passes through: the restyle resolved its tree in its transaction
-thread_local bool tRestyleCommit = false;
+// The root of the commit `restyle` makes on this thread, which the commit
+// hook passes through: the restyle resolved it in its transaction. By the
+// root, so a commit another tree makes inside this one is resolved.
+thread_local const RootShadowNode* tRestyleRoot = nullptr;
 
 uint64_t takeWalk(SurfaceId surfaceId) {
   for (auto it = tWalks.begin(); it != tWalks.end(); ++it) {
@@ -2405,9 +2423,9 @@ void computeVisit(Pass& pass) {
 Viewport viewportOf(const RootShadowNode& root) {
   const auto& props = root.getConcreteProps();
   return Viewport{
-      props.layoutConstraints.maximumSize.width,
-      props.layoutConstraints.maximumSize.height,
-      props.layoutContext.pointScaleFactor};
+      static_cast<float>(props.layoutConstraints.maximumSize.width),
+      static_cast<float>(props.layoutConstraints.maximumSize.height),
+      static_cast<float>(props.layoutContext.pointScaleFactor)};
 }
 
 } // namespace
@@ -2432,11 +2450,12 @@ Environment prepareRootScope(NativeStyle::Surface& surface) {
 
 } // namespace
 
-bool NativeStyle::isRestyleCommit() {
-  return tRestyleCommit;
+bool NativeStyle::isRestyleCommit(const RootShadowNode* root) {
+  return root != nullptr && root == tRestyleRoot;
 }
 
 RootShadowNode::Unshared NativeStyle::willCommit(
+    const ShadowTree& tree,
     const RootShadowNode::Shared& oldRoot,
     RootShadowNode::Unshared newRoot,
     ShadowTree::CommitSource source) {
@@ -2452,6 +2471,7 @@ RootShadowNode::Unshared NativeStyle::willCommit(
   }
   TraceSection trace("NativeStyle::willCommit");
   auto& surface = *found->second;
+  surface.tree = &tree;
   surface.followUps.clear();
   bool resized = false;
   const auto& rootProps = newRoot->getConcreteProps();
@@ -2538,8 +2558,7 @@ bool NativeStyle::restyleOnce(
   uint64_t noOpWalk = 0;
   uiManager_.getShadowTreeRegistry().visit(surfaceId, [&](const ShadowTree& tree) {
     visited = true;
-    tRestyleCommit = true;
-    auto restyleCommit = folly::makeGuard([] { tRestyleCommit = false; });
+    auto restyleCommit = folly::makeGuard([] { tRestyleRoot = nullptr; });
     tree.commit(
         [&](const RootShadowNode& oldRoot) -> RootShadowNode::Unshared {
           auto lock = std::scoped_lock{mutex_};
@@ -2591,8 +2610,10 @@ bool NativeStyle::restyleOnce(
             noOpWalk = takeWalk(surfaceId);
             return nullptr;
           }
-          return std::static_pointer_cast<RootShadowNode>(
+          auto resolved = std::static_pointer_cast<RootShadowNode>(
               std::const_pointer_cast<ShadowNode>(result));
+          tRestyleRoot = resolved.get();
+          return resolved;
         },
         {.enableStateReconciliation = false,
          .mountSynchronously = true,

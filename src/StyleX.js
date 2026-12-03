@@ -114,15 +114,29 @@ type NativeBinding = {
 const binding: ?NativeBinding = nativeBinding();
 
 function nativeBinding(): ?NativeBinding {
-  try {
-    // $FlowFixMe[incompatible-exact] the module returns these functions
-    return NativeStyleX?.install() ?? null;
-  } catch (e) {
-    console.error(
-      `[StyleX] The native module could not install, so styles resolve in JavaScript: ${String(e)}`,
-    );
+  if (global.__turboModuleProxy == null && global.nativeModuleProxy == null) {
+    // No native modules, as in Jest: `props()` merges in JavaScript
     return null;
   }
+  // A Metro build compiles styles to handles only the native registry knows:
+  // without it, they cannot resolve
+  if (NativeStyleX == null) {
+    throw new Error(
+      '[StyleX] The app was built without the native module of @expo/react-native-stylex, ' +
+        'which resolves compiled styles. Run `pod install` (iOS) or a Gradle sync (Android) ' +
+        'after installing the package, then rebuild the app.',
+    );
+  }
+  // $FlowFixMe[incompatible-exact] the module returns these functions
+  const installed: ?NativeBinding = NativeStyleX.install();
+  if (installed == null) {
+    throw new Error(
+      '[StyleX] The native module of @expo/react-native-stylex could not install: the app ' +
+        'runs without the New Architecture, or another library set the UIManager props hook. ' +
+        'StyleX needs Fabric and the props hook.',
+    );
+  }
+  return installed;
 }
 
 /**

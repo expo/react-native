@@ -21,8 +21,9 @@ describe('the runtime', () => {
     jest.resetModules();
     rootTokens = null;
     environment = null;
-    // A native module with only the functions these tests observe: `props()`
-    // merges in JavaScript
+    // Native modules, and StyleX's with only the functions these tests
+    // observe: `props()` merges in JavaScript
+    global.__turboModuleProxy = () => null;
     jest.doMock('../NativeStyleX', () => ({
       __esModule: true,
       default: {
@@ -37,6 +38,10 @@ describe('the runtime', () => {
       },
     }));
     stylex = require('../StyleX');
+  });
+
+  afterEach(() => {
+    delete global.__turboModuleProxy;
   });
 
   test('props() returns the same object for the same styles', () => {

@@ -286,6 +286,22 @@ describe('interaction variants', () => {
     root.destroy();
   });
 
+  // An empty tree, which a stopping surface also commits, forgets the
+  // surface's views; what it renders next restyles from a fresh record
+  test('a surface that renders nothing restyles what it renders next', () => {
+    const root = Fantom.createRoot();
+    const ref = React.createRef<ViewRef>();
+    Fantom.runTask(() => root.render(<View ref={ref} {...stylex.props(styles.box)} />));
+    Fantom.dispatchNativeEvent(ref, 'pointerEnter', mouse);
+    expect(width(ref)).toBe(20);
+    Fantom.runTask(() => root.render(null));
+    Fantom.runTask(() => root.render(<View ref={ref} {...stylex.props(styles.box)} />));
+    expect(width(ref)).toBe(10);
+    Fantom.dispatchNativeEvent(ref, 'pointerEnter', mouse);
+    expect(width(ref)).toBe(20);
+    root.destroy();
+  });
+
   test('imperative props keep the variants', () => {
     const root = Fantom.createRoot();
     const ref = React.createRef<ViewRef>();
@@ -880,6 +896,29 @@ describe('focus', () => {
     expect([width(field), height(), width(group)]).toEqual([10, 2, 40]);
     Fantom.dispatchNativeEvent(field, 'pointerUp', mouse);
     Fantom.dispatchNativeEvent(field, 'blur', {});
+    root.destroy();
+  });
+
+  // The restyle a focus starts commits while the focus event dispatches: the
+  // layout event that commit emits reaches JavaScript
+  test('a focus restyle that resizes a view delivers its layout event', () => {
+    const root = Fantom.createRoot();
+    const field = React.createRef<ViewRef>();
+    const layouts: Array<number> = [];
+    Fantom.runTask(() =>
+      root.render(
+        <View
+          {...stylex.props(styles.group)}
+          onLayout={event => layouts.push(event.nativeEvent.layout.width)}>
+          <View ref={field} focusable={true} {...stylex.props(styles.field)} />
+        </View>,
+      ),
+    );
+    Fantom.flushAllNativeEvents();
+    expect(layouts).toEqual([10]);
+    Fantom.dispatchNativeEvent(field, 'focus', {});
+    Fantom.flushAllNativeEvents();
+    expect(layouts).toEqual([10, 40]);
     root.destroy();
   });
 });

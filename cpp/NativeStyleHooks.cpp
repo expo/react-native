@@ -153,11 +153,18 @@ struct NativeStyle::Made {
 std::shared_ptr<NativeStyle> NativeStyle::install(
     UIManager& uiManager,
     RuntimeExecutor runtimeExecutor) {
+  if (auto existing = uiManager.getPropsHook()) {
+    // Installed before, from another runtime of this UIManager, or another
+    // library's hook
+    return std::dynamic_pointer_cast<NativeStyle>(existing);
+  }
   auto nativeStyle =
       std::make_shared<NativeStyle>(uiManager, std::move(runtimeExecutor));
   std::weak_ptr<NativeStyle> weak = nativeStyle;
   // The UIManager owns the props hook; the other hooks hold it weakly
-  uiManager.setPropsHook(nativeStyle);
+  if (!uiManager.setPropsHook(nativeStyle)) {
+    return std::dynamic_pointer_cast<NativeStyle>(uiManager.getPropsHook());
+  }
   uiManager.registerCommitHook(*nativeStyle);
   // Pointer and focus state is recorded for every view, so a style attached
   // later reads the state its view is in
@@ -169,15 +176,14 @@ std::shared_ptr<NativeStyle> NativeStyle::install(
         return false;
       }));
   uiManager.addNativePointerListener(
-      [weak](
-          SurfaceId surfaceId,
-          std::string_view type,
-          int pointerId,
-          bool directTouch,
-          std::span<const Tag> path) {
+      [weak](const UIManager::NativePointerEvent& event) {
         if (auto self = weak.lock()) {
           self->handleAndroidPointer(
-              surfaceId, std::string(type), pointerId, directTouch, path);
+              event.surfaceId,
+              std::string(event.type),
+              event.pointerId,
+              event.directTouch,
+              event.path);
         }
       });
   uiManager.addOnSurfaceStartCallback([weak](const ShadowTree& shadowTree) {
@@ -196,15 +202,15 @@ std::shared_ptr<NativeStyle> NativeStyle::install(
 #pragma mark - UIManagerPropsHook
 
 UIManagerPropsHook::Plan NativeStyle::willMakeProps(
-    const ShadowNode* source,
-    const ComponentDescriptor& componentDescriptor,
-    const PropsParserContext& context,
-    RawProps& rawProps,
-    bool imperative) noexcept {
+    const Request& request) noexcept {
   auto& registry = *registry_;
+  const auto* source = request.source;
+  const auto& componentDescriptor = request.componentDescriptor;
+  const auto& context = request.context;
+  auto& rawProps = request.rawProps;
   Plan plan;
 
-  if (source == nullptr) {
+  if (request.operation == Operation::Create || source == nullptr) {
     auto style = readNativeStyle(rawProps, registry);
     if (style.input == nullptr && style.compiled == nullptr) {
       return plan;
@@ -239,11 +245,13 @@ UIManagerPropsHook::Plan NativeStyle::willMakeProps(
   const bool styled =
       source->getTraits().check(ShadowNodeTraits::Trait::PropsHook);
 
-  if (imperative) {
+  if (request.operation == Operation::Write) {
     // A styled view's imperative props go on its authored props, with its
-    // payload, so the commit resolves it again
+    // payload, so the commit resolves it again. The payload is the node's the
+    // commit clones; without authored props, the write parses over the props
+    // `setNativeProps` read.
     NativeStyleSource styleSource;
-    auto base = source->getProps();
+    auto base = request.base;
     if (styled) {
       styleSource = sourceFor(*source);
       if (styleSource.authored) {
@@ -291,7 +299,7 @@ UIManagerPropsHook::Plan NativeStyle::willMakeProps(
   }
 
   auto nextStyle = readNativeStyle(rawProps, registry);
-  auto authored = source->getProps();
+  auto authored = request.base;
   std::shared_ptr<const NativeStyleInput> styleInput;
   folly::dynamic baseInjected;
   folly::dynamic baseAuthoredValues;
@@ -414,7 +422,7 @@ UIManagerPropsHook::Plan NativeStyle::willMakeProps(
     rawProps.defaults(current->base);
   }
   rawProps.overlay(std::move(overlay));
-  if (authored != source->getProps()) {
+  if (authored != request.base) {
     plan.base = std::move(authored);
   }
   made->reactValues = std::move(reactValues);
@@ -501,32 +509,23 @@ RootShadowNode::Unshared NativeStyle::shadowTreeWillCommit(
     const RootShadowNode::Shared& oldRootShadowNode,
     const RootShadowNode::Unshared& newRootShadowNode,
     const ShadowTreeCommitOptions& commitOptions) noexcept {
-  if (isRestyleCommit()) {
+  // A hook before this one cancelled the commit
+  if (newRootShadowNode == nullptr) {
+    return newRootShadowNode;
+  }
+  if (isRestyleCommit(newRootShadowNode.get())) {
     // `restyle` resolved the tree in its transaction and noted its walk
     return newRootShadowNode;
   }
-  auto result =
-      willCommit(oldRootShadowNode, newRootShadowNode, commitOptions.source);
   if (newRootShadowNode->getChildren().empty()) {
-    // A stopping surface commits an empty tree once the registry has let it
-    // go; the check waits for any registry visit this commit is in to end
-    ShadowTreeRegistry::afterVisit(
-        [weak = weak_from_this(), surfaceId = shadowTree.getSurfaceId()]() {
-          auto self = weak.lock();
-          if (self == nullptr) {
-            return;
-          }
-          auto owner = self->owner_.lock();
-          if (self->owned_ && owner == nullptr) {
-            return;
-          }
-          if (!self->uiManager_.getShadowTreeRegistry().visit(
-                  surfaceId, [](const ShadowTree& /*shadowTree*/) {})) {
-            self->stopSurface(surfaceId);
-          }
-        });
+    emptied(shadowTree.getSurfaceId(), shadowTree);
+    return newRootShadowNode;
   }
-  return result;
+  return willCommit(
+      shadowTree,
+      oldRootShadowNode,
+      newRootShadowNode,
+      commitOptions.source);
 }
 
 void NativeStyle::shadowTreeDidCommit(
