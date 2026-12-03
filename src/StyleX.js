@@ -99,10 +99,23 @@ type NativeRegistry = {
  * The functions of the package's native module (`cpp/NativeStyleBinding.cpp`),
  * null where it or Fabric is absent, as in Jest.
  */
-const binding: ?{+[name: string]: Function} = nativeBinding();
+type NativeBinding = {
+  readonly registerStyles: (table: unknown) => void,
+  readonly combineStyles: (ids: ReadonlyArray<number>) => unknown,
+  readonly registerStyleBase: (initial: {...}, handles: ReadonlyArray<number>) => number,
+  readonly elementStyle: (handle: number, base: number) => unknown,
+  readonly styleProps: (handle: number) => ?{readonly [key: string]: unknown},
+  readonly transientStyle: (payload: unknown) => unknown,
+  readonly styleRegistryStats: () => {readonly [key: string]: number},
+  readonly setRootTokens: (tokens: {readonly [key: string]: unknown}) => void,
+  readonly setEnvironment: (environment: {readonly [key: string]: unknown}) => void,
+};
 
-function nativeBinding(): ?{+[name: string]: Function} {
+const binding: ?NativeBinding = nativeBinding();
+
+function nativeBinding(): ?NativeBinding {
   try {
+    // $FlowFixMe[incompatible-exact] the module returns these functions
     return NativeStyleX?.install() ?? null;
   } catch (e) {
     console.error(
@@ -136,7 +149,7 @@ function nativeRegistry(): NativeRegistry | null {
 }
 
 /** The native module's functions, for tests. */
-export function __nativeBinding(): ?{+[name: string]: Function} {
+export function __nativeBinding(): ?NativeBinding {
   return binding;
 }
 
@@ -726,7 +739,8 @@ function descend(node: CacheNode | null, style: unknown): CacheNode | null {
     return compiled;
   }
   // `??=` tests for null and undefined without the general equality
-  const next = (node.$n ??= new WeakMap());
+  // $FlowFixMe[incompatible-type] `??=` leaves a map
+  const next: WeakMap<CompiledNamespace, CacheNode> = (node.$n ??= new WeakMap());
   // $FlowFixMe[incompatible-type] refined above: a namespace
   const namespace: CompiledNamespace = compiled;
   let child = next.get(namespace);

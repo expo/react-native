@@ -12,7 +12,7 @@ import {TurboModuleRegistry} from 'react-native';
 export interface Spec extends TurboModule {
   // Connects the native style primitives to the runtime's UIManager, once per
   // runtime, and returns the functions this runtime calls; null without Fabric
-  +install: () => ?Object;
+  readonly install: () => ?Object;
 }
 
-export default (TurboModuleRegistry.get<Spec>('StyleX'): ?Spec);
+export default TurboModuleRegistry.get<Spec>('StyleX') as ?Spec;

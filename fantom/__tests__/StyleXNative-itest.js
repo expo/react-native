@@ -138,7 +138,11 @@ describe('static styles', () => {
         return {width: size, height: 5};
       },
     });
-    const stats = () => stylex.__nativeBinding()?.styleRegistryStats();
+    const binding = stylex.__nativeBinding();
+    if (binding == null) {
+      throw new Error('The native module is not installed');
+    }
+    const stats = () => binding.styleRegistryStats();
     const root = Fantom.createRoot();
     const ref = React.createRef<ViewRef>();
     Fantom.runTask(() => root.render(<View ref={ref} {...stylex.props(fallback.sized(0))} />));
