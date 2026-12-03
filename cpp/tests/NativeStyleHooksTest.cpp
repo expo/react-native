@@ -11,6 +11,7 @@
 
 #include <folly/json.h>
 #include <gtest/gtest.h>
+#include <hermes/hermes.h>
 
 #include "NativeStyle.h"
 #include "NativeStyleRegistry.h"
@@ -102,8 +103,15 @@ class NativeStyleHooksTest : public ::testing::Test {
          "opacity": {"t": 3000, "f": {"s": {"opacity": 1}, "r": null, "p": null},
            "v": [[3200, [0, 0, null, [["prefers-color-scheme", "=", "dark"]]],
              {"s": {"opacity": 0.5}, "r": null, "p": null}]]}}]])"));
+    // `{width: 10, opacity: {default: 1, ':focus-within': 0.5}}`
+    nativeStyle_->registry().add(folly::parseJson(R"([[9,
+        ["width", "opacity"],
+        {"width": {"t": 4000, "f": {"s": {"width": 10}, "r": null, "p": null}, "v": null},
+         "opacity": {"t": 3000, "f": {"s": {"opacity": 1}, "r": null, "p": null},
+           "v": [[3040, [16, 0], {"s": {"opacity": 0.5}, "r": null, "p": null}]]}}]])"));
     handle_ = handleOf(7);
     darkHandle_ = handleOf(8);
+    focusWithinHandle_ = handleOf(9);
     nativeStyle_->setEnvironment(folly::dynamic::object("colorScheme", "light"));
   }
 
@@ -200,6 +208,7 @@ class NativeStyleHooksTest : public ::testing::Test {
   std::shared_ptr<NativeStyle> nativeStyle_;
   int64_t handle_{0};
   int64_t darkHandle_{0};
+  int64_t focusWithinHandle_{0};
   std::vector<SurfaceId> surfaces_;
 };
 
@@ -335,6 +344,62 @@ TEST_F(NativeStyleHooksTest, LateStopLeavesAnUnannouncedReplacementRunning) {
   ASSERT_TRUE(nativeStyle_->isRunning(7));
   nativeStyle_->retireSurface(*stopped);
   EXPECT_TRUE(nativeStyle_->isRunning(7));
+}
+
+// A stopped tree's commit that a commit hook rewrote to hold views is still
+// the stopped tree's: it leaves the surface started again under its ID alone
+TEST_F(NativeStyleHooksTest, RewrittenTeardownLeavesTheReplacement) {
+  auto& first = startSurface(8);
+  auto old = createStyledView(81, 8, darkHandle_);
+  ASSERT_EQ(commitChildren(first, {old}), ShadowTree::CommitStatus::Succeeded);
+  auto stopped = stopSurface(8);
+  auto& replacement = startSurface(8, true);
+  ASSERT_EQ(
+      commitChildren(replacement, {createStyledView(82, 8, darkHandle_)}),
+      ShadowTree::CommitStatus::Succeeded);
+  // The stopped tree commits views, as a hook that rewrote its last, empty
+  // root would make it
+  ASSERT_EQ(commitChildren(*stopped, {old}), ShadowTree::CommitStatus::Succeeded);
+  EXPECT_TRUE(committedViewIsTracked(replacement));
+  nativeStyle_->setEnvironment(folly::dynamic::object("colorScheme", "dark"));
+  EXPECT_FLOAT_EQ(committedOpacity(replacement), 0.5);
+}
+
+// Focus a surface started again under an ID records before any of its views
+// is styled survives the stopped tree's last, empty commit: a `:focus-within`
+// style attached afterwards matches
+TEST_F(NativeStyleHooksTest, ReplacementKeepsFocusThroughTheStoppedTreesLastCommit) {
+  auto runtime = hermes::makeHermesRuntime();
+  auto& first = startSurface(9);
+  ASSERT_EQ(
+      commitChildren(first, {createStyledView(91, 9)}),
+      ShadowTree::CommitStatus::Succeeded);
+  auto stopped = stopSurface(9);
+
+  auto& replacement = startSurface(9);
+  auto group = uiManager_->createNode(
+      92, "View", 9, RawProps(folly::dynamic::object()), nullptr);
+  auto input = uiManager_->createNode(
+      93, "View", 9, RawProps(folly::dynamic::object()), nullptr);
+  uiManager_->appendChild(group, input);
+  ASSERT_EQ(
+      commitChildren(replacement, {group}), ShadowTree::CommitStatus::Succeeded);
+  auto handle =
+      std::make_shared<InstanceHandle>(*runtime, jsi::Object(*runtime), 93);
+  nativeStyle_->handleEvent(RawEvent(
+      "topFocus",
+      nullptr,
+      std::make_shared<EventTarget>(handle, 9),
+      input->getFamilyShared()));
+
+  stopped->commitEmptyTree();
+  auto styled = uiManager_->cloneNode(
+      *group,
+      nullptr,
+      RawProps(folly::dynamic::object("nativeStyle", focusWithinHandle_)));
+  ASSERT_EQ(
+      commitChildren(replacement, {styled}), ShadowTree::CommitStatus::Succeeded);
+  EXPECT_FLOAT_EQ(committedOpacity(replacement), 0.5);
 }
 
 // A UIManager keeps one props hook: a second installation finds the

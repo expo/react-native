@@ -720,10 +720,6 @@ struct NativeStyle::Surface {
   std::unordered_set<Tag> interactionSources;
 
   Viewport viewport;
-  // The shadow tree registered under the surface's ID that the records belong
-  // to, to tell a stopping surface from one started again under its ID;
-  // compared, never dereferenced
-  const ShadowTree* tree{nullptr};
   // The root scope for this surface's viewport, and the version it was built at
   std::shared_ptr<const Scope> rootScope;
   uint64_t rootScopeVersion{0};
@@ -1079,16 +1075,16 @@ void NativeStyle::track(
     folly::dynamic authoredValues,
     const ShadowTree* tree) {
   auto lock = std::scoped_lock{mutex_};
-  auto& surface = surfaces_[node.getSurfaceId()];
-  // A node of another registration under the surface's ID: the surface
-  // started again, and what the earlier one recorded is not its own
-  if (!surface ||
-      (tree != nullptr && surface->tree != nullptr && surface->tree != tree)) {
-    surface = std::make_unique<Surface>();
-  }
+  auto surfaceId = node.getSurfaceId();
+  // A node of a tree the registry holds that is not the surface's
+  // registration: the surface started again, and what the earlier one
+  // recorded is not its own
   if (tree != nullptr) {
-    surface->tree = tree;
-    registrations_[node.getSurfaceId()] = tree;
+    registerLocked(surfaceId, *tree);
+  }
+  auto& surface = surfaces_[surfaceId];
+  if (!surface) {
+    surface = std::make_unique<Surface>();
   }
   const auto& props = node.getProps();
   surface->props[props.get()] = Surface::PropsEntry{
@@ -1163,9 +1159,62 @@ void NativeStyle::startSurface(const ShadowTree& tree) {
   auto surfaceId = tree.getSurfaceId();
   auto lock = std::scoped_lock{mutex_};
   // A surface started again under its ID starts from no state
+  registerLocked(surfaceId, tree);
   surfaces_.erase(surfaceId);
   running_.insert(surfaceId);
-  registrations_[surfaceId] = &tree;
+}
+
+bool NativeStyle::registerLocked(SurfaceId surfaceId, const ShadowTree& tree) {
+  auto& registration = registrations_[surfaceId];
+  if (registration.tree == &tree && !registration.retired) {
+    return false;
+  }
+  // The registry holds `tree`: it is no retired tree, whatever its address
+  registration = Registration{
+      .tree = &tree,
+      .retiredBefore = registration.retired ? registration.tree
+                                            : registration.retiredBefore};
+  if (registration.retiredBefore == &tree) {
+    registration.retiredBefore = nullptr;
+  }
+  surfaces_.erase(surfaceId);
+  return true;
+}
+
+bool NativeStyle::ownsLocked(
+    SurfaceId surfaceId,
+    const ShadowTree& tree,
+    bool views) {
+  auto registration = registrations_.find(surfaceId);
+  if (registration == registrations_.end()) {
+    // The first tree to commit under an ID whose start was not reported
+    registrations_[surfaceId] = Registration{.tree = &tree};
+    return true;
+  }
+  if (registration->second.tree == &tree) {
+    // A retired tree's commits, its last empty one included, whatever a
+    // commit hook made of them
+    return !registration->second.retired;
+  }
+  if (registration->second.retiredBefore == &tree) {
+    // The tree retired before the surface's registration
+    return false;
+  }
+  // A tree that commits after the retired one, or that commits views while
+  // the registration's tree has stopped but not yet been retired, is the
+  // surface started again under its ID: the registry holds one tree per ID,
+  // and a stopped tree commits only through `SurfaceHandler::stop`, which
+  // retires it first
+  if (registration->second.retired || views) {
+    registration->second = Registration{
+        .tree = &tree,
+        .retiredBefore = registration->second.retired
+            ? registration->second.tree
+            : registration->second.retiredBefore};
+    surfaces_.erase(surfaceId);
+    return true;
+  }
+  return false;
 }
 
 bool NativeStyle::isRunning(SurfaceId surfaceId) {
@@ -1184,19 +1233,16 @@ void NativeStyle::retireSurface(const ShadowTree& tree) {
   auto surfaceId = tree.getSurfaceId();
   auto lock = std::scoped_lock{mutex_};
   auto registration = registrations_.find(surfaceId);
-  auto found = surfaces_.find(surfaceId);
-  if ((registration != registrations_.end() &&
-       registration->second != &tree) ||
-      (found != surfaces_.end() && found->second->tree != nullptr &&
-       found->second->tree != &tree)) {
+  if (registration != registrations_.end() &&
+      registration->second.tree != &tree && !registration->second.retired) {
     // A surface started again under the ID holds it
     return;
   }
-  if (found != surfaces_.end()) {
-    surfaces_.erase(found);
-  }
+  surfaces_.erase(surfaceId);
   running_.erase(surfaceId);
-  registrations_.erase(surfaceId);
+  // The retired tree stays known, so its last commits are told apart from a
+  // surface started again under the ID
+  registrations_[surfaceId] = Registration{.tree = &tree, .retired = true};
 }
 
 
@@ -2492,36 +2538,19 @@ RootShadowNode::Unshared NativeStyle::willCommit(
   // A surface that commits views runs, whether or not its start was
   // reported; a stopped tree's last commit, which is empty, leaves it stopped
   const bool views = !newRoot->getChildren().empty();
-  if (views) {
-    // Only a registered tree commits views: a stopped one commits only its
-    // last, empty root. A tree that commits views is the surface's, whether
-    // or not its start was reported.
-    registrations_[surfaceId] = &tree;
-  }
-  auto found = surfaces_.find(surfaceId);
-  if (found == surfaces_.end()) {
-    if (views) {
-      running_.insert(surfaceId);
-    }
+  // Only the surface's registration resolves; a retired tree's commits, and
+  // another tree's under the same ID, leave it alone
+  if (!ownsLocked(surfaceId, tree, views)) {
     return newRoot;
-  }
-  // The records belong to the tree tracking a created node registered, or the
-  // first to commit. A stopped tree's last, empty commit leaves a surface
-  // started again under its ID alone; a commit of views from another tree is
-  // that surface's, and what the stopped tree recorded is not its own.
-  if (found->second->tree != nullptr && found->second->tree != &tree) {
-    if (!views) {
-      return newRoot;
-    }
-    found->second = std::make_unique<Surface>();
-  }
-  auto& surface = *found->second;
-  if (surface.tree == nullptr) {
-    surface.tree = &tree;
   }
   if (views) {
     running_.insert(surfaceId);
   }
+  auto found = surfaces_.find(surfaceId);
+  if (found == surfaces_.end()) {
+    return newRoot;
+  }
+  auto& surface = *found->second;
   TraceSection trace("NativeStyle::willCommit");
   surface.followUps.clear();
   bool resized = false;
@@ -2700,9 +2729,13 @@ void NativeStyle::didCommit(
   {
     auto lock = std::scoped_lock{mutex_};
     auto walk = takeWalk(surfaceId);
+    auto registration = registrations_.find(surfaceId);
+    if (registration != registrations_.end() &&
+        (registration->second.tree != &tree || registration->second.retired)) {
+      return;
+    }
     auto found = surfaces_.find(surfaceId);
-    if (found == surfaces_.end() ||
-        (found->second->tree != nullptr && found->second->tree != &tree)) {
+    if (found == surfaces_.end()) {
       return;
     }
     auto& surface = *found->second;

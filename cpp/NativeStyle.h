@@ -246,10 +246,28 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
   // The surfaces between their start (`startSurface`, or the first commit)
   // and `stopSurface`, the only ones input is recorded for
   std::unordered_set<SurfaceId> running_;
-  // The shadow tree registered under each surface ID, as the start callback,
-  // tracking a created node or a first commit of views saw it; compared, never
-  // dereferenced
-  std::unordered_map<SurfaceId, const ShadowTree*> registrations_;
+  /*
+   * The shadow tree registered under a surface ID, whose records and input the
+   * surface's state is: from the start callback, from tracking a node the
+   * registry holds, or from the first commit under the ID. A retired tree
+   * stays, marked, until a surface starts again under the ID, so its last
+   * commits are told apart. Compared, never dereferenced.
+   */
+  struct Registration {
+    const ShadowTree* tree{nullptr};
+    bool retired{false};
+    // The tree retired before `tree` registered, whose last commits, however
+    // a commit hook rewrote them, stay its own; until a reported start or a
+    // tracked node shows the registry holds a tree at its address again
+    const ShadowTree* retiredBefore{nullptr};
+  };
+  std::unordered_map<SurfaceId, Registration> registrations_;
+  // Makes `tree` the surface's registration, starting its state anew when it
+  // was another tree's; whether it was
+  bool registerLocked(SurfaceId surfaceId, const ShadowTree& tree);
+  // Whether a commit of `tree`, with or without views, is the surface's to
+  // resolve
+  bool ownsLocked(SurfaceId surfaceId, const ShadowTree& tree, bool views);
 };
 
 } // namespace facebook::react
