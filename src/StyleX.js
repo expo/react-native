@@ -756,11 +756,11 @@ function descend(node: CacheNode | null, style: unknown): CacheNode | null {
   // $FlowFixMe[incompatible-type] `??=` leaves a map
   const next: WeakMap<CompiledNamespace, CacheNode> = (node.$n ??= new WeakMap());
   // $FlowFixMe[incompatible-type] refined above: a namespace
-  const namespace: CompiledNamespace = compiled;
-  let child = next.get(namespace);
+  let child = next.get(compiled);
   if (child === undefined) {
     child = {$p: undefined, $n: undefined};
-    next.set(namespace, child);
+    // $FlowFixMe[incompatible-type] refined above: a namespace
+    next.set(compiled, child);
   }
   return child;
 }
