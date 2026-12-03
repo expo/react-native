@@ -193,13 +193,13 @@ std::shared_ptr<NativeStyle> NativeStyle::install(
       });
   uiManager.addOnSurfaceStartCallback([weak](const ShadowTree& shadowTree) {
     if (auto self = weak.lock()) {
-      self->startSurface(shadowTree.getSurfaceId());
+      self->startSurface(shadowTree);
     }
   });
   // Surfaces that started before: they run until they stop
   uiManager.getShadowTreeRegistry().enumerate(
       [&](const ShadowTree& shadowTree, bool& /*stop*/) {
-        nativeStyle->startSurface(shadowTree.getSurfaceId());
+        nativeStyle->startSurface(shadowTree);
       });
   return nativeStyle;
 }

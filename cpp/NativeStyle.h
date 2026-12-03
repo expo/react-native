@@ -119,8 +119,8 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
 
   /*
    * The registry let a surface's tree go (`UIManager::addSurfaceStopListener`):
-   * the surface's state goes if it belongs to that tree, and stays if a
-   * surface started again under the ID holds it.
+   * the surface's state goes if that tree is the surface's registration, and
+   * stays if a surface started again under the ID holds it.
    */
   void retireSurface(const ShadowTree& tree);
 
@@ -161,8 +161,10 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
   // The lifetime of a surface's registration: from the UIManager's surface
   // start callback, or its first commit; to the empty tree a stopped surface
   // commits
-  void startSurface(SurfaceId surfaceId);
+  void startSurface(const ShadowTree& tree);
   void stopSurface(SurfaceId surfaceId);
+  // Whether input on the surface is recorded: from its start to its stop
+  bool isRunning(SurfaceId surfaceId);
 
   RootShadowNode::Unshared willCommit(
       const ShadowTree& tree,
@@ -244,6 +246,10 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
   // The surfaces between their start (`startSurface`, or the first commit)
   // and `stopSurface`, the only ones input is recorded for
   std::unordered_set<SurfaceId> running_;
+  // The shadow tree registered under each surface ID, as the start callback,
+  // tracking a created node or a first commit of views saw it; compared, never
+  // dereferenced
+  std::unordered_map<SurfaceId, const ShadowTree*> registrations_;
 };
 
 } // namespace facebook::react

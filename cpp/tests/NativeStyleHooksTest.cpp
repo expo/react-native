@@ -119,8 +119,10 @@ class NativeStyleHooksTest : public ::testing::Test {
     }
   }
 
-  // Starts a surface the registry holds, without React
-  ShadowTree& startSurface(SurfaceId surfaceId) {
+  // Starts a surface the registry holds, without React, as `startEmptySurface`
+  // does, which reports no start; or as `startSurface` does, whose start the
+  // Scheduler reports to the resolver's start callback
+  ShadowTree& startSurface(SurfaceId surfaceId, bool reportStart = false) {
     auto tree = std::make_unique<ShadowTree>(
         surfaceId,
         LayoutConstraints{},
@@ -129,8 +131,22 @@ class NativeStyleHooksTest : public ::testing::Test {
         *contextContainer_);
     auto& reference = *tree;
     uiManager_->startEmptySurface(std::move(tree));
+    if (reportStart) {
+      nativeStyle_->startSurface(reference);
+    }
     surfaces_.push_back(surfaceId);
     return reference;
+  }
+
+  // Stops a surface as `SurfaceHandler::stop` does: the registry lets its tree
+  // go and the stop listeners hear it, before the tree's last commit
+  ShadowTree::Unique stopSurface(SurfaceId surfaceId) {
+    auto stopped = uiManager_->stopSurface(surfaceId);
+    std::erase(surfaces_, surfaceId);
+    if (stopped != nullptr) {
+      nativeStyle_->retireSurface(*stopped);
+    }
+    return stopped;
   }
 
   std::shared_ptr<ShadowNode>
@@ -232,8 +248,7 @@ TEST_F(NativeStyleHooksTest, StoppedTreeLeavesItsReplacementAlone) {
   ASSERT_EQ(
       commitChildren(first, {createStyledView(31, 3, darkHandle_)}),
       ShadowTree::CommitStatus::Succeeded);
-  auto stopped = uiManager_->stopSurface(3);
-  surfaces_.clear();
+  auto stopped = stopSurface(3);
 
   auto& replacement = startSurface(3);
   auto view = createStyledView(32, 3, darkHandle_);
@@ -261,8 +276,7 @@ TEST_F(NativeStyleHooksTest, StoppedSurfaceIsForgotten) {
   auto view = createStyledView(41, 4);
   ASSERT_EQ(commitChildren(tree, {view}), ShadowTree::CommitStatus::Succeeded);
   ASSERT_TRUE(nativeStyle_->sourceFor(*view).input != nullptr);
-  auto stopped = uiManager_->stopSurface(4);
-  surfaces_.clear();
+  auto stopped = stopSurface(4);
   EXPECT_TRUE(nativeStyle_->sourceFor(*view).input == nullptr);
   stopped->commitEmptyTree();
   EXPECT_TRUE(nativeStyle_->sourceFor(*view).input == nullptr);
@@ -275,8 +289,7 @@ TEST_F(NativeStyleHooksTest, LateStopLeavesTheReplacement) {
   ASSERT_EQ(
       commitChildren(first, {createStyledView(51, 5)}),
       ShadowTree::CommitStatus::Succeeded);
-  auto stopped = uiManager_->stopSurface(5);
-  surfaces_.clear();
+  auto stopped = stopSurface(5);
 
   auto& replacement = startSurface(5);
   auto view = createStyledView(52, 5);
@@ -287,6 +300,20 @@ TEST_F(NativeStyleHooksTest, LateStopLeavesTheReplacement) {
   EXPECT_TRUE(committedViewIsTracked(replacement));
   stopped->commitEmptyTree();
   EXPECT_TRUE(committedViewIsTracked(replacement));
+}
+
+// A stop told after a surface started again under its ID leaves the new
+// surface running, though it has no styled view yet, so the input it records
+// stays
+TEST_F(NativeStyleHooksTest, LateStopLeavesAnUnstyledReplacementRunning) {
+  startSurface(6, true);
+  // The registry lets the first tree go; its stop is told late
+  auto stopped = uiManager_->stopSurface(6);
+  std::erase(surfaces_, 6);
+  startSurface(6, true);
+  ASSERT_TRUE(nativeStyle_->isRunning(6));
+  nativeStyle_->retireSurface(*stopped);
+  EXPECT_TRUE(nativeStyle_->isRunning(6));
 }
 
 // A UIManager keeps one props hook: a second installation finds the

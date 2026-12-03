@@ -1088,6 +1088,7 @@ void NativeStyle::track(
   }
   if (tree != nullptr) {
     surface->tree = tree;
+    registrations_[node.getSurfaceId()] = tree;
   }
   const auto& props = node.getProps();
   surface->props[props.get()] = Surface::PropsEntry{
@@ -1158,25 +1159,36 @@ NativeStyleSource NativeStyle::sourceFor(const ShadowNode& node) {
   return source;
 }
 
-void NativeStyle::startSurface(SurfaceId surfaceId) {
+void NativeStyle::startSurface(const ShadowTree& tree) {
+  auto surfaceId = tree.getSurfaceId();
   auto lock = std::scoped_lock{mutex_};
   // A surface started again under its ID starts from no state
   surfaces_.erase(surfaceId);
   running_.insert(surfaceId);
+  registrations_[surfaceId] = &tree;
+}
+
+bool NativeStyle::isRunning(SurfaceId surfaceId) {
+  auto lock = std::scoped_lock{mutex_};
+  return running_.contains(surfaceId);
 }
 
 void NativeStyle::stopSurface(SurfaceId surfaceId) {
   auto lock = std::scoped_lock{mutex_};
   surfaces_.erase(surfaceId);
   running_.erase(surfaceId);
+  registrations_.erase(surfaceId);
 }
 
 void NativeStyle::retireSurface(const ShadowTree& tree) {
   auto surfaceId = tree.getSurfaceId();
   auto lock = std::scoped_lock{mutex_};
+  auto registration = registrations_.find(surfaceId);
   auto found = surfaces_.find(surfaceId);
-  if (found != surfaces_.end() && found->second->tree != nullptr &&
-      found->second->tree != &tree) {
+  if ((registration != registrations_.end() &&
+       registration->second != &tree) ||
+      (found != surfaces_.end() && found->second->tree != nullptr &&
+       found->second->tree != &tree)) {
     // A surface started again under the ID holds it
     return;
   }
@@ -1184,6 +1196,7 @@ void NativeStyle::retireSurface(const ShadowTree& tree) {
     surfaces_.erase(found);
   }
   running_.erase(surfaceId);
+  registrations_.erase(surfaceId);
 }
 
 
@@ -2479,6 +2492,11 @@ RootShadowNode::Unshared NativeStyle::willCommit(
   // A surface that commits views runs, whether or not its start was
   // reported; a stopped tree's last commit, which is empty, leaves it stopped
   const bool views = !newRoot->getChildren().empty();
+  if (views) {
+    // The tree that commits views first is the surface's, when its start
+    // was not reported
+    registrations_.try_emplace(surfaceId, &tree);
+  }
   auto found = surfaces_.find(surfaceId);
   if (found == surfaces_.end()) {
     if (views) {
