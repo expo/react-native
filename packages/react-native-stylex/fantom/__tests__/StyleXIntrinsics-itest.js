@@ -22,7 +22,9 @@ import * as Fantom from '@react-native/fantom';
 import * as React from 'react';
 
 const defaults = stylex.create({span: {display: 'inline'}});
-const runtime = stylex.createJSXRuntime({defaults: {span: stylex.props(defaults.span)}});
+const runtime = stylex.createJSXRuntime({
+  defaults: {span: stylex.props(defaults.span)},
+});
 
 test("an inline display picks the host over the base's", () => {
   const root = Fantom.createRoot();
@@ -30,13 +32,19 @@ test("an inline display picks the host over the base's", () => {
     root.render(
       runtime.jsxs('div', {
         children: [
-          runtime.jsx('span', {style: {display: 'block', width: 40}, children: 'Block'}, 'block'),
+          runtime.jsx(
+            'span',
+            {style: {display: 'block', width: 40}, children: 'Block'},
+            'block',
+          ),
           runtime.jsx('span', {children: 'Inline'}, 'inline'),
         ],
       }),
     ),
   );
-  const output = JSON.stringify(root.getRenderedOutput({props: ['width']}).toJSON());
+  const output = JSON.stringify(
+    root.getRenderedOutput({props: ['width']}).toJSON(),
+  );
   // The span the inline style makes a block is a box; the other stays text
   expect(output).toContain('"type":"element-box","props":{"width":"40"}');
   expect(output.includes('"Inline"')).toBe(true);
@@ -45,7 +53,11 @@ test("an inline display picks the host over the base's", () => {
 
 test('a dynamic style compiled in JavaScript keeps the pseudo-element boxes of the styles it joins', () => {
   const boxed = stylex.create({
-    host: {display: 'flex', flexDirection: 'row', '::before': {content: '""', display: 'block', width: 15, height: 5}},
+    host: {
+      display: 'flex',
+      flexDirection: 'row',
+      '::before': {content: '""', display: 'block', width: 15, height: 5},
+    },
   });
   const fallback = stylex.create({
     // Statements: the compiler makes no template of it
@@ -60,7 +72,10 @@ test('a dynamic style compiled in JavaScript keeps the pseudo-element boxes of t
     root.render(
       runtime.jsx('div', {
         ...stylex.props(boxed.host, fallback.sized(39)),
-        children: runtime.jsx('div', {ref: child, style: {width: 5, height: 5}}),
+        children: runtime.jsx('div', {
+          ref: child,
+          style: {width: 5, height: 5},
+        }),
       }),
     ),
   );
@@ -80,22 +95,42 @@ test("a span's base display picks its host whatever its style's form", () => {
       return {width: size};
     },
   });
-  const blockRuntime = stylex.createJSXRuntime({defaults: {span: stylex.props(blocks.span)}});
+  const blockRuntime = stylex.createJSXRuntime({
+    defaults: {span: stylex.props(blocks.span)},
+  });
   const root = Fantom.createRoot();
   Fantom.runTask(() =>
     root.render(
       blockRuntime.jsxs('div', {
         children: [
-          blockRuntime.jsx('span', {...stylex.props(blocks.sized), children: 'A'}, 'handle'),
-          blockRuntime.jsx('span', {...stylex.props(dynamic.template(31)), children: 'B'}, 'values'),
-          blockRuntime.jsx('span', {...stylex.props(dynamic.whole(31)), children: 'C'}, 'whole'),
+          blockRuntime.jsx(
+            'span',
+            {...stylex.props(blocks.sized), children: 'A'},
+            'handle',
+          ),
+          blockRuntime.jsx(
+            'span',
+            {...stylex.props(dynamic.template(31)), children: 'B'},
+            'values',
+          ),
+          blockRuntime.jsx(
+            'span',
+            {...stylex.props(dynamic.whole(31)), children: 'C'},
+            'whole',
+          ),
         ],
       }),
     ),
   );
-  const output = JSON.stringify(root.getRenderedOutput({props: ['width']}).toJSON());
+  const output = JSON.stringify(
+    root.getRenderedOutput({props: ['width']}).toJSON(),
+  );
   expect(output).toContain('"type":"element-box","props":{"width":"30"}');
-  expect(output.split('"type":"element-box","props":{"width":"32"}').length - 1).toBe(1);
-  expect(output.split('"type":"element-box","props":{"width":"31"}').length - 1).toBe(1);
+  expect(
+    output.split('"type":"element-box","props":{"width":"32"}').length - 1,
+  ).toBe(1);
+  expect(
+    output.split('"type":"element-box","props":{"width":"31"}').length - 1,
+  ).toBe(1);
   root.destroy();
 });

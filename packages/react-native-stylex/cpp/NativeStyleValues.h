@@ -36,17 +36,13 @@ struct ValueContext {
  * css-color-5 §3.1). Returns nullopt when a `var()` names nothing and has no
  * fallback, which makes the declaration invalid at computed-value time.
  */
-std::optional<std::string> substitute(
-    std::string_view expression,
-    const ValueContext& context);
+std::optional<std::string> substitute(std::string_view expression, const ValueContext &context);
 
 /*
  * Substitutes `var()` only, for a custom property's value: `light-dark()`
  * resolves where the value is used, against that element's color scheme.
  */
-std::optional<std::string> substituteVariables(
-    std::string_view expression,
-    const ValueContext& context);
+std::optional<std::string> substituteVariables(std::string_view expression, const ValueContext &context);
 
 /*
  * Converts a substituted value to what `property`'s React Native prop parser
@@ -55,10 +51,7 @@ std::optional<std::string> substituteVariables(
  * `calc()`, `min()`, `max()`, `clamp()` and the `em`, `rem` and viewport
  * units. Returns null when the value does not convert.
  */
-folly::dynamic convert(
-    std::string_view property,
-    std::string_view value,
-    const ValueContext& context);
+folly::dynamic convert(std::string_view property, std::string_view value, const ValueContext &context);
 
 /*
  * Whether an expression needs `substitute` and `convert` before React Native

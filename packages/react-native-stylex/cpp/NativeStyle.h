@@ -75,7 +75,7 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
  public:
   // `runtimeExecutor` runs the restyle that follows a layout change of a
   // query container
-  NativeStyle(const UIManager& uiManager, RuntimeExecutor runtimeExecutor);
+  NativeStyle(const UIManager &uiManager, RuntimeExecutor runtimeExecutor);
   ~NativeStyle() override;
 
   /*
@@ -83,56 +83,49 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
    * its hooks, or returns the ones connected before. The UIManager keeps them
    * as long as it lives. Null when the UIManager has another props hook.
    */
-  static std::shared_ptr<NativeStyle> install(
-      UIManager& uiManager,
-      RuntimeExecutor runtimeExecutor);
+  static std::shared_ptr<NativeStyle> install(UIManager &uiManager, RuntimeExecutor runtimeExecutor);
 
   /*
    * The functions JavaScript calls: `registerStyles`, `combineStyles`,
    * `registerStyleBase`, `elementStyle`, `styleProps`, `transientStyle`,
    * `styleRegistryStats`, `setRootTokens` and `setEnvironment`.
    */
-  static jsi::Object createBinding(
-      jsi::Runtime& runtime,
-      const std::shared_ptr<NativeStyle>& nativeStyle);
+  static jsi::Object createBinding(jsi::Runtime &runtime, const std::shared_ptr<NativeStyle> &nativeStyle);
 
 #pragma mark - UIManagerPropsHook
 
-  Plan willMakeProps(const Request& request) noexcept override;
-  bool didMakeNode(const ShadowNode& node, const State& state) noexcept
-      override;
+  Plan willMakeProps(const Request &request) noexcept override;
+  bool didMakeNode(const ShadowNode &node, const State &state) noexcept override;
 
 #pragma mark - UIManagerCommitHook
 
-  void commitHookWasRegistered(const UIManager& uiManager) noexcept override;
-  void commitHookWasUnregistered(const UIManager& uiManager) noexcept override;
+  void commitHookWasRegistered(const UIManager &uiManager) noexcept override;
+  void commitHookWasUnregistered(const UIManager &uiManager) noexcept override;
   RootShadowNode::Unshared shadowTreeWillCommit(
-      const ShadowTree& shadowTree,
-      const RootShadowNode::Shared& oldRootShadowNode,
-      const RootShadowNode::Unshared& newRootShadowNode,
-      const ShadowTreeCommitOptions& commitOptions) noexcept override;
+      const ShadowTree &shadowTree,
+      const RootShadowNode::Shared &oldRootShadowNode,
+      const RootShadowNode::Unshared &newRootShadowNode,
+      const ShadowTreeCommitOptions &commitOptions) noexcept override;
   void shadowTreeDidCommit(
-      const ShadowTree& shadowTree,
-      const RootShadowNode::Shared& rootShadowNode,
-      const std::vector<const LayoutableShadowNode*>& affectedLayoutableNodes)
-      noexcept override;
+      const ShadowTree &shadowTree,
+      const RootShadowNode::Shared &rootShadowNode,
+      const std::vector<const LayoutableShadowNode *> &affectedLayoutableNodes) noexcept override;
 
   /*
    * The registry let a surface's tree go (`UIManager::addSurfaceStopListener`):
    * the surface's state goes if that tree is the surface's registration, and
    * stays if a surface started again under the ID holds it.
    */
-  void retireSurface(const ShadowTree& tree);
+  void retireSurface(const ShadowTree &tree);
 
-  NativeStyle(const NativeStyle&) = delete;
-  NativeStyle& operator=(const NativeStyle&) = delete;
+  NativeStyle(const NativeStyle &) = delete;
+  NativeStyle &operator=(const NativeStyle &) = delete;
 
   // Parses a `nativeStyle` payload; the result is shared by every revision
   // of the view's props that keeps the payload
-  static std::shared_ptr<const NativeStyleInput> parse(
-      const folly::dynamic& payload);
+  static std::shared_ptr<const NativeStyleInput> parse(const folly::dynamic &payload);
   // The props a payload's references set, as `{prop: expression}`, or null
-  static const folly::dynamic& references(const NativeStyleInput& input);
+  static const folly::dynamic &references(const NativeStyleInput &input);
 
   // Records the payload a node's props carry, the resolved values `predict`
   // merged into props React just cloned, and the values React gave the props
@@ -140,14 +133,14 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
   // `tree` is the shadow tree registered under the node's surface ID, when
   // known: a node of another tree than the surface's starts its record anew
   void track(
-      const ShadowNode& node,
+      const ShadowNode &node,
       std::shared_ptr<const NativeStyleInput> input,
       folly::dynamic injected = nullptr,
       folly::dynamic authoredValues = nullptr,
-      const ShadowTree* tree = nullptr);
+      const ShadowTree *tree = nullptr);
   // Notes that React removed the payload of a node that carried one
-  void untrack(const ShadowNode& node);
-  NativeStyleSource sourceFor(const ShadowNode& node);
+  void untrack(const ShadowNode &node);
+  NativeStyleSource sourceFor(const ShadowNode &node);
 
   /*
    * The values the node's custom property references resolved to last time,
@@ -155,16 +148,14 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
    * confirms them instead of parsing the props a second time to apply them.
    * Null when there is nothing to predict.
    */
-  folly::dynamic predict(
-      const ShadowNode& node,
-      const std::shared_ptr<const NativeStyleInput>& input);
-  void startSurface(const ShadowTree& tree);
+  folly::dynamic predict(const ShadowNode &node, const std::shared_ptr<const NativeStyleInput> &input);
+  void startSurface(const ShadowTree &tree);
   // Whether input on the surface is recorded: from its start to its stop
   bool isRunning(SurfaceId surfaceId);
 
   RootShadowNode::Unshared willCommit(
-      const ShadowTree& tree,
-      const RootShadowNode::Shared& oldRoot,
+      const ShadowTree &tree,
+      const RootShadowNode::Shared &oldRoot,
       RootShadowNode::Unshared newRoot,
       ShadowTree::CommitSource source);
 
@@ -173,27 +164,25 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
    * readers of a query container whose size changed in a follow-up commit,
    * scheduled on the runtime executor.
    */
-  void didCommit(
-      const ShadowTree& tree,
-      SurfaceId surfaceId,
-      const std::vector<const LayoutableShadowNode*>& affected);
+  void
+  didCommit(const ShadowTree &tree, SurfaceId surfaceId, const std::vector<const LayoutableShadowNode *> &affected);
 
-  void handleEvent(const RawEvent& event);
+  void handleEvent(const RawEvent &event);
   void handleAndroidPointer(
       SurfaceId surfaceId,
-      const std::string& type,
+      const std::string &type,
       int pointerId,
       bool directTouch,
       std::span<const Tag> path);
 
   // The compiled styles JavaScript registers, by handle
-  NativeStyleRegistry& registry() const;
+  NativeStyleRegistry &registry() const;
 
   // Custom property defaults (`defineVars`), by name
-  void setRootTokens(const folly::dynamic& tokens);
+  void setRootTokens(const folly::dynamic &tokens);
   // Media features JavaScript knows: `colorScheme`, `reducedMotion`, `rtl`,
   // `contrast`, `hover`, `pointer`, `touch`
-  void setEnvironment(const folly::dynamic& environment);
+  void setEnvironment(const folly::dynamic &environment);
 
   struct Surface;
   struct Pass;
@@ -204,8 +193,8 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
   void pointer(
       SurfaceId surfaceId,
       Tag targetTag,
-      const ShadowNodeFamily* target,
-      const std::string& type,
+      const ShadowNodeFamily *target,
+      const std::string &type,
       int pointerId,
       bool pathBased,
       bool directTouch,
@@ -213,21 +202,15 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
 
   void restyle(SurfaceId surfaceId, std::unordered_set<Tag> dirty);
   // Whether `root` is the root of the commit `restyle` makes on this thread
-  static bool isRestyleCommit(const RootShadowNode* root);
+  static bool isRestyleCommit(const RootShadowNode *root);
   // Runs `restyle` for work this class deferred, unless the UIManager it
   // belongs to is gone
-  static void restyleLater(
-      const std::weak_ptr<NativeStyle>& weak,
-      SurfaceId surfaceId,
-      std::unordered_set<Tag> dirty);
+  static void restyleLater(const std::weak_ptr<NativeStyle> &weak, SurfaceId surfaceId, std::unordered_set<Tag> dirty);
   // One restyle commit; whether the surface's tree was there to commit to
-  bool restyleOnce(
-      SurfaceId surfaceId,
-      std::unordered_set<Tag> dirty,
-      bool retry = true);
+  bool restyleOnce(SurfaceId surfaceId, std::unordered_set<Tag> dirty, bool retry = true);
   void restyleAll(bool tokensChanged);
 
-  const UIManager& uiManager_;
+  const UIManager &uiManager_;
   RuntimeExecutor runtimeExecutor_;
   // Pins the UIManager while work this class deferred runs. A UIManager that
   // no shared pointer owns, as in standalone tests, has nothing to pin: its
@@ -241,7 +224,7 @@ class NativeStyle : public std::enable_shared_from_this<NativeStyle>,
   std::unordered_map<SurfaceId, std::unique_ptr<Surface>> surfaces_;
   // The attached tree whose styles and input are recorded under each surface ID
   std::unordered_map<SurfaceId, uint64_t> registrations_;
-  void registerLocked(const ShadowTree& tree);
+  void registerLocked(const ShadowTree &tree);
 };
 
 } // namespace facebook::react

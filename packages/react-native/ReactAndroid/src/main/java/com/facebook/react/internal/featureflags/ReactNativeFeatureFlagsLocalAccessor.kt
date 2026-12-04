@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<a4ab870e4221505ab491f41b0f94bd91>>
+ * @generated SignedSource<<5f73be53e3da3401570f27f4a77be436>>
  */
 
 /**
@@ -80,8 +80,8 @@ internal class ReactNativeFeatureFlagsLocalAccessor : ReactNativeFeatureFlagsAcc
   private var enablePreparedTextLayoutCache: Boolean? = null
   private var enablePropsUpdateReconciliationAndroidCache: Boolean? = null
   private var enableResizeObserverByDefaultCache: Boolean? = null
-  private var enableStringChildrenCache: Boolean? = null
   private var enableSharedIdenticalPropsCache: Boolean? = null
+  private var enableStringChildrenCache: Boolean? = null
   private var enableSwiftUIBasedFiltersCache: Boolean? = null
   private var enableViewCullingCache: Boolean? = null
   private var enableViewRecyclingCache: Boolean? = null
@@ -695,22 +695,22 @@ internal class ReactNativeFeatureFlagsLocalAccessor : ReactNativeFeatureFlagsAcc
     return cached
   }
 
-  override fun enableStringChildren(): Boolean {
-    var cached = enableStringChildrenCache
-    if (cached == null) {
-      cached = currentProvider.enableStringChildren()
-      accessedFeatureFlags.add("enableStringChildren")
-      enableStringChildrenCache = cached
-    }
-    return cached
-  }
-
   override fun enableSharedIdenticalProps(): Boolean {
     var cached = enableSharedIdenticalPropsCache
     if (cached == null) {
       cached = currentProvider.enableSharedIdenticalProps()
       accessedFeatureFlags.add("enableSharedIdenticalProps")
       enableSharedIdenticalPropsCache = cached
+    }
+    return cached
+  }
+
+  override fun enableStringChildren(): Boolean {
+    var cached = enableStringChildrenCache
+    if (cached == null) {
+      cached = currentProvider.enableStringChildren()
+      accessedFeatureFlags.add("enableStringChildren")
+      enableStringChildrenCache = cached
     }
     return cached
   }

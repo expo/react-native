@@ -45,12 +45,18 @@ describe('the runtime', () => {
   });
 
   test('props() returns the same object for the same styles', () => {
-    const styles = stylex.create({a: {width: 1}, b: {height: 2}, c: {opacity: 0.5}});
+    const styles = stylex.create({
+      a: {width: 1},
+      b: {height: 2},
+      c: {opacity: 0.5},
+    });
     const first = stylex.props(styles.a, styles.b);
     expect(first.style).toEqual({width: 1, height: 2});
     expect(stylex.props(styles.a, styles.b)).toBe(first);
     // Falsy arguments and nesting do not change the merge
-    expect(stylex.props(false, [styles.a, null, [styles.b]], undefined)).toBe(first);
+    expect(stylex.props(false, [styles.a, null, [styles.b]], undefined)).toBe(
+      first,
+    );
     expect(stylex.props(styles.b, styles.a)).not.toBe(first);
     expect(stylex.props(styles.c)).toBe(stylex.props(styles.c));
     expect(stylex.props()).toEqual({});
@@ -94,7 +100,10 @@ describe('the runtime', () => {
     expect(rootTokens).toEqual({[accent]: 'blue', '--gap': '8px'});
     // As on the web, a theme resets the variables it does not override
     const theme = stylex.createTheme(vars, {accent: 'red'});
-    expect(stylex.props(theme).nativeStyle.t).toEqual({[accent]: 'red', '--gap': '8px'});
+    expect(stylex.props(theme).nativeStyle.t).toEqual({
+      [accent]: 'red',
+      '--gap': '8px',
+    });
   });
 
   test('markers and when.* name each other', () => {
@@ -105,28 +114,43 @@ describe('the runtime', () => {
     expect(stylex.props(styles.reader).nativeStyle.v).toEqual([
       [[0, 0, [[0, card.marker, 1, 0]]], {opacity: 0.5}],
     ]);
-    expect(stylex.props(stylex.defaultMarker()).nativeStyle).toEqual({m: ['default']});
+    expect(stylex.props(stylex.defaultMarker()).nativeStyle).toEqual({
+      m: ['default'],
+    });
   });
 
   test('variant patches carry values as the view config sends them', () => {
-    const styles = stylex.create({a: {backgroundColor: {default: 'red', ':hover': 'blue'}}});
+    const styles = stylex.create({
+      a: {backgroundColor: {default: 'red', ':hover': 'blue'}},
+    });
     const [[, patch]] = stylex.props(styles.a).nativeStyle.v;
     expect(typeof patch.backgroundColor).toBe('number');
   });
 
   test('the environment reaches the native side', () => {
     expect(environment).toEqual(
-      expect.objectContaining({colorScheme: expect.any(String), reducedMotion: false}),
+      expect.objectContaining({
+        colorScheme: expect.any(String),
+        reducedMotion: false,
+      }),
     );
     stylex.unstable_setEnvironment({colorScheme: 'dark'});
     expect(environment).toEqual({colorScheme: 'dark'});
   });
 
   test('compiled definitions are named by file and export', () => {
-    const vars = stylex.__defineVarsAt('pkg:tokens.stylex#colors', {accent: 'blue'});
-    const consts = stylex.__defineConstsAt('pkg:tokens.stylex#sizes', {gap: 8, '--edge': '2px'});
+    const vars = stylex.__defineVarsAt('pkg:tokens.stylex#colors', {
+      accent: 'blue',
+    });
+    const consts = stylex.__defineConstsAt('pkg:tokens.stylex#sizes', {
+      gap: 8,
+      '--edge': '2px',
+    });
     expect(consts).toEqual({gap: 8, '--edge': '2px'});
-    const accent = compile.customPropertyName('pkg:tokens.stylex#colors', 'accent');
+    const accent = compile.customPropertyName(
+      'pkg:tokens.stylex#colors',
+      'accent',
+    );
     const gap = compile.customPropertyName('pkg:tokens.stylex#sizes', 'gap');
     expect(vars.accent).toBe(`var(${accent})`);
     expect(rootTokens).toEqual(
@@ -138,7 +162,10 @@ describe('the runtime', () => {
     stylex.__defineConstsAt('pkg:sizes.stylex#sizes', {grow: '1 0 auto'});
     const name = compile.customPropertyName('pkg:sizes.stylex#sizes', 'grow');
     const raw = {flex: `var(${name})`, width: 10};
-    const compiled = compile.compileNamespace(raw, {report() {}, supportsDeclaration: () => true});
+    const compiled = compile.compileNamespace(raw, {
+      report() {},
+      supportsDeclaration: () => true,
+    });
     const namespace = stylex.__namespace(compiled.keys, compiled.entries, raw);
     expect(stylex.props(namespace).style).toEqual({
       flexGrow: 1,
@@ -150,7 +177,10 @@ describe('the runtime', () => {
 
   test('defineConsts, firstThatWorks and types are plain values', () => {
     expect(stylex.defineConsts({a: 1})).toEqual({a: 1});
-    expect(stylex.firstThatWorks('sticky', 'relative')).toEqual(['sticky', 'relative']);
+    expect(stylex.firstThatWorks('sticky', 'relative')).toEqual([
+      'sticky',
+      'relative',
+    ]);
     expect(stylex.types.color('red')).toBe('red');
     const styles = stylex.create({
       a: {position: stylex.firstThatWorks('sticky', 'relative')},

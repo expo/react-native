@@ -56,8 +56,9 @@ TEST(EventListenerContainerTest, ListenersCanDispatchAndChangeListeners) {
 TEST(EventListenerContainerTest, HandledEventsStop) {
   EventListenerContainer container;
   int later = 0;
-  container.addListener(std::make_shared<const EventListener>(
-      [](const RawEvent& /*event*/) { return true; }));
+  container.addListener(
+      std::make_shared<const EventListener>(
+          [](const RawEvent& /*event*/) { return true; }));
   container.addListener(
       std::make_shared<const EventListener>([&](const RawEvent& /*event*/) {
         later++;

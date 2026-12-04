@@ -35,8 +35,9 @@ final class ReturnCheck: DemoCase {
 
     if app.keyboards.count == 0 {
       // The docked bar is about 68 pt tall, home-indicator strip included.
-      XCTAssertLessThan(fromBottom, 120,
-                        "no keyboard, but the composer sits \(fromBottom) points above the bottom — docked to a keyboard that is not there")
+      XCTAssertLessThan(
+        fromBottom, 120,
+        "no keyboard, but the composer sits \(fromBottom) points above the bottom — docked to a keyboard that is not there")
     } else {
       let keys = app.keyboards.element(boundBy: 0).frame
       let gap = keys.minY - field.maxY

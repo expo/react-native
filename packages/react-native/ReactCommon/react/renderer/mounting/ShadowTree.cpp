@@ -231,7 +231,8 @@ ShadowTree::ShadowTree(
     const ShadowTreeDelegate& delegate,
     const ContextContainer& contextContainer)
     : surfaceId_(surfaceId),
-      instanceId_(nextShadowTreeInstanceId.fetch_add(1, std::memory_order_relaxed)),
+      instanceId_(
+          nextShadowTreeInstanceId.fetch_add(1, std::memory_order_relaxed)),
       delegate_(delegate) {
   static RootComponentDescriptor globalRootComponentDescriptor(
       ComponentDescriptorParameters{

@@ -122,7 +122,8 @@ public class ExpoTopLayerView(private val reactContext: ThemedReactContext) :
   internal fun reportOutsidePress(x: Float, y: Float) {
     val dispatcher = UIManagerHelper.getEventDispatcherForReactTag(reactContext, id) ?: return
     dispatcher.dispatchEvent(
-        OutsidePressEvent(UIManagerHelper.getSurfaceId(this), id, x.pxToDp(), y.pxToDp()))
+        OutsidePressEvent(UIManagerHelper.getSurfaceId(this), id, x.pxToDp(), y.pxToDp())
+    )
   }
 }
 
@@ -169,11 +170,13 @@ internal class TopLayerRootView(
     val localY = y - container.translationY
     for (index in 0 until container.childCount) {
       val child = container.getChildAt(index)
-      if (child.visibility == View.VISIBLE &&
-          localX >= child.left &&
-          localX < child.right &&
-          localY >= child.top &&
-          localY < child.bottom) {
+      if (
+          child.visibility == View.VISIBLE &&
+              localX >= child.left &&
+              localX < child.right &&
+              localY >= child.top &&
+              localY < child.bottom
+      ) {
         return true
       }
     }

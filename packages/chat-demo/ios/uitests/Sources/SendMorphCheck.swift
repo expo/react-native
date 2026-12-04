@@ -78,7 +78,9 @@ final class SendMorphCheck: DemoCase {
 
   /// Sends `body` (opening the chat first if needed) and returns the widths
   /// from the `flight` label.
-  private func send(_ body: String, file: StaticString = #filePath, line: UInt = #line) throws
+  private func send(
+    _ body: String, file: StaticString = #filePath, line: UInt = #line
+  ) throws
     -> Trace
   {
     // Only the home screen has this link. (A composer field is on both

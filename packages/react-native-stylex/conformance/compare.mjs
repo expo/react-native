@@ -32,7 +32,9 @@ if (logPath == null) {
 }
 const jsonOut = rest[0] === '--json' ? rest[1] : null;
 
-const expected = JSON.parse(fs.readFileSync(path.join(here, 'expected-chrome.json'), 'utf8'));
+const expected = JSON.parse(
+  fs.readFileSync(path.join(here, 'expected-chrome.json'), 'utf8'),
+);
 const actual = {};
 let corpus = null;
 for (const line of fs.readFileSync(logPath, 'utf8').split('\n')) {
@@ -40,7 +42,9 @@ for (const line of fs.readFileSync(logPath, 'utf8').split('\n')) {
   if (index < 0) {
     continue;
   }
-  const entry = JSON.parse(line.slice(index + 'STYLEX_CONFORMANCE '.length).replace(/'$/, ''));
+  const entry = JSON.parse(
+    line.slice(index + 'STYLEX_CONFORMANCE '.length).replace(/'$/, ''),
+  );
   if (entry.corpus != null) {
     corpus = entry.corpus;
     continue;
@@ -49,7 +53,9 @@ for (const line of fs.readFileSync(logPath, 'utf8').split('\n')) {
   actual[entry.case][entry.scenario] = entry;
 }
 if (corpus == null) {
-  console.error(`${logPath} has no corpus line: run StyleXConformance-itest.js again`);
+  console.error(
+    `${logPath} has no corpus line: run StyleXConformance-itest.js again`,
+  );
   process.exit(2);
 }
 
@@ -59,6 +65,9 @@ for (const result of results.filter(r => !r.pass)) {
 }
 console.log(comparison.summarize(results));
 if (jsonOut != null) {
-  fs.writeFileSync(jsonOut, JSON.stringify({chrome: expected.chrome, results}, null, 2) + '\n');
+  fs.writeFileSync(
+    jsonOut,
+    JSON.stringify({chrome: expected.chrome, results}, null, 2) + '\n',
+  );
 }
 process.exit(results.every(r => r.pass) ? 0 : 1);

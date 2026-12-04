@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<0628ba2ca64607a133ea4f130b831f27>>
+ * @generated SignedSource<<a51841ecd6da70890e035381e1f027b5>>
  */
 
 /**
@@ -198,10 +198,10 @@ class JReactNativeFeatureFlagsCxxInterop
   static bool enableResizeObserverByDefault(
     facebook::jni::alias_ref<JReactNativeFeatureFlagsCxxInterop>);
 
-  static bool enableStringChildren(
+  static bool enableSharedIdenticalProps(
     facebook::jni::alias_ref<JReactNativeFeatureFlagsCxxInterop>);
 
-  static bool enableSharedIdenticalProps(
+  static bool enableStringChildren(
     facebook::jni::alias_ref<JReactNativeFeatureFlagsCxxInterop>);
 
   static bool enableSwiftUIBasedFilters(

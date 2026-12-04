@@ -3,12 +3,13 @@
  * and drives it through `window.oracle`, one case and scenario per page.
  *
  * @format
+ * @noflow
  */
 
+import {cases} from '../cases.js';
 import {createElement} from 'react';
 import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
-import {cases} from '../cases.js';
 
 const container = document.querySelector('[data-oracle-mount]');
 
@@ -123,7 +124,10 @@ window.oracle = {
         srgb: Object.fromEntries(
           properties
             .filter(property => property.endsWith('color'))
-            .map(property => [property, toSrgb(style.getPropertyValue(property))]),
+            .map(property => [
+              property,
+              toSrgb(style.getPropertyValue(property)),
+            ]),
         ),
       };
     }

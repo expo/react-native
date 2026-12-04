@@ -47,7 +47,8 @@ final class HoldCheck: DemoCase {
     settled(app.textViews.firstMatch)
     XCTAssertTrue(app.textViews.firstMatch.exists, "no composer after the held dismissal")
     let off = offScreenPositions()
-    XCTAssertLessThanOrEqual(off, 4,
+    XCTAssertLessThanOrEqual(
+      off, 4,
       "the composer was drawn off screen at \(off) positions during a held dismissal drag — it was not riding the keys")
   }
 
@@ -60,7 +61,8 @@ final class HoldCheck: DemoCase {
     settled(app.textViews.firstMatch)
     XCTAssertTrue(app.staticTexts["Chat"].exists, "the swipe did not spring back; visible: \(visibleText())")
     let off = offScreenPositions()
-    XCTAssertLessThanOrEqual(off, 4,
+    XCTAssertLessThanOrEqual(
+      off, 4,
       "the composer was drawn off screen at \(off) positions during a held back-swipe")
   }
 }
