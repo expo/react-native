@@ -82,9 +82,22 @@ import * as React from 'react';
 import {Image, Platform, ScrollView, StyleSheet} from 'react-native';
 import {
   Fragment as ReactFragment,
-  jsx as reactJsx,
-  jsxs as reactJsxs,
+  jsx as untypedJsx,
+  jsxs as untypedJsxs,
 } from 'react/jsx-runtime';
+
+// Flow 0.343 types the factories of `react/jsx-runtime` as `React.CreateElement`,
+// which it does not let code call; this runtime calls them directly
+type ReactJSXFactory = (
+  type: unknown,
+  props: unknown,
+  key?: unknown,
+  ...rest: ReadonlyArray<unknown>
+) => React.MixedElement;
+// $FlowFixMe[incompatible-type] see `ReactJSXFactory`
+const reactJsx: ReactJSXFactory = untypedJsx;
+// $FlowFixMe[incompatible-type] see `ReactJSXFactory`
+const reactJsxs: ReactJSXFactory = untypedJsxs;
 
 if (typeof __rawRootToken === 'function') {
   setLinkedRootToken(__rawRootToken);
@@ -1293,6 +1306,7 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
     // icon, wrapped in such a span, would sit in one line with no gap between
     // them. The contexts above still publish the element's descriptor, its
     // custom properties and its colour to the children.
+    // $FlowFixMe[incompatible-type] the children are whatever the element was given
     element = <ReactFragment>{markedChildren(children)}</ReactFragment>;
   } else if (scrollSplit != null) {
     // Keep the element's sizing, paint, ref and events on the outer box.
