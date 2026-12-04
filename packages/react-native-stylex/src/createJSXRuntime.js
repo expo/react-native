@@ -25,9 +25,14 @@ import {StyleSheet} from 'react-native';
 import * as ReactNativeViewConfigRegistry from 'react-native/Libraries/Renderer/shims/ReactNativeViewConfigRegistry';
 import {
   Fragment as ReactFragment,
-  jsx as reactJsx,
-  jsxs as reactJsxs,
+  jsx as untypedJsx,
+  jsxs as untypedJsxs,
 } from 'react/jsx-runtime';
+
+// $FlowFixMe[incompatible-type] Flow 0.343 types the factories as the uncallable `React.CreateElement`
+const reactJsx: JSXFactory = untypedJsx;
+// $FlowFixMe[incompatible-type] as above
+const reactJsxs: JSXFactory = untypedJsxs;
 
 type Adapter = {
   readonly component: React.ComponentType<any>,
