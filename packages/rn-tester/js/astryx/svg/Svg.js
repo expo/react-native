@@ -386,7 +386,10 @@ export function Svg(props: {
       {/* $FlowFixMe[not-a-component] intrinsic <div> tag */}
       <div
         nativeStyle={props.nativeStyle}
-        style={[{width, height, color: props.color}, props.style]}>
+        style={[
+          {position: 'relative', width, height, color: props.color},
+          props.style,
+        ]}>
         {childrenWithInheritedPaint}
       </div>
     </SvgContext.Provider>

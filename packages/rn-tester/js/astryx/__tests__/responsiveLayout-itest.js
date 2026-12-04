@@ -18,6 +18,8 @@ import {jsx} from '../jsx-runtime';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {AspectRatio} from '../vendor/AspectRatio';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
+import {Button} from '../vendor/Button';
+// $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {SelectableCard} from '../vendor/SelectableCard';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {Step, Stepper} from '../vendor/Stepper';
@@ -141,17 +143,55 @@ test('an SVG uses its StyleX dimensions before scaling the view box', () => {
     root.render(
       jsx('div', {
         ref: parent,
+        style: {marginLeft: 30, marginTop: 40},
         children: jsx('svg', {
           viewBox: '0 0 24 24',
           width: 24,
           height: 24,
           ...stylex.props(styles.icon),
+          children: jsx('path', {d: 'M 0 0 L 12 0 L 12 12 Z'}),
         }),
       }) as $FlowFixMe,
     ),
   );
-  const box = parent.current?.firstElementChild?.getBoundingClientRect();
+  const icon = parent.current?.firstElementChild;
+  const box = icon?.getBoundingClientRect();
+  const path = icon?.firstElementChild?.getBoundingClientRect();
   expect([box?.width, box?.height]).toEqual([12, 12]);
+  expect([path?.x, path?.y, path?.width, path?.height]).toEqual([
+    box?.x,
+    box?.y,
+    12,
+    12,
+  ]);
+  root.destroy();
+});
+
+test('an Astryx button leaves a gap between its label and trailing content', () => {
+  const root = Fantom.createRoot();
+  const button = React.createRef<$FlowFixMe>();
+  const trailing = React.createRef<$FlowFixMe>();
+  Fantom.runTask(() =>
+    root.render(
+      jsx(InternationalizationContext.Provider, {
+        value: translations,
+        children: jsx(Button, {
+          ref: button,
+          label: 'Continue',
+          endContent: jsx('div', {
+            ref: trailing,
+            style: {width: 16, height: 16},
+          }),
+        }),
+      }) as $FlowFixMe,
+    ),
+  );
+  const label = button.current?.firstElementChild?.firstElementChild;
+  expect(label?.textContent).toBe('Continue');
+  expect(trailing.current?.getBoundingClientRect().left).toBeCloseTo(
+    (label?.getBoundingClientRect().right ?? 0) + 8,
+    0,
+  );
   root.destroy();
 });
 
