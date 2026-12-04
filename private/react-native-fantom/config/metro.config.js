@@ -77,14 +77,14 @@ const config /*: InputConfigT */ = {
 
 const mergedConfig /*: ConfigT */ = mergeConfig(rnTesterConfig, config);
 
-// $FlowFixMe[untyped-import] The linked-package adapter is also read by Node.
-const {withLinkedStyleX} = require('../../../packages/rn-tester/stylex-metro');
-const linkedConfig /*: ConfigT */ = withLinkedStyleX(mergedConfig);
-const resolveLinked = linkedConfig.resolver.resolveRequest;
+// $FlowFixMe[untyped-import] Metro loads the StyleX config in Node.
+const {withStyleX} = require('../../../packages/react-native-stylex/metro');
+const stylexConfig /*: ConfigT */ = withStyleX(mergedConfig);
+const resolveStyleX = stylexConfig.resolver.resolveRequest;
 const resolvedConfig /*: ConfigT */ = {
-  ...linkedConfig,
+  ...stylexConfig,
   resolver: {
-    ...linkedConfig.resolver,
+    ...stylexConfig.resolver,
     resolveRequest(context, moduleName, platform) {
       if (
         moduleName === 'astryx-jsx/jsx-runtime' ||
@@ -107,7 +107,7 @@ const resolvedConfig /*: ConfigT */ = {
           ),
         };
       }
-      return (resolveLinked ?? context.resolveRequest)(
+      return (resolveStyleX ?? context.resolveRequest)(
         context,
         moduleName,
         platform,
