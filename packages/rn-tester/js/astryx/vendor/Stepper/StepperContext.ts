@@ -25,7 +25,7 @@
  * - /packages/core/src/Stepper/Stepper.public.test.ts
  */
 
-import {use, type Context} from 'react';
+import {use, type Context, type ReactNode} from 'react';
 import {createLayerScopedContext as createContext} from '../Layer/layerScopedContext';
 
 export type StepperOrientation = 'horizontal' | 'vertical';
@@ -85,8 +85,8 @@ export interface StepperInternalContextValue extends StepperContextValue {
   stepCount: number;
   /** Whether a horizontal Stepper is currently using its compact layout. */
   isCompact: boolean;
-  /** Portal target for the active step's compact summary. */
-  summarySlot: HTMLElement | null;
+  /** Publishes the active Step's summary when the compact layout shows it. */
+  setCompactSummary: ((summary: ReactNode) => void) | null;
 }
 
 export const StepperContext = createContext<StepperContextValue | null>(null);

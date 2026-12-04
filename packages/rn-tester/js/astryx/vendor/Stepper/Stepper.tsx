@@ -31,6 +31,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import type {LayoutChangeEvent} from 'react-native';
+
 import * as stylex from '@stylexjs/stylex';
 
 import {spacingVars} from '../theme/tokens.stylex';
@@ -372,6 +374,9 @@ export function Stepper({
     },
     [isHorizontal],
   );
+  const onListLayout = useCallback((event: LayoutChangeEvent): void => {
+    setRootWidth(event.nativeEvent.layout.width);
+  }, []);
   const rootRef = useMergedRefs(ref, attachRoot);
   useEffect(
     () => () => {
@@ -398,7 +403,8 @@ export function Stepper({
     stepCount > 0 &&
     rootWidth / stepCount < minimumStepWidth;
 
-  const [summarySlot, setSummarySlot] = useState<HTMLElement | null>(null);
+  const showsSummary = isCompact && collapsedVariant !== 'hiddenLabel';
+  const [compactSummary, setCompactSummary] = useState<ReactNode>(null);
 
   const publicCtxValue = useMemo<StepperContextValue>(
     () => ({
@@ -426,9 +432,9 @@ export function Stepper({
       ...publicCtxValue,
       stepCount,
       isCompact,
-      summarySlot,
+      setCompactSummary: showsSummary ? setCompactSummary : null,
     }),
-    [publicCtxValue, stepCount, isCompact, summarySlot],
+    [publicCtxValue, stepCount, isCompact, showsSummary],
   );
 
   const isOnTrack = indicatorPosition === 'on-track';
@@ -452,6 +458,7 @@ export function Stepper({
     <ol
       ref={rootRef}
       aria-label={label}
+      {...(isHorizontal ? {onLayout: onListLayout} : null)}
       {...rest}
       {...mergeProps(
         themeProps('stepper', {orientation, indicatorPosition}),
@@ -490,10 +497,6 @@ export function Stepper({
   // steps.
   const showsControls =
     collapsedVariant === 'withLabelAndControls' && onStepClick != null;
-
-  // hiddenLabel deliberately renders only the progress track. Omitting the
-  // whole row also avoids spending the frame's gap on empty layout.
-  const showsSummary = isCompact && collapsedVariant !== 'hiddenLabel';
 
   const adjacentEnabledStep = (delta: -1 | 1): number | null => {
     let target: number | null = null;
@@ -572,11 +575,9 @@ export function Stepper({
                 this visual row is hidden from assistive technology to avoid
                 announcing the current step twice. hiddenLabel withholds the
                 entire row above, leaving the accessible list as a bare track. */}
-              <div
-                ref={setSummarySlot}
-                aria-hidden="true"
-                {...stylex.props(styles.summaryBody)}
-              />
+              <div aria-hidden="true" {...stylex.props(styles.summaryBody)}>
+                {compactSummary}
+              </div>
               {control(1)}
             </div>
           )}

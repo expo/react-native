@@ -16,9 +16,8 @@ import {codegenNativeComponent} from 'react-native';
  * A view that fills itself with one vector path.
  *
  * Deliberately the smallest native surface that can draw SVG: a flat list of
- * primitives and how to paint them. `d` parsing, arc flattening, `viewBox`
- * scaling and `currentColor` resolution all happen in JavaScript, so both
- * platforms receive identical geometry and neither needs a parser.
+ * primitives and how to paint them. JavaScript parses `d`, flattens arcs
+ * and scales the `viewBox`. StyleX resolves inherited paint during layout.
  *
  * `commands` is opcode-then-arguments, matching `svg/pathData.js`:
  *   0 move (x y) · 1 line (x y) · 2 cubic (x1 y1 x2 y2 x y) · 3 close
