@@ -63,7 +63,6 @@ const stripedRowStyles = stylex.create({
     // pinned/sticky cells (which paint an opaque background over the otherwise
     // transparent row) can replay the exact same striping. Unset on odd rows.
     '--table-row-overlay': {
-      default: null,
       [NOT_PANEL_ROW]: colorVars['--color-background-muted'],
     },
   },
@@ -78,7 +77,6 @@ const hoverRowStyles = stylex.create({
       },
     },
     '--table-row-overlay': {
-      default: null,
       ':hover:where(:not(:disabled,[aria-disabled="true"]))': {
         '@media (hover: hover)': colorVars['--color-overlay-hover'],
       },
@@ -99,7 +97,6 @@ const stripedHoverRowStyles = stylex.create({
       },
     },
     '--table-row-overlay': {
-      default: null,
       [NOT_PANEL_ROW]: colorVars['--color-background-muted'],
       ':hover:where(:not(:disabled,[aria-disabled="true"]))': {
         '@media (hover: hover)': colorVars['--color-overlay-hover'],
