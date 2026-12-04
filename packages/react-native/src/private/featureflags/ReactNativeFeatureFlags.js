@@ -313,7 +313,7 @@ export const enableColorSpaces: Getter<boolean> = createNativeFlagGetter('enable
 /**
  * Enable prop iterator setter-style construction of Props in C++ (this flag is not used in Java).
  */
-export const enableCppPropsIteratorSetter: Getter<boolean> = createNativeFlagGetter('enableCppPropsIteratorSetter', false);
+export const enableCppPropsIteratorSetter: Getter<boolean> = createNativeFlagGetter('enableCppPropsIteratorSetter', true);
 /**
  * This enables the fabric implementation of focus search so that we can focus clipped elements
  */

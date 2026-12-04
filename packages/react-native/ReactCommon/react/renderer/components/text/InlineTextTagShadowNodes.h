@@ -62,7 +62,7 @@ class InlineTagProps : public TextProps, public AccessibilityProps, public NodeN
     TextProps::setProp(context, hash, propName, value);
     AccessibilityProps::setProp(context, hash, propName, value);
     if (hash == CONSTEXPR_RAW_PROPS_KEY_HASH("nodeName")) {
-      fromRawValue(context, value, nodeName);
+      fromRawValue(context, value, nodeName, std::string{});
     }
   }
 

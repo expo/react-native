@@ -740,10 +740,12 @@ bool BaseViewProps::computeHasInheritedTextProps() const {
 }
 
 // Sets an inheritable text prop, as the constructor does only when
-// `enableStringChildren` is on, and keeps `hasInheritedTextProps` in step
+// `parseInheritedTextProps && enableStringChildren` is on, and keeps
+// `hasInheritedTextProps` in step
 #define INHERITED_TEXT_PROP_SET_CASE(field, jsPropName)       \
   case CONSTEXPR_RAW_PROPS_KEY_HASH(jsPropName):              \
-    if (ReactNativeFeatureFlags::enableStringChildren()) {    \
+    if (parseInheritedTextProps &&                            \
+        ReactNativeFeatureFlags::enableStringChildren()) {    \
       fromRawValue(context, value, field, defaults.field);    \
       hasInheritedTextProps = computeHasInheritedTextProps(); \
     }                                                         \
@@ -766,6 +768,15 @@ void BaseViewProps::setProp(
     RawPropsPropNameHash hash,
     const char* propName,
     const RawValue& value) {
+  setViewProp(context, hash, propName, value, /*parseInheritedTextProps*/ true);
+}
+
+void BaseViewProps::setViewProp(
+    const PropsParserContext& context,
+    RawPropsPropNameHash hash,
+    const char* propName,
+    const RawValue& value,
+    bool parseInheritedTextProps) {
   // All Props structs setProp methods must always, unconditionally,
   // call all super::setProp methods, since multiple structs may
   // reuse the same values.
@@ -774,29 +785,70 @@ void BaseViewProps::setProp(
 
   static auto defaults = BaseViewProps{};
 
+  auto updateFlowToleranceEmSize = [&]() {
+    if (yogaStyle.display() == yoga::Display::GridLanes &&
+        yogaStyle.flowTolerance().kind == yoga::FlowToleranceKind::Normal) {
+      auto tolerance = yogaStyle.flowTolerance();
+      const float targetEmSize =
+          (!std::isnan(inheritedFontSize) && inheritedFontSize > 0)
+          ? inheritedFontSize
+          : yoga::FlowTolerance{}.emSize;
+      if (tolerance.emSize != targetEmSize) {
+        tolerance.emSize = targetEmSize;
+        yogaStyle.setFlowTolerance(tolerance);
+      }
+    }
+  };
+
+  auto updateCssExtras = [&](auto&& updater) {
+    auto motion = cssExtras ? CssExtras{*cssExtras} : CssExtras{};
+    updater(motion);
+    if (cssExtras != nullptr && motion.rawsEqual(*cssExtras)) {
+      return;
+    }
+    if (motion.isEmpty()) {
+      cssExtras = nullptr;
+    } else {
+      cssExtras = std::make_shared<const CssExtras>(std::move(motion));
+    }
+  };
+
   switch (hash) {
-    RAW_SET_PROP_SWITCH_CASE_BASIC(opacity);
-    RAW_SET_PROP_SWITCH_CASE_BASIC(backgroundColor);
-    INHERITED_TEXT_PROP_SET_CASE(inheritedColor, "color");
-    INHERITED_TEXT_PROP_SET_CASE(inheritedFontSize, "fontSize");
-    INHERITED_TEXT_PROP_SET_CASE(inheritedFontSizeEm, "fontSizeEm");
-    INHERITED_TEXT_PROP_SET_CASE(inheritedFontSizeRem, "fontSizeRem");
-    INHERITED_TEXT_PROP_SET_CASE(inheritedFontFamily, "fontFamily");
-    INHERITED_TEXT_PROP_SET_CASE(inheritedFontWeight, "fontWeight");
-    INHERITED_TEXT_PROP_SET_CASE(inheritedFontStyle, "fontStyle");
-    INHERITED_TEXT_PROP_SET_CASE(inheritedFontVariant, "fontVariant");
-    INHERITED_TEXT_PROP_SET_CASE(inheritedLetterSpacing, "letterSpacing");
-    INHERITED_TEXT_PROP_SET_CASE(inheritedLineHeight, "lineHeight");
-    INHERITED_TEXT_PROP_SET_CASE(inheritedTextAlign, "textAlign");
-    INHERITED_TEXT_PROP_SET_CASE(inheritedTextTransform, "textTransform");
-    INHERITED_TEXT_PROP_SET_CASE(inheritedWhiteSpace, "whiteSpace");
-    INHERITED_TEXT_PROP_SET_CASE(inheritedOverflowWrap, "overflowWrap");
-    INHERITED_TEXT_PROP_SET_CASE(inheritedOverflowWrap, "wordWrap");
-    INHERITED_TEXT_PROP_SET_CASE(
-        inheritedHugsWrappedLines, "experimental_hugsWrappedLines");
-    INHERITED_TEXT_PROP_SET_CASE(inheritedDynamicTypeRamp, "dynamicTypeRamp");
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("display"):
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("flowTolerance"):
+      updateFlowToleranceEmSize();
+      return;
+      RAW_SET_PROP_SWITCH_CASE_BASIC(opacity);
+      RAW_SET_PROP_SWITCH_CASE_BASIC(backgroundColor);
+      INHERITED_TEXT_PROP_SET_CASE(inheritedColor, "color");
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("fontSize"):
+      if (parseInheritedTextProps &&
+          ReactNativeFeatureFlags::enableStringChildren()) {
+        fromRawValue(
+            context, value, inheritedFontSize, defaults.inheritedFontSize);
+        hasInheritedTextProps = computeHasInheritedTextProps();
+        updateFlowToleranceEmSize();
+      }
+      return;
+      INHERITED_TEXT_PROP_SET_CASE(inheritedFontSizeEm, "fontSizeEm");
+      INHERITED_TEXT_PROP_SET_CASE(inheritedFontSizeRem, "fontSizeRem");
+      INHERITED_TEXT_PROP_SET_CASE(inheritedFontFamily, "fontFamily");
+      INHERITED_TEXT_PROP_SET_CASE(inheritedFontWeight, "fontWeight");
+      INHERITED_TEXT_PROP_SET_CASE(inheritedFontStyle, "fontStyle");
+      INHERITED_TEXT_PROP_SET_CASE(inheritedFontVariant, "fontVariant");
+      INHERITED_TEXT_PROP_SET_CASE(inheritedLetterSpacing, "letterSpacing");
+      INHERITED_TEXT_PROP_SET_CASE(inheritedLineHeight, "lineHeight");
+      INHERITED_TEXT_PROP_SET_CASE(inheritedTextAlign, "textAlign");
+      INHERITED_TEXT_PROP_SET_CASE(inheritedTextTransform, "textTransform");
+      INHERITED_TEXT_PROP_SET_CASE(inheritedWhiteSpace, "whiteSpace");
+      INHERITED_TEXT_PROP_SET_CASE(inheritedOverflowWrap, "overflowWrap");
+      INHERITED_TEXT_PROP_SET_CASE(inheritedOverflowWrap, "wordWrap");
+      INHERITED_TEXT_PROP_SET_CASE(
+          inheritedHugsWrappedLines, "experimental_hugsWrappedLines");
+      INHERITED_TEXT_PROP_SET_CASE(inheritedDynamicTypeRamp, "dynamicTypeRamp");
     case CONSTEXPR_RAW_PROPS_KEY_HASH("dynamicRangeLimit"):
-      if (ReactNativeFeatureFlags::enableStringChildren() ||
+      if ((parseInheritedTextProps &&
+           ReactNativeFeatureFlags::enableStringChildren()) ||
           ReactNativeFeatureFlags::enableColorSpaces()) {
         fromRawValue(
             context,
@@ -804,6 +856,20 @@ void BaseViewProps::setProp(
             inheritedDynamicRangeLimit,
             defaults.inheritedDynamicRangeLimit);
         hasInheritedTextProps = computeHasInheritedTextProps();
+      }
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("all"):
+      if (ReactNativeFeatureFlags::enableStringChildren()) {
+        if (value.hasValue() && value.hasType<std::string>()) {
+          const auto stringValue = (std::string)value;
+          cascadeReset = stringValue == "initial" ? CascadeReset::Initial
+              : stringValue == "revert"           ? CascadeReset::Revert
+              : stringValue == "unset"            ? CascadeReset::Unset
+              : stringValue == "inherit"          ? CascadeReset::Unset
+                                                  : CascadeReset::None;
+        } else {
+          cascadeReset = CascadeReset::None;
+        }
       }
       return;
       RAW_SET_PROP_SWITCH_CASE_BASIC(uaMarginBlockEm);
@@ -829,7 +895,7 @@ void BaseViewProps::setProp(
       RAW_SET_PROP_SWITCH_CASE_BASIC(transform);
       RAW_SET_PROP_SWITCH_CASE_BASIC(transformOrigin);
       RAW_SET_PROP_SWITCH_CASE_BASIC(backfaceVisibility);
-      RAW_SET_PROP_SWITCH_CASE_BASIC(shouldRasterize);
+      RAW_SET_PROP_SWITCH_CASE(shouldRasterize, "shouldRasterizeIOS");
       RAW_SET_PROP_SWITCH_CASE_BASIC(zIndex);
       RAW_SET_PROP_SWITCH_CASE_BASIC(pointerEvents);
       RAW_SET_PROP_SWITCH_CASE_BASIC(textOverflow);
@@ -843,21 +909,163 @@ void BaseViewProps::setProp(
         "experimental_environmentSafeAreaInsets"): {
       std::optional<EdgeInsets> declared;
       if (value.hasValue()) {
-        fromRawValue(context, value, declared);
+        fromRawValue(context, value, declared, std::optional<EdgeInsets>{});
       }
-      if (declared != environmentSafeAreaInsets()) {
-        auto extras = cssExtras ? std::make_shared<CssExtras>(*cssExtras)
-                                : std::make_shared<CssExtras>();
-        extras->environmentSafeAreaInsets = declared;
-        cssExtras = extras->isEmpty() ? nullptr : std::move(extras);
-      }
+      updateCssExtras([&](CssExtras& motion) {
+        motion.environmentSafeAreaInsets = declared;
+      });
       return;
     }
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("transitionProperty"):
+      updateCssExtras([&](CssExtras& motion) {
+        fromRawValue(context, value, motion.transitionPropertyRaw, {});
+        motion.transitions = buildTransitions(
+            motion.transitionPropertyRaw,
+            motion.transitionDurationRaw,
+            motion.transitionDelayRaw,
+            motion.transitionTimingFunctionRaw);
+      });
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("transitionDuration"):
+      updateCssExtras([&](CssExtras& motion) {
+        fromRawValue(context, value, motion.transitionDurationRaw, {});
+        motion.transitions = buildTransitions(
+            motion.transitionPropertyRaw,
+            motion.transitionDurationRaw,
+            motion.transitionDelayRaw,
+            motion.transitionTimingFunctionRaw);
+      });
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("transitionDelay"):
+      updateCssExtras([&](CssExtras& motion) {
+        fromRawValue(context, value, motion.transitionDelayRaw, {});
+        motion.transitions = buildTransitions(
+            motion.transitionPropertyRaw,
+            motion.transitionDurationRaw,
+            motion.transitionDelayRaw,
+            motion.transitionTimingFunctionRaw);
+      });
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("transitionTimingFunction"):
+      updateCssExtras([&](CssExtras& motion) {
+        fromRawValue(context, value, motion.transitionTimingFunctionRaw, {});
+        motion.transitions = buildTransitions(
+            motion.transitionPropertyRaw,
+            motion.transitionDurationRaw,
+            motion.transitionDelayRaw,
+            motion.transitionTimingFunctionRaw);
+      });
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("animationKeyframes"):
+      updateCssExtras([&](CssExtras& motion) {
+        fromRawValue(context, value, motion.animationKeyframesRaw, {});
+        motion.animation = buildAnimation(
+            motion.animationKeyframesRaw,
+            motion.animationDurationRaw,
+            motion.animationDelayRaw,
+            motion.animationTimingFunctionRaw,
+            motion.animationIterationCountRaw,
+            motion.animationDirectionRaw,
+            motion.animationFillModeRaw);
+      });
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("animationDuration"):
+      updateCssExtras([&](CssExtras& motion) {
+        fromRawValue(context, value, motion.animationDurationRaw, {});
+        motion.animation = buildAnimation(
+            motion.animationKeyframesRaw,
+            motion.animationDurationRaw,
+            motion.animationDelayRaw,
+            motion.animationTimingFunctionRaw,
+            motion.animationIterationCountRaw,
+            motion.animationDirectionRaw,
+            motion.animationFillModeRaw);
+      });
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("animationDelay"):
+      updateCssExtras([&](CssExtras& motion) {
+        fromRawValue(context, value, motion.animationDelayRaw, {});
+        motion.animation = buildAnimation(
+            motion.animationKeyframesRaw,
+            motion.animationDurationRaw,
+            motion.animationDelayRaw,
+            motion.animationTimingFunctionRaw,
+            motion.animationIterationCountRaw,
+            motion.animationDirectionRaw,
+            motion.animationFillModeRaw);
+      });
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("animationTimingFunction"):
+      updateCssExtras([&](CssExtras& motion) {
+        fromRawValue(context, value, motion.animationTimingFunctionRaw, {});
+        motion.animation = buildAnimation(
+            motion.animationKeyframesRaw,
+            motion.animationDurationRaw,
+            motion.animationDelayRaw,
+            motion.animationTimingFunctionRaw,
+            motion.animationIterationCountRaw,
+            motion.animationDirectionRaw,
+            motion.animationFillModeRaw);
+      });
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("animationIterationCount"):
+      if (value.hasValue()) {
+        std::optional<std::string> parsed;
+        if (value.hasType<std::string>()) {
+          parsed = (std::string)value;
+        } else if (value.hasType<Float>()) {
+          parsed = std::to_string((Float)value);
+        }
+        if (parsed.has_value()) {
+          updateCssExtras([&](CssExtras& motion) {
+            motion.animationIterationCountRaw = std::move(*parsed);
+            motion.animation = buildAnimation(
+                motion.animationKeyframesRaw,
+                motion.animationDurationRaw,
+                motion.animationDelayRaw,
+                motion.animationTimingFunctionRaw,
+                motion.animationIterationCountRaw,
+                motion.animationDirectionRaw,
+                motion.animationFillModeRaw);
+          });
+        }
+      }
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("animationDirection"):
+      updateCssExtras([&](CssExtras& motion) {
+        fromRawValue(context, value, motion.animationDirectionRaw, {});
+        motion.animation = buildAnimation(
+            motion.animationKeyframesRaw,
+            motion.animationDurationRaw,
+            motion.animationDelayRaw,
+            motion.animationTimingFunctionRaw,
+            motion.animationIterationCountRaw,
+            motion.animationDirectionRaw,
+            motion.animationFillModeRaw);
+      });
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("animationFillMode"):
+      updateCssExtras([&](CssExtras& motion) {
+        fromRawValue(context, value, motion.animationFillModeRaw, {});
+        motion.animation = buildAnimation(
+            motion.animationKeyframesRaw,
+            motion.animationDurationRaw,
+            motion.animationDelayRaw,
+            motion.animationTimingFunctionRaw,
+            motion.animationIterationCountRaw,
+            motion.animationDirectionRaw,
+            motion.animationFillModeRaw);
+      });
+      return;
       RAW_SET_PROP_SWITCH_CASE_BASIC(collapsable);
       RAW_SET_PROP_SWITCH_CASE_BASIC(collapsableChildren);
       RAW_SET_PROP_SWITCH_CASE_BASIC(removeClippedSubviews);
       RAW_SET_PROP_SWITCH_CASE_BASIC(cursor);
-      RAW_SET_PROP_SWITCH_CASE_BASIC(userSelect);
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("userSelect"):
+      if (ReactNativeFeatureFlags::enableStringChildren()) {
+        fromRawValue(context, value, userSelect, defaults.userSelect);
+      }
+      return;
       RAW_SET_PROP_SWITCH_CASE_BASIC(outlineColor);
       RAW_SET_PROP_SWITCH_CASE_BASIC(outlineOffset);
       RAW_SET_PROP_SWITCH_CASE_BASIC(outlineStyle);
