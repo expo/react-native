@@ -52,12 +52,6 @@ import {useTranslator} from '../i18n';
 const styles = stylex.create({
   table: {
     width: '100%',
-    borderCollapse: 'collapse',
-    borderSpacing: '0',
-    tableLayout: 'fixed',
-  },
-  tableAutoLayout: {
-    tableLayout: 'auto',
   },
   /**
    * Inline flex row that keeps the header label and any "after" slot content
@@ -409,7 +403,7 @@ function BaseTableInner<T extends Record<string, unknown>>({
   // --- Plugin pipeline: table ---
   const tableRenderProps = applyPlugins(plugins, p => p.transformTable, {
     htmlProps: {},
-    xstyle: children ? [styles.table, styles.tableAutoLayout] : [styles.table],
+    xstyle: [styles.table],
   } satisfies TableRenderProps);
 
   // --- Plugin pipeline: header cells ---
@@ -516,6 +510,9 @@ function BaseTableInner<T extends Record<string, unknown>>({
   // as wide as any minWidth the consumer (or a plugin) set: whichever is
   // larger wins, so column floors never shrink a consumer's minimum.
   const mergedStyle: React.CSSProperties = {
+    borderCollapse: 'collapse',
+    borderSpacing: 0,
+    tableLayout: children ? 'auto' : 'fixed',
     ...tableRenderProps.htmlProps.style,
     ...style,
   };

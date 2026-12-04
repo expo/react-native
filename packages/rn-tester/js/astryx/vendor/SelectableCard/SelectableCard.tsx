@@ -46,9 +46,10 @@ import type {CardVariant} from '../Card/Card';
 import {useClickableContainer} from '../hooks/useClickableContainer';
 import type {BaseProps} from '../BaseProps';
 import {themeProps} from '../utils/themeProps';
-import {focusOutlineProps} from '../utils/focusOutline.stylex';
+import {focusOutlineStyles} from '../utils/focusOutline.stylex';
 import {interactionOverlayStyles} from '../utils/interactionOverlay.stylex';
 import {usePressFeedback} from '../hooks/usePressFeedback';
+import {VisuallyHidden} from '../VisuallyHidden';
 
 import {useMergedRefs} from '../hooks/useMergedRefs';
 // =============================================================================
@@ -134,17 +135,6 @@ const styles = stylex.create({
   disabled: {
     cursor: 'default',
     opacity: 0.5,
-  },
-  srOnly: {
-    position: 'absolute',
-    width: '1px',
-    height: '1px',
-    padding: 0,
-    margin: '-1px',
-    overflow: 'hidden',
-    clip: 'rect(0, 0, 0, 0)',
-    whiteSpace: 'nowrap',
-    borderWidth: 0,
   },
   // Selection indicator — an inset ring drawn via the card's --_card-ring
   // shadow slot (zero layout jitter) plus a borderColor change on the card's
@@ -421,12 +411,12 @@ export function SelectableCard({
           variant,
           selected: isSelected ? 'true' : 'false',
         }),
-        focusOutlineProps.focusWithin(),
         classNameProp,
         style,
       )}
       xstyle={
         [
+          focusOutlineStyles.focusWithin,
           styles.interactive,
           isSelected && selectedStyleForVariant(variant),
           !isDisabled && styles.overlay,
@@ -440,21 +430,22 @@ export function SelectableCard({
       onClick={!isDisabled ? composedOnClick : undefined}
       onMouseUp={!isDisabled ? composedOnMouseUp : undefined}
       {...props}>
-      <input
-        ref={interactiveRef}
-        type="checkbox"
-        checked={isSelected}
-        aria-label={label}
-        aria-disabled={isDisabled ? 'true' : undefined}
-        onChange={() => {
-          if (isDisabled) {
-            return;
-          }
-          onChange(!isSelected);
-        }}
-        onKeyDown={handleKeyDown}
-        {...stylex.props(styles.srOnly)}
-      />
+      <VisuallyHidden>
+        <input
+          ref={interactiveRef}
+          type="checkbox"
+          checked={isSelected}
+          aria-label={label}
+          aria-disabled={isDisabled ? 'true' : undefined}
+          onChange={() => {
+            if (isDisabled) {
+              return;
+            }
+            onChange(!isSelected);
+          }}
+          onKeyDown={handleKeyDown}
+        />
+      </VisuallyHidden>
       {children}
     </Card>
   );
