@@ -52,89 +52,110 @@ static inline uint64_t swarEq(uint64_t x, char c) {
 static std::string
 fast(std::string source, bool keepNl, bool& pendingCollapse) {
   const size_t size = source.size();
+  const char* data = source.data();
   std::string collapsed;
+  char* out = nullptr;
+  size_t outLen = 0;
   size_t matched = 0;
   bool materialized = false;
   size_t index = 0;
+  auto materialize = [&]() {
+    collapsed.resize(size);
+    out = collapsed.data();
+    if (matched > 0) {
+      std::memcpy(out, data, matched);
+    }
+    outLen = matched;
+    materialized = true;
+  };
   while (index < size) {
-    if (!materialized && matched == index && size - index >= 8) {
+    if ((materialized || matched == index) && size - index >= 8) {
       uint64_t word;
-      std::memcpy(&word, source.data() + index, 8);
+      std::memcpy(&word, data + index, 8);
       const uint64_t spaces = swarEq(word, ' ');
       const uint64_t newlines = swarEq(word, '\n');
       const uint64_t always =
           swarEq(word, '\t') | swarEq(word, '\r') | swarEq(word, '\f');
-      const uint64_t whitespace = keepNl ? (spaces | newlines) : spaces;
+      const uint64_t whitespace = spaces | newlines;
       const uint64_t adjacent = whitespace & (whitespace >> 8);
-      const bool benign = always == 0 && (keepNl || newlines == 0) &&
-          adjacent == 0 && !(pendingCollapse && isWs(source[index]));
-      if (benign) {
-        matched += 8;
+      if (always == 0 && adjacent == 0 &&
+          !(pendingCollapse && isWs(data[index]))) {
+        if (!materialized) {
+          if (keepNl || newlines == 0) {
+            matched += 8;
+            index += 8;
+            const char last = data[index - 1];
+            pendingCollapse = last == ' ' || last == '\n';
+            continue;
+          }
+          materialize();
+        }
+        const uint64_t outWord = keepNl
+            ? word
+            : (word ^ ((newlines >> 7) * static_cast<uint64_t>('\n' ^ ' ')));
+        std::memcpy(out + outLen, &outWord, 8);
+        outLen += 8;
         index += 8;
-        const char last = source[index - 1];
-        pendingCollapse = last == ' ' || (keepNl && last == '\n');
+        const char last = data[index - 1];
+        pendingCollapse = last == ' ' || last == '\n';
         continue;
       }
     }
-    const char character = source[index];
+    const char character = data[index];
     index++;
     if (keepNl && isBreak(character)) {
-      const bool emittedEmpty = materialized ? collapsed.empty() : matched == 0;
+      const bool emittedEmpty = materialized ? outLen == 0 : matched == 0;
       if (!emittedEmpty) {
-        const char back = materialized ? collapsed.back() : source[matched - 1];
+        const char back = materialized ? out[outLen - 1] : data[matched - 1];
         if (back == ' ') {
           if (materialized)
-            collapsed.pop_back();
+            outLen--;
           else
             matched--;
         }
       }
       if (!materialized) {
-        if (matched < size && source[matched] == '\n')
+        if (matched < size && data[matched] == '\n')
           matched++;
         else {
-          collapsed.reserve(size);
-          collapsed.assign(source, 0, matched);
-          collapsed.push_back('\n');
-          materialized = true;
+          materialize();
+          out[outLen++] = '\n';
         }
       } else
-        collapsed.push_back('\n');
+        out[outLen++] = '\n';
       pendingCollapse = true;
       continue;
     }
     if (isWs(character)) {
       if (!pendingCollapse) {
         if (!materialized) {
-          if (matched < size && source[matched] == ' ')
+          if (matched < size && data[matched] == ' ')
             matched++;
           else {
-            collapsed.reserve(size);
-            collapsed.assign(source, 0, matched);
-            collapsed.push_back(' ');
-            materialized = true;
+            materialize();
+            out[outLen++] = ' ';
           }
         } else
-          collapsed.push_back(' ');
+          out[outLen++] = ' ';
         pendingCollapse = true;
       }
     } else {
       if (!materialized) {
-        if (matched < size && source[matched] == character)
+        if (matched < size && data[matched] == character)
           matched++;
         else {
-          collapsed.reserve(size);
-          collapsed.assign(source, 0, matched);
-          collapsed.push_back(character);
-          materialized = true;
+          materialize();
+          out[outLen++] = character;
         }
       } else
-        collapsed.push_back(character);
+        out[outLen++] = character;
       pendingCollapse = false;
     }
   }
-  if (materialized)
+  if (materialized) {
+    collapsed.resize(outLen);
     return collapsed;
+  }
   return source.substr(0, matched);
 }
 
