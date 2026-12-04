@@ -14,15 +14,15 @@ import '@react-native/expo-intrinsics-poc';
 import '../document-shim';
 import '../dom-compat';
 
-import {jsx} from '../jsx-runtime';
-// $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript template.
-import KanbanBoard from '../../../../astryx-demo/templates/kanban-board/page';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import OrderDetail from '../../../../astryx-demo/templates/detail-page/page';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript template.
+import KanbanBoard from '../../../../astryx-demo/templates/kanban-board/page';
+// $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript template.
 import CheckoutForm from '../../../../astryx-demo/templates/payment-form/page';
+import {jsx} from '../jsx-runtime';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
-import {Breadcrumbs, BreadcrumbItem} from '../vendor/Breadcrumbs';
+import {BreadcrumbItem, Breadcrumbs} from '../vendor/Breadcrumbs';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {InternationalizationContext} from '../vendor/i18n/InternationalizationContext';
 import * as Fantom from '@react-native/fantom';

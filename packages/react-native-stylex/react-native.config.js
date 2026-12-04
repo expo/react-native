@@ -4,6 +4,7 @@
  * the app's UIManager.
  *
  * @format
+ * @noflow
  */
 
 'use strict';

@@ -10,9 +10,8 @@
 
 'use strict';
 
-const {withStyleX} = require('@react-native/stylex/metro');
-
 const {getDefaultConfig} = require('@react-native/metro-config');
+const {withStyleX} = require('@react-native/stylex/metro');
 const {mergeConfig} = require('metro-config');
 const fs = require('node:fs');
 const path = require('node:path');

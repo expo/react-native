@@ -7,8 +7,8 @@
 
 #pragma once
 
-#include <folly/dynamic.h>
 #include <React/RendererCore.h>
+#include <folly/dynamic.h>
 
 #include <cstdint>
 #include <list>
@@ -31,8 +31,8 @@ struct NativeStyleInput;
 struct CompiledStyle {
   CompiledStyle();
   ~CompiledStyle();
-  CompiledStyle(const CompiledStyle&) = delete;
-  CompiledStyle& operator=(const CompiledStyle&) = delete;
+  CompiledStyle(const CompiledStyle &) = delete;
+  CompiledStyle &operator=(const CompiledStyle &) = delete;
 
   // How many compiled styles exist, for tests of what the registry keeps
   static size_t live();
@@ -68,19 +68,18 @@ struct CompiledStyle {
 
   // The payload with the custom properties of the templates' slots declared
   // with `values`, the values a view's `nativeStyle` carries beside the handle
-  std::shared_ptr<const NativeStyleInput> inputWith(
-      const folly::dynamic& values) const;
+  std::shared_ptr<const NativeStyleInput> inputWith(const folly::dynamic &values) const;
 
   // `base` and `props` parsed alone for the descriptor's component, with
   // `overlay` (the values a prediction gives the style's references) over
   // them, made once per component, surface and overlay: the props of a view
   // whose only prop is the handle
   Props::Shared parsedFor(
-      const ComponentDescriptor& componentDescriptor,
-      const PropsParserContext& context,
-      const folly::dynamic& overlay = nullptr) const;
+      const ComponentDescriptor &componentDescriptor,
+      const PropsParserContext &context,
+      const folly::dynamic &overlay = nullptr) const;
   // Whether `props` is one `parsedFor` made
-  bool parses(const Props* props) const;
+  bool parses(const Props *props) const;
 
  private:
   mutable std::mutex mutex_;
@@ -114,11 +113,11 @@ class NativeStyleRegistry {
 
   // The combination of the namespaces `ids` names, in order, as JavaScript
   // gets it (`CompiledStyle::javaScript`)
-  folly::dynamic combine(const folly::dynamic& ids);
+  folly::dynamic combine(const folly::dynamic &ids);
 
   // An element base: static props (`initial`) under the static props of the
   // handles in `handles`, in order. Returns the base's ID.
-  int64_t addBase(const folly::dynamic& initial, const folly::dynamic& handles);
+  int64_t addBase(const folly::dynamic &initial, const folly::dynamic &handles);
 
   // The style `handle` gives an element over the base `base` (`addBase`),
   // with the `medium` widths of styled border sides the base and the style
@@ -130,14 +129,14 @@ class NativeStyleRegistry {
   // Exclude properties owned by a higher cascade layer or a host adapter.
   std::shared_ptr<const CompiledStyle> without(
       std::shared_ptr<const CompiledStyle> source,
-      const folly::dynamic& names);
+      const folly::dynamic &names);
 
   // The style of namespaces that travel with a view's props, `{ns: [id or
   // [keys, entries], ...], b: base, p: "before" or "after"}`: dynamic styles
   // JavaScript compiled, which never join the registry, with an element base
   // and a pseudo-element box when given. Compiled into a bounded cache by
   // content; the views that use a style keep it alive.
-  std::shared_ptr<const CompiledStyle> transient(const folly::dynamic& payload);
+  std::shared_ptr<const CompiledStyle> transient(const folly::dynamic &payload);
 
   // What props built from a handle came from: its compiled style, and the
   // values React gave the props the style's replace (an object or null), so a
@@ -147,10 +146,10 @@ class NativeStyleRegistry {
     folly::dynamic shadowed;
   };
   void remember(
-      const Props::Shared& props,
+      const Props::Shared &props,
       std::shared_ptr<const CompiledStyle> compiled,
       folly::dynamic shadowed = nullptr);
-  std::optional<Origin> originOf(const Props* props);
+  std::optional<Origin> originOf(const Props *props);
 
   // How many namespaces, compiled styles and transient styles the registry
   // holds, and how many compiled styles exist, as `{namespaces, styles,
@@ -162,11 +161,9 @@ class NativeStyleRegistry {
 
  private:
   // Takes the namespaces' contents out of `namespaces`
-  void addNamespacesLocked(folly::dynamic& namespaces);
+  void addNamespacesLocked(folly::dynamic &namespaces);
   std::shared_ptr<const CompiledStyle> findLocked(int64_t handle);
-  std::shared_ptr<const CompiledStyle> combineLocked(
-      int64_t handle,
-      const std::vector<int64_t>& ids);
+  std::shared_ptr<const CompiledStyle> combineLocked(int64_t handle, const std::vector<int64_t> &ids);
   std::shared_ptr<const CompiledStyle> compileLocked(
       int64_t handle,
       folly::dynamic merged,
@@ -175,11 +172,9 @@ class NativeStyleRegistry {
   // An element style's props over a base: the medium widths of border sides
   // the base and the style leave unset go with the style's props, and the
   // displays of both layers go to JavaScript
-  void applyBaseLocked(CompiledStyle& compiled, const folly::dynamic& base) const;
-  std::shared_ptr<CompiledStyle> overBaseLocked(
-      const CompiledStyle& source,
-      int64_t handle,
-      const folly::dynamic& base) const;
+  void applyBaseLocked(CompiledStyle &compiled, const folly::dynamic &base) const;
+  std::shared_ptr<CompiledStyle> overBaseLocked(const CompiledStyle &source, int64_t handle, const folly::dynamic &base)
+      const;
 
   std::mutex mutex_;
   std::unordered_map<int64_t, folly::dynamic> namespaces_;
@@ -199,7 +194,7 @@ class NativeStyleRegistry {
     std::weak_ptr<const Props> props;
     Origin origin;
   };
-  std::unordered_map<const Props*, Remembered> remembered_;
+  std::unordered_map<const Props *, Remembered> remembered_;
   size_t sweepAt_{1024};
 };
 

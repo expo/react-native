@@ -30,7 +30,12 @@ import type {NativeStylePayload} from 'react-native/Libraries/Components/View/Vi
 import type {ViewStyleProp} from 'react-native/Libraries/StyleSheet/StyleSheet';
 
 import NativeStyleX from './NativeStyleX';
-import {AccessibilityInfo, Appearance, I18nManager, Platform} from 'react-native';
+import {
+  AccessibilityInfo,
+  Appearance,
+  I18nManager,
+  Platform,
+} from 'react-native';
 // The attributes React Native's style props parse with, which no public module exports
 import ReactNativeStyleAttributes from 'react-native/Libraries/Components/View/ReactNativeStyleAttributes';
 
@@ -128,7 +133,10 @@ type NativeRegistry = {
 type NativeBinding = {
   readonly registerStyles: (table: unknown) => void,
   readonly combineStyles: (ids: ReadonlyArray<number>) => unknown,
-  readonly registerStyleBase: (initial: {...}, handles: ReadonlyArray<number>) => number,
+  readonly registerStyleBase: (
+    initial: {...},
+    handles: ReadonlyArray<number>,
+  ) => number,
   readonly elementStyle: (handle: number, base: number) => unknown,
   readonly styleProps: (handle: number) => ?{readonly [key: string]: unknown},
   readonly styleAnswersPress: (
@@ -139,7 +147,9 @@ type NativeBinding = {
   readonly transientStyle: (payload: unknown) => unknown,
   readonly styleRegistryStats: () => {readonly [key: string]: number},
   readonly setRootTokens: (tokens: {readonly [key: string]: unknown}) => void,
-  readonly setEnvironment: (environment: {readonly [key: string]: unknown}) => void,
+  readonly setEnvironment: (environment: {
+    readonly [key: string]: unknown,
+  }) => void,
 };
 
 const binding: ?NativeBinding = nativeBinding();
@@ -234,10 +244,16 @@ function fromNative(value: unknown): ElementPropsResult {
   } = value;
   const result: {[key: string]: unknown} = {nativeStyle: descriptor.h};
   if (descriptor.before != null) {
-    result.$$before = {nativeStyle: descriptor.before.h, $$content: descriptor.before.content};
+    result.$$before = {
+      nativeStyle: descriptor.before.h,
+      $$content: descriptor.before.content,
+    };
   }
   if (descriptor.after != null) {
-    result.$$after = {nativeStyle: descriptor.after.h, $$content: descriptor.after.content};
+    result.$$after = {
+      nativeStyle: descriptor.after.h,
+      $$content: descriptor.after.content,
+    };
   }
   if (descriptor.press === true) {
     result.$$press = true;
@@ -324,7 +340,8 @@ export function __static(
     return EMPTY;
   }
   if (native != null) {
-    const result = extras != null ? {...extras, nativeStyle: handle} : {nativeStyle: handle};
+    const result =
+      extras != null ? {...extras, nativeStyle: handle} : {nativeStyle: handle};
     // $FlowFixMe[incompatible-indexer] a props result with the compiler's extras
     // $FlowFixMe[incompatible-type]
     return __DEV__ ? deepFreeze(result) : result;
@@ -378,7 +395,10 @@ export function unstable_staticStyle(
  * The style a handle gives an element over the base its tag's defaults make,
  * for the JSX runtime: what `props()` returns for it.
  */
-export function __elementStyle(handle: number | null, base: number): ElementPropsResult {
+export function __elementStyle(
+  handle: number | null,
+  base: number,
+): ElementPropsResult {
   // $FlowFixMe[incompatible-use] only called when the registry exists
   return fromNative(native.element(handle ?? emptyHandle(), base));
 }
@@ -397,7 +417,10 @@ function emptyHandle(): number {
 }
 
 /** Registers an element base for the JSX runtime; returns its ID. */
-export function __elementBase(initial: {...}, handles: ReadonlyArray<number>): number {
+export function __elementBase(
+  initial: {...},
+  handles: ReadonlyArray<number>,
+): number {
   registerPending();
   // $FlowFixMe[incompatible-use] only called when the registry exists
   return native.base(initial, handles);
@@ -420,14 +443,16 @@ function report(message: string): void {
  * `stylex.create()`. The build-time compiler replaces calls it can evaluate with
  * their compiled namespaces; this compiles the rest when their module loads.
  */
-export function create<T extends {readonly [key: string]: unknown}>(namespaces: T): T {
+export function create<T extends {readonly [key: string]: unknown}>(
+  namespaces: T,
+): T {
   const result: {[key: string]: unknown} = {};
   for (const name of Object.keys(namespaces)) {
     const value = namespaces[name];
     result[name] =
       typeof value === 'function'
-        // $FlowFixMe[incompatible-use] a dynamic style is any function of its arguments
-        ? dynamicNamespace(value, name)
+        ? // $FlowFixMe[incompatible-use] a dynamic style is any function of its arguments
+          dynamicNamespace(value, name)
         : compileNamespace(value, name);
   }
   // $FlowFixMe[incompatible-return] compiled namespaces stand in for styles
@@ -435,7 +460,11 @@ export function create<T extends {readonly [key: string]: unknown}>(namespaces: 
   return result;
 }
 
-function compileNamespace(raw: unknown, name: string, transient: boolean = false): CompiledNamespace {
+function compileNamespace(
+  raw: unknown,
+  name: string,
+  transient: boolean = false,
+): CompiledNamespace {
   if (raw == null || typeof raw !== 'object') {
     report(`stylex.create(): namespace "${name}" is not an object`);
     return namespace({keys: [], entries: {}}, transient);
@@ -512,7 +541,9 @@ function inlineConstants(value: unknown): unknown {
     return value;
   }
   let changed = false;
-  const copy: {[key: string]: unknown} | Array<unknown> = Array.isArray(value) ? [] : {};
+  const copy: {[key: string]: unknown} | Array<unknown> = Array.isArray(value)
+    ? []
+    : {};
   for (const key of Object.keys(value)) {
     // $FlowFixMe[invalid-computed-prop]
     const inner = inlineConstants(value[key]);
@@ -563,7 +594,12 @@ function sameStyle(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) {
     return typeof a !== 'object' || a === null;
   }
-  if (a == null || b == null || typeof a !== 'object' || typeof b !== 'object') {
+  if (
+    a == null ||
+    b == null ||
+    typeof a !== 'object' ||
+    typeof b !== 'object'
+  ) {
     return false;
   }
   if (Array.isArray(a) !== Array.isArray(b)) {
@@ -683,9 +719,11 @@ function transientProps(
   registerPending();
   const items: Array<unknown> = [];
   for (let i = 0; i < list.length; i++) {
-    const namespace = list[i];
+    const compiled = list[i];
     // $FlowFixMe[prop-missing] set on namespaces compiled here
-    items.push(namespace.$t === true ? [namespace.keys, namespace.entries] : namespace.id);
+    items.push(
+      compiled.$t === true ? [compiled.keys, compiled.entries] : compiled.id,
+    );
   }
   const payload: {[key: string]: unknown} = {ns: items};
   // What the element needs besides its style, from the registry, which
@@ -799,7 +837,8 @@ function descend(node: CacheNode | null, style: unknown): CacheNode | null {
   }
   // `??=` tests for null and undefined without the general equality
   // $FlowFixMe[incompatible-type] `??=` leaves a map
-  const next: WeakMap<CompiledNamespace, CacheNode> = (node.$n ??= new WeakMap());
+  const next: WeakMap<CompiledNamespace, CacheNode> = (node.$n ??=
+    new WeakMap());
   // $FlowFixMe[incompatible-type] refined above: a namespace
   let child = next.get(compiled);
   if (child === undefined) {
@@ -849,7 +888,9 @@ function merge(list: Array<CompiledNamespace>): ElementPropsResult {
  * A native patch's values as React Native's view config would send them; the
  * native side applies patches without the view config's processing.
  */
-function finishPatch(patch: {[key: string]: unknown}): {[key: string]: unknown} {
+function finishPatch(patch: {[key: string]: unknown}): {
+  [key: string]: unknown,
+} {
   const out: {[key: string]: unknown} = {};
   for (const key of Object.keys(patch)) {
     const value = patch[key];
@@ -898,7 +939,9 @@ function finishKeyframes(json: unknown): unknown {
         for (const key of Object.keys(stop)) {
           const value = stop[key];
           out[key] =
-            key === 'transform' || key === 'offset' ? value : finishValue(key, value);
+            key === 'transform' || key === 'offset'
+              ? value
+              : finishValue(key, value);
         }
         return out;
       }),
@@ -936,7 +979,9 @@ function deepFreeze<T>(value: T): T {
 }
 
 /** A `props()` result merged at build time, finished for this platform. */
-export function __props(merged: {readonly [key: string]: unknown}): ElementPropsResult {
+export function __props(merged: {
+  readonly [key: string]: unknown,
+}): ElementPropsResult {
   // $FlowFixMe[incompatible-type] a merge result from compile.js
   const result: {[key: string]: unknown} = {...merged};
   const nativeStyle = result.nativeStyle;
@@ -947,13 +992,23 @@ export function __props(merged: {readonly [key: string]: unknown}): ElementProps
     if (variants != null) {
       result.nativeStyle = {
         ...nativeStyle,
-        v: variants.map(([condition, patch]) => [condition, finishPatch(patch)]),
+        v: variants.map(([condition, patch]) => [
+          condition,
+          finishPatch(patch),
+        ]),
       };
     }
   }
   const style = result.style;
-  if (style != null && typeof style === 'object' && style.animationKeyframes != null) {
-    result.style = {...style, animationKeyframes: finishKeyframes(style.animationKeyframes)};
+  if (
+    style != null &&
+    typeof style === 'object' &&
+    style.animationKeyframes != null
+  ) {
+    result.style = {
+      ...style,
+      animationKeyframes: finishKeyframes(style.animationKeyframes),
+    };
   }
   // $FlowFixMe[incompatible-indexer] a merged result from the compiler
   // $FlowFixMe[incompatible-type]
@@ -987,7 +1042,9 @@ export function __rawRootToken(name: string): unknown {
  * that starts with `--` is the property's own name. The defaults go to the
  * native side, which substitutes them where no ancestor overrides them.
  */
-export function defineVars<T extends {readonly [key: string]: unknown}>(tokens: T): T {
+export function defineVars<T extends {readonly [key: string]: unknown}>(
+  tokens: T,
+): T {
   return defineVarsNamed(tokens, key =>
     key.startsWith('--') ? key : `--x${(varSequence++).toString(36)}-${key}`,
   );
@@ -997,7 +1054,10 @@ export function defineVars<T extends {readonly [key: string]: unknown}>(tokens: 
  * `defineVars` in a file the compiler could not evaluate: names from `scope`
  * (the file and the export), the ones an importing file computes.
  */
-export function __defineVarsAt<T extends {readonly [key: string]: unknown}>(scope: string, tokens: T): T {
+export function __defineVarsAt<T extends {readonly [key: string]: unknown}>(
+  scope: string,
+  tokens: T,
+): T {
   return defineVarsNamed(tokens, key => compile.customPropertyName(scope, key));
 }
 
@@ -1035,7 +1095,10 @@ export function __defineVars<T extends {readonly [key: string]: unknown}>(
 function tokenDefault(value: unknown, name: string): unknown {
   const compiled = compile.compileNamespace(
     {[name]: unwrapType(value)},
-    {report: (message: string) => report(`defineVars: ${message}`), supportsDeclaration},
+    {
+      report: (message: string) => report(`defineVars: ${message}`),
+      supportsDeclaration,
+    },
   );
   // $FlowFixMe[incompatible-use]
   return compiled.entries[name]?.tk ?? null;
@@ -1087,7 +1150,9 @@ export function createTheme(
 }
 
 /** `stylex.defineConsts()`: constants, used as they are. */
-export function defineConsts<T extends {readonly [key: string]: unknown}>(constants: T): T {
+export function defineConsts<T extends {readonly [key: string]: unknown}>(
+  constants: T,
+): T {
   return Object.freeze({...constants});
 }
 
@@ -1096,7 +1161,10 @@ export function defineConsts<T extends {readonly [key: string]: unknown}>(consta
  * by the custom property name its file and export give it, as it does to a
  * variable, so the constants are also root defaults under those names.
  */
-export function __defineConstsAt<T extends {readonly [key: string]: unknown}>(scope: string, constants: T): T {
+export function __defineConstsAt<T extends {readonly [key: string]: unknown}>(
+  scope: string,
+  constants: T,
+): T {
   const defaults: {[key: string]: unknown} = {};
   for (const key of Object.keys(constants)) {
     const value = constants[key];
@@ -1143,7 +1211,9 @@ export const types: {[key: string]: (value: unknown) => unknown} = {
  * `stylex.keyframes()`: a name that, used as `animationName`, runs the frames
  * on the native animation backend.
  */
-export function keyframes(frames: {readonly [key: string]: {readonly [key: string]: unknown}}): string {
+export function keyframes(frames: {
+  readonly [key: string]: {readonly [key: string]: unknown},
+}): string {
   return compile.compileKeyframes(frames, {
     report: (message: string) => report(`keyframes: ${message}`),
     supportsDeclaration,
@@ -1162,7 +1232,9 @@ export function firstThatWorks<T>(...values: Array<T>): Array<T> {
  * `stylex.positionTry()`. Anchor positioning has no React Native counterpart:
  * the name it returns makes `positionTryFallbacks` report as unsupported.
  */
-export function positionTry(_declarations: {readonly [key: string]: unknown}): string {
+export function positionTry(_declarations: {
+  readonly [key: string]: unknown,
+}): string {
   report('positionTry(): React Native has no anchor positioning');
   return '--rn-position-try';
 }
@@ -1172,7 +1244,9 @@ export function positionTry(_declarations: {readonly [key: string]: unknown}): s
  * the `<ViewTransition>` component's own animation props, so the class has no
  * effect.
  */
-export function viewTransitionClass(_declarations: {readonly [key: string]: unknown}): string {
+export function viewTransitionClass(_declarations: {
+  readonly [key: string]: unknown,
+}): string {
   report(
     'viewTransitionClass(): React Native view transitions take their animation from ViewTransition props',
   );
@@ -1187,15 +1261,17 @@ export function unstable_conditional<T>(value: T): T {
 }
 
 /** `stylex.unstable_defineVarsNested()`: `defineVars` over a nested object. */
-export function unstable_defineVarsNested<T extends {readonly [key: string]: unknown}>(tokens: T): T {
+export function unstable_defineVarsNested<
+  T extends {readonly [key: string]: unknown},
+>(tokens: T): T {
   // $FlowFixMe[incompatible-return]
   // $FlowFixMe[incompatible-type] references stand in for the nested values
   return mapNested(tokens, '', flat => defineVars(flat));
 }
 
-export function unstable_defineConstsNested<T extends {readonly [key: string]: unknown}>(
-  constants: T,
-): T {
+export function unstable_defineConstsNested<
+  T extends {readonly [key: string]: unknown},
+>(constants: T): T {
   return constants;
 }
 
@@ -1210,7 +1286,11 @@ export function unstable_createThemeNested(
   return createTheme(flatVars, flatOverrides);
 }
 
-function flatten(value: unknown, prefix: string, out: {[key: string]: unknown}): void {
+function flatten(
+  value: unknown,
+  prefix: string,
+  out: {[key: string]: unknown},
+): void {
   if (value != null && typeof value === 'object' && !isConditional(value)) {
     for (const key of Object.keys(value)) {
       // $FlowFixMe[incompatible-use]
@@ -1289,8 +1369,11 @@ function markerIdOf(marker: unknown): string {
   return 'default';
 }
 
-function whenKey(relation: string): (pseudo?: string, marker?: unknown) => string {
-  return (pseudo, marker) => encodeWhenKey(relation, markerIdOf(marker), pseudo);
+function whenKey(
+  relation: string,
+): (pseudo?: string, marker?: unknown) => string {
+  return (pseudo, marker) =>
+    encodeWhenKey(relation, markerIdOf(marker), pseudo);
 }
 
 /** `stylex.when.*`: condition keys on a marked relative's state. */
@@ -1364,7 +1447,9 @@ try {
 }
 
 /** Overrides the environment the native side evaluates media features with. */
-export function unstable_setEnvironment(environment: {readonly [key: string]: unknown}): void {
+export function unstable_setEnvironment(environment: {
+  readonly [key: string]: unknown,
+}): void {
   binding?.setEnvironment?.(environment);
 }
 

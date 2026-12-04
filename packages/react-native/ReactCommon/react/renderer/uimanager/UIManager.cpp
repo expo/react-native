@@ -122,8 +122,7 @@ std::shared_ptr<ShadowNode> UIManager::createNode(
   if (delegate_ != nullptr) {
     delegate_->uiManagerDidCreateShadowNode(*shadowNode);
   }
-  if (propsHook != nullptr &&
-      propsHook->didMakeNode(*shadowNode, plan.state)) {
+  if (propsHook != nullptr && propsHook->didMakeNode(*shadowNode, plan.state)) {
     shadowNode->traits_.set(ShadowNodeTraits::Trait::PropsHook);
   }
   if (leakChecker_) {

@@ -43,8 +43,8 @@ childrenWithText(
   }
 
   const auto& rawTextNode = static_cast<const TextNodeShadowNode&>(**rawText);
-  auto newProps = std::make_shared<TextNodeProps>(
-      rawTextNode.getConcreteProps());
+  auto newProps =
+      std::make_shared<TextNodeProps>(rawTextNode.getConcreteProps());
   newProps->text = text;
 
   auto newChildren =

@@ -157,8 +157,7 @@ class ConcreteComponentDescriptor : public ComponentDescriptor {
     constexpr size_t kMaxSharedPropsEntries = 4096;
     constexpr size_t kKeyHeaderSize = sizeof(SurfaceId) + sizeof(char);
     // Layered props can carry native style state and observable shadowed values.
-    const bool tryShare = kWorthSharing && !props &&
-        ReactNativeFeatureFlags_DO_NOT_USE::enableSharedIdenticalProps() &&
+    const bool tryShare = kWorthSharing && !props && ReactNativeFeatureFlags_DO_NOT_USE::enableSharedIdenticalProps() &&
         !rawProps.hasLayers();
 
     thread_local std::string tlsKeyBuf;

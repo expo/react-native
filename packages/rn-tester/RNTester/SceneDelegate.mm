@@ -37,8 +37,8 @@
 // would run — so it needs none of Expo's AppDelegate machinery.
 #if __has_include("ExpoModulesCore-Swift.h") || __has_include(<ExpoModulesCore/ExpoModulesCore-Swift.h>)
 #define RNTESTER_USE_EXPO_MODULES 1
-#import <ExpoModulesCore/EXHostWrapper.h>
 #import <ExpoModulesCore/EXAppDefines.h>
+#import <ExpoModulesCore/EXHostWrapper.h>
 #import <ExpoModulesCore/EXReactSchedulerDispatch.h>
 #import <react/renderer/runtimescheduler/RuntimeSchedulerBinding.h>
 #if __has_include(<ExpoModulesCore/ExpoModulesCore-Swift.h>)

@@ -34,7 +34,10 @@ guard args.count >= 3, let width = Int(args[1]), let scale = Double(args[2]) els
   exit(2)
 }
 
-struct Job { let url: URL; let out: String }
+struct Job {
+  let url: URL
+  let out: String
+}
 var jobs: [Job] = []
 while let line = readLine(strippingNewline: true) {
   let parts = line.split(separator: "\t", maxSplits: 1).map(String.init)
@@ -85,8 +88,9 @@ final class Shooter: NSObject, WKNavigationDelegate {
       cfg.afterScreenUpdates = true
       webView.takeSnapshot(with: cfg) { image, error in
         guard let image, let tiff = image.tiffRepresentation,
-              let rep = NSBitmapImageRep(data: tiff),
-              let png = rep.representation(using: .png, properties: [:]) else {
+          let rep = NSBitmapImageRep(data: tiff),
+          let png = rep.representation(using: .png, properties: [:])
+        else {
           FileHandle.standardError.write("FAIL \(job.out): \(error.map(String.init(describing:)) ?? "no image")\n".data(using: .utf8)!)
           self.next()
           return

@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<30d755b284b0208f5d584ca19dd6cf10>>
+ * @generated SignedSource<<2c08603af084980f7664d4fa67faaba0>>
  */
 
 /**
@@ -367,16 +367,16 @@ public object ReactNativeFeatureFlags {
   public fun enableResizeObserverByDefault(): Boolean = accessor.enableResizeObserverByDefault()
 
   /**
-   * Enables rendering bare string children of Views without an explicit <Text> wrapper, following CSS/DOM semantics (anonymous inline formatting contexts at the layout level).
-   */
-  @JvmStatic
-  public fun enableStringChildren(): Boolean = accessor.enableStringChildren()
-
-  /**
    * Share Props on new Fabric nodes with identical primitive props.
    */
   @JvmStatic
   public fun enableSharedIdenticalProps(): Boolean = accessor.enableSharedIdenticalProps()
+
+  /**
+   * Enables rendering bare string children of Views without an explicit <Text> wrapper, following CSS/DOM semantics (anonymous inline formatting contexts at the layout level).
+   */
+  @JvmStatic
+  public fun enableStringChildren(): Boolean = accessor.enableStringChildren()
 
   /**
    * When enabled, it will use SwiftUI for filter effects like blur on iOS.

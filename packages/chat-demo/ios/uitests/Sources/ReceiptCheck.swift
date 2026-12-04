@@ -68,7 +68,8 @@ final class ReceiptCheck: DemoCase {
     print("MEASURE balloon=\(sent.frame) receipt=\(line.frame) gap=\(gap)")
     for c in app.descendants(matching: .any)
       .matching(NSPredicate(format: "label BEGINSWITH 'Read ' OR label == 'Delivered' OR label == 'Receipt'"))
-      .allElementsBoundByIndex {
+      .allElementsBoundByIndex
+    {
       print("MEASURE candidate '\(c.label)' \(c.frame) type=\(c.elementType.rawValue)")
     }
     XCTAssertEqual(

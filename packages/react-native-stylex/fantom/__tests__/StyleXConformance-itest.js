@@ -24,11 +24,11 @@
 import '@react-native/fantom/src/setUpDefaultReactNativeEnvironment';
 import '@react-native/expo-intrinsics-poc';
 
-import * as stylex from '../../src';
 import {cases, setJSX} from '../../conformance/cases';
 import {compare, describeFailure, summarize} from '../../conformance/compare';
 import {environmentOf} from '../../conformance/environment';
 import expected from '../../conformance/expected-chrome.json';
+import * as stylex from '../../src';
 import * as Fantom from '@react-native/fantom';
 import * as React from 'react';
 import {View} from 'react-native';
@@ -91,7 +91,9 @@ test('conformance corpus', () => {
   for (const testCase of cases) {
     actual[testCase.name] = {};
     for (const scenario of testCase.scenarios) {
-      const ids = Object.keys(expected.cases[testCase.name]?.[scenario.name] ?? {});
+      const ids = Object.keys(
+        expected.cases[testCase.name]?.[scenario.name] ?? {},
+      );
       const environment = environmentOf(scenario);
       stylex.unstable_setEnvironment({
         colorScheme: environment.colorScheme,
@@ -120,20 +122,44 @@ test('conformance corpus', () => {
         );
         const element = id => root.document.getElementById(id);
         if (scenario.hover != null) {
-          Fantom.dispatchNativeEvent(element(scenario.hover), 'pointerEnter', mouse);
+          Fantom.dispatchNativeEvent(
+            element(scenario.hover),
+            'pointerEnter',
+            mouse,
+          );
         }
         if (scenario.press != null) {
-          Fantom.dispatchNativeEvent(element(scenario.press), 'pointerEnter', mouse);
-          Fantom.dispatchNativeEvent(element(scenario.press), 'pointerDown', mouse);
+          Fantom.dispatchNativeEvent(
+            element(scenario.press),
+            'pointerEnter',
+            mouse,
+          );
+          Fantom.dispatchNativeEvent(
+            element(scenario.press),
+            'pointerDown',
+            mouse,
+          );
         }
         if (scenario.focus != null) {
           // A focus that follows a press is not visible
-          Fantom.dispatchNativeEvent(element(scenario.focus), 'pointerDown', mouse);
-          Fantom.dispatchNativeEvent(element(scenario.focus), 'pointerUp', mouse);
+          Fantom.dispatchNativeEvent(
+            element(scenario.focus),
+            'pointerDown',
+            mouse,
+          );
+          Fantom.dispatchNativeEvent(
+            element(scenario.focus),
+            'pointerUp',
+            mouse,
+          );
           Fantom.dispatchNativeEvent(element(scenario.focus), 'focus', {});
         }
         if (scenario.focusVisible != null) {
-          Fantom.dispatchNativeEvent(element(scenario.focusVisible), 'focus', {});
+          Fantom.dispatchNativeEvent(
+            element(scenario.focusVisible),
+            'focus',
+            {},
+          );
         }
         const rootRect = element('root').getBoundingClientRect();
         const renderedIds = [];
@@ -165,14 +191,22 @@ test('conformance corpus', () => {
         run = {error: String(e)};
       } finally {
         if (scenario.press != null) {
-          Fantom.dispatchNativeEvent(root.document.getElementById(scenario.press), 'pointerUp', mouse);
+          Fantom.dispatchNativeEvent(
+            root.document.getElementById(scenario.press),
+            'pointerUp',
+            mouse,
+          );
         }
         root.destroy();
       }
       actual[testCase.name][scenario.name] = run;
       console.log(
         'STYLEX_CONFORMANCE ' +
-          JSON.stringify({case: testCase.name, scenario: scenario.name, ...run}),
+          JSON.stringify({
+            case: testCase.name,
+            scenario: scenario.name,
+            ...run,
+          }),
       );
     }
   }
@@ -184,5 +218,7 @@ test('conformance corpus', () => {
   });
   const results = compare(expected, actual, corpus);
   console.log(summarize(results));
-  expect(results.filter(result => !result.pass).map(describeFailure)).toEqual([]);
+  expect(results.filter(result => !result.pass).map(describeFailure)).toEqual(
+    [],
+  );
 });

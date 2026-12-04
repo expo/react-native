@@ -102,12 +102,14 @@ class ShadowTree final {
   SurfaceId getSurfaceId() const;
 
   /** Identifies this tree across reuse of a surface ID. */
-  uint64_t getInstanceId() const noexcept {
+  uint64_t getInstanceId() const noexcept
+  {
     return instanceId_;
   }
 
   /** Reports whether the registry removed this tree, even during teardown commits. */
-  bool isDetached() const noexcept {
+  bool isDetached() const noexcept
+  {
     return detached_.load(std::memory_order_acquire);
   }
 
