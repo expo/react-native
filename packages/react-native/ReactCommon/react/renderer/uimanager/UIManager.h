@@ -290,6 +290,7 @@ class UIManager final : public ShadowTreeDelegate,
   void addSurfaceStopListener(SurfaceStopListener listener);
 
  private:
+  void registerSurface(ShadowTree::Unique&& shadowTree) const;
   // `SurfaceHandler::stop` calls it, outside its lock
   void notifySurfaceStopListeners(const ShadowTree &shadowTree) const;
   using SurfaceStopListeners = std::vector<std::shared_ptr<const SurfaceStopListener>>;
