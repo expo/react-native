@@ -79,7 +79,7 @@ class ChatDemoFeatureFlags : public facebook::react::ReactNativeFeatureFlagsOver
 {
 #if DEBUG
   // Relative to the repository root, which is Metro's `projectRoot` in metro.config.js.
-  return [[RCTBundleURLProvider sharedSettings] jsBundleURLForBundleRoot:@"packages/chat-demo/index"];
+  return [[RCTBundleURLProvider sharedSettings] jsBundleURLForBundleRoot:@"packages/chat-demo/index" fallbackExtension:nil];
 #else
   return [NSBundle.mainBundle URLForResource:@"main" withExtension:@"jsbundle"];
 #endif

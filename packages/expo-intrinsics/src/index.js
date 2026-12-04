@@ -156,7 +156,8 @@ function registerInlineTag(name: string) {
       ),
       // <b>'s bold and <i>'s italics live in the UA sheet, not in their C++
       // props classes.
-      uaStyle: uaStyleForProps(name),
+      uaStyle: uaStyleFor(name),
+      resolveUAStyle: uaStyleForProps(name),
     }),
   );
 }
@@ -265,7 +266,8 @@ function registerInlineElementUnderName(hostName: string, domName: string) {
         'inline-text',
         uaStyleFor(domName),
       ),
-      uaStyle: uaStyleForProps(domName),
+      uaStyle: uaStyleFor(domName),
+      resolveUAStyle: uaStyleForProps(domName),
     }),
   );
 }
@@ -296,7 +298,8 @@ function registerInlineAlias(name: string, uiViewClassName: string) {
         uiViewClassName,
         uaStyleFor(name),
       ),
-      uaStyle: uaStyleForProps(name),
+      uaStyle: uaStyleFor(name),
+      resolveUAStyle: uaStyleForProps(name),
     }),
   );
 }
@@ -385,7 +388,8 @@ registerFrameworkElement('element-a', () =>
       'inline-text',
       uaStyleFor('a'),
     ),
-    uaStyle: (props: {[key: string]: unknown}) =>
+    uaStyle: uaStyleFor('a'),
+    resolveUAStyle: (props: {[key: string]: unknown}) =>
       props?.href != null ? anchorLinkUAStyle : uaStyleFor('a'),
   }),
 );
@@ -477,7 +481,8 @@ registerFrameworkElement('element-button-box', () =>
       uaStyleFor('button'),
       'element-button',
     ),
-    uaStyle: (props: {[key: string]: unknown}) => buttonUAStyle(props),
+    uaStyle: uaStyleFor('button'),
+    resolveUAStyle: (props: {[key: string]: unknown}) => buttonUAStyle(props),
   }),
 );
 
@@ -764,7 +769,8 @@ registerFrameworkElement('element-input', () =>
       const type = typeof props?.type === 'string' ? props.type : 'text';
       return INPUT_BACKING[type] ?? 'inline-text';
     },
-    uaStyle: (props: {[key: string]: unknown}) => ({
+    uaStyle: uaStyleFor('input'),
+    resolveUAStyle: (props: {[key: string]: unknown}) => ({
       /*
        * The table entry first, so this keeps the initial values every other
        * element gets — `color` among them. A `uaStyle` FUNCTION that builds a
@@ -1258,14 +1264,18 @@ registerFrameworkElement('native-button', () =>
       // rebuilding one while it is open closes it.
       commands: true,
     },
-    bubblingEventTypes: {},
+    bubblingEventTypes: {
+      topPress: {
+        phasedRegistrationNames: {
+          bubbled: 'onPress',
+          captured: 'onPressCapture',
+        },
+      },
+    },
     directEventTypes: {
       // The chosen command's `id`. Not its index: a list that reorders while the
       // menu is open would otherwise report the wrong one.
       topCommand: {registrationName: 'onCommand'},
-      // A tap on a button with no commands: the platform's glass button with
-      // the app's own thing to open.
-      topPress: {registrationName: 'onPress'},
     },
     uiViewClassName: 'native-button',
   }),
@@ -1461,7 +1471,8 @@ function registerBlockElementUnderName(hostName: string, domName: string) {
         },
       },
       uiViewClassName: 'element-box',
-      uaStyle: (props: {[key: string]: unknown}) =>
+      uaStyle,
+      resolveUAStyle: (props: {[key: string]: unknown}) =>
         withoutOutrankedBoxEdges(uaStyle, props?.style),
     }),
   );
@@ -1538,7 +1549,8 @@ function registerBlockElement(name: string) {
         },
       },
       uiViewClassName: 'element-box',
-      uaStyle: (props: {[key: string]: unknown}) =>
+      uaStyle,
+      resolveUAStyle: (props: {[key: string]: unknown}) =>
         withoutOutrankedBoxEdges(uaStyle, props?.style),
     }),
   );

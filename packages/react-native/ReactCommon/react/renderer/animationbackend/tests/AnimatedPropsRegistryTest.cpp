@@ -9,8 +9,7 @@
 #include <hermes/hermes.h>
 #include <react/renderer/animationbackend/AnimatedPropsBuilder.h>
 #include <react/renderer/animationbackend/AnimatedPropsRegistry.h>
-#include <react/renderer/components/text/RawTextProps.h>
-#include <react/renderer/components/text/RawTextShadowNode.h>
+#include <react/renderer/components/text/TextNodeShadowNode.h>
 #include <react/renderer/components/text/TextShadowNode.h>
 #include <react/renderer/components/view/ViewComponentDescriptor.h>
 #include <react/renderer/element/ComponentBuilder.h>
@@ -247,9 +246,9 @@ TEST_F(AnimatedPropsRegistryTest, builderDoesNotCarryTextToTheNextProps) {
 
 TEST_F(AnimatedPropsRegistryTest, childrenWithTextWritesFirstRawText) {
   auto rawTextElement = [](Tag tag, std::string text) {
-    return Element<RawTextShadowNode>().surfaceId(1).tag(tag).props(
+    return Element<TextNodeShadowNode>().surfaceId(1).tag(tag).props(
         [text = std::move(text)]() {
-          auto props = std::make_shared<RawTextProps>();
+          auto props = std::make_shared<TextNodeProps>();
           props->text = text;
           return props;
         });
@@ -263,7 +262,7 @@ TEST_F(AnimatedPropsRegistryTest, childrenWithTextWritesFirstRawText) {
   auto children = childrenWithText(*textNode, {}, "new");
 
   auto textOf = [](const ShadowNode& node) {
-    return static_cast<const RawTextProps&>(*node.getProps()).text;
+    return static_cast<const TextNodeProps&>(*node.getProps()).text;
   };
   EXPECT_EQ(children->at(0), textNode->getChildren().at(0));
   EXPECT_EQ(children->at(1)->getTag(), 22);
