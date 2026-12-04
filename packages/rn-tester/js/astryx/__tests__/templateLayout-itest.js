@@ -19,6 +19,8 @@ import {jsx} from '../jsx-runtime';
 import KanbanBoard from '../../../../astryx-demo/templates/kanban-board/page';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import OrderDetail from '../../../../astryx-demo/templates/detail-page/page';
+// $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript template.
+import CheckoutForm from '../../../../astryx-demo/templates/payment-form/page';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {Breadcrumbs, BreadcrumbItem} from '../vendor/Breadcrumbs';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
@@ -94,6 +96,33 @@ test('the order actions fit on the heading row at 402 points', () => {
     expect(fulfill?.getBoundingClientRect().top).toBeLessThan(
       heading?.getBoundingClientRect().bottom ?? 0,
     );
+  } finally {
+    root.destroy();
+  }
+});
+
+test('the checkout item price fits on one line at 402 points', () => {
+  const root = Fantom.createRoot({viewportWidth: 402, viewportHeight: 758});
+  const screen = React.createRef<$FlowFixMe>();
+  try {
+    Fantom.runTask(() =>
+      root.render(
+        jsx('div', {
+          ref: screen,
+          style: {display: 'flex', flexDirection: 'column', width: 402},
+          children: jsx(InternationalizationContext.Provider, {
+            value: translations,
+            children: jsx(CheckoutForm, {}),
+          }),
+        }) as $FlowFixMe,
+      ),
+    );
+    Fantom.flushAllNativeEvents();
+    const spans = Array.from(screen.current?.querySelectorAll('span') ?? []);
+    const price = spans.find(span => span.textContent === '$78.00');
+    const height = price?.getBoundingClientRect().height;
+    expect(height).toBeGreaterThan(0);
+    expect(height).toBeLessThanOrEqual(24);
   } finally {
     root.destroy();
   }
