@@ -69,13 +69,13 @@ import {CurrentColorContext} from './svg/CurrentColor';
 import {Svg, SvgCircle, SvgLine, SvgPath, SvgRect} from './svg/Svg';
 import {useInteractionState} from './useInteractionState';
 import {resolveRootRelativeSource} from '@react-native/expo-intrinsics-poc/src/rootRelativeSources';
-// $FlowFixMe[cannot-resolve-module] Metro resolves the linked package
 import {
   __rawRootToken,
   __styleProperties,
   create,
   createJSXRuntime,
   props as stylexProps,
+  // $FlowFixMe[cannot-resolve-module] Metro resolves the linked package
 } from '@stylexjs/stylex';
 import * as React from 'react';
 import {Image, Platform, ScrollView, StyleSheet} from 'react-native';
@@ -468,7 +468,7 @@ function derivedFrom<R>(
 // A matched rule's style under the author's, which gives up the box edges the
 // author's claims; see `withoutOutrankedBoxEdges`
 function sheetUnderAuthor(
-  sheetStyle: {[key: string]: unknown},
+  sheetStyle: {readonly [key: string]: unknown},
   authorStyle: {[key: string]: unknown},
 ): {[key: string]: unknown} {
   return derivedFrom(
@@ -906,7 +906,7 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
   // Merging by key IS that cascade, but only while both layers spell an edge
   // the same way. Where they do not, the sheet gives up the edges the author
   // has claimed first; see `withoutOutrankedBoxEdges`.
-  let style = authorStyle;
+  let style: ?{readonly [key: string]: unknown} = authorStyle;
   if (css.style != null) {
     const sheet =
       rest.nativeStyle != null && typeof __styleProperties === 'function'
@@ -1816,9 +1816,10 @@ function scrollContainerStyles(
   if (!SCROLL_CONTAINER_TAGS.has(tag)) {
     return null;
   }
-  const flat: ?{[key: string]: unknown} =
-    StyleSheet.flatten(style as $FlowFixMe) ??
-    (scrollLayoutByDefault ? {} : null);
+  const flattened: ?{[key: string]: unknown} = StyleSheet.flatten(
+    style as $FlowFixMe,
+  );
+  const flat = flattened ?? (scrollLayoutByDefault ? {} : null);
   if (flat == null) {
     return null;
   }
