@@ -673,7 +673,7 @@ export default function KanbanBoardTemplate() {
   };
 
   return (
-    <Section height="100dvh">
+    <Section style={{minHeight: '100dvh'}}>
       <Layout
         height="fill"
         contentWidth="100%"

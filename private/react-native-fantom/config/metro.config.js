@@ -107,6 +107,17 @@ const resolvedConfig /*: ConfigT */ = {
           filePath: path.join(astryx, 'react-with-runtime.js'),
         };
       }
+      if (moduleName.startsWith('@astryxdesign/core/')) {
+        return context.resolveRequest(
+          context,
+          path.join(
+            astryx,
+            'vendor',
+            moduleName.slice('@astryxdesign/core/'.length),
+          ),
+          platform,
+        );
+      }
       if (moduleName === 'react-dom' || moduleName === 'react-dom/client') {
         return {
           type: 'sourceFile',
