@@ -6,10 +6,11 @@
  */
 
 #include "AnimatedPropsRegistry.h"
-#include <react/debug/react_native_assert.h>
-#include <react/renderer/core/PropsParserContext.h>
+
 #include <algorithm>
-#include <cstring>
+
+#include <react/debug/react_native_assert.h>
+#include <react/renderer/components/text/TextNodeShadowNode.h>
 #include "AnimatedProps.h"
 
 namespace facebook::react {
@@ -35,19 +36,16 @@ childrenWithText(
       fragment.children ? *fragment.children : shadowNode.getChildren();
   const auto rawText =
       std::find_if(children.begin(), children.end(), [](const auto& child) {
-        return std::strcmp(child->getComponentName(), "RawText") == 0;
+        return child->getComponentHandle() == TextNodeShadowNode::Handle();
       });
   if (rawText == children.end()) {
     return fragment.children;
   }
 
-  const auto& rawTextNode = **rawText;
-  PropsParserContext propsParserContext{
-      rawTextNode.getSurfaceId(), *rawTextNode.getContextContainer()};
-  auto newProps = rawTextNode.getComponentDescriptor().cloneProps(
-      propsParserContext,
-      rawTextNode.getProps(),
-      RawProps(folly::dynamic::object("text", text)));
+  const auto& rawTextNode = static_cast<const TextNodeShadowNode&>(**rawText);
+  auto newProps = std::make_shared<TextNodeProps>(
+      rawTextNode.getConcreteProps());
+  newProps->text = text;
 
   auto newChildren =
       std::make_shared<std::vector<std::shared_ptr<const ShadowNode>>>(
