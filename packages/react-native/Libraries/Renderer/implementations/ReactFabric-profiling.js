@@ -1048,7 +1048,7 @@ function applyUAStyle(props, viewConfig) {
   // between two unmerged props objects would drop the UA value the moment
   // an author removed the property that had been overriding it.
   var uaStyle = viewConfig && viewConfig.uaStyle;
-  if (props == null) return props;
+  if (props == null || props.$$uaStyleInNativeStyle === true) return props;
   // A UA style may be a function of the element's props. Browsers do not
   // style every `<a>`: the link colour and underline come from `a:link` and
   // `a:visited`, which only match an anchor that has an `href`. Expressing
