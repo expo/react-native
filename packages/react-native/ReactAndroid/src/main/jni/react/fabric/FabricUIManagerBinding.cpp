@@ -931,9 +931,30 @@ void FabricUIManagerBinding::onAllAnimationsComplete() {
   mountingManager->onAllAnimationsComplete();
 }
 
+void FabricUIManagerBinding::dispatchNativePointer(
+    jint surfaceId,
+    jni::alias_ref<jstring> type,
+    jint pointerId,
+    jboolean directTouch,
+    jni::alias_ref<jni::JArrayInt> hitPath) {
+  if (auto scheduler = getScheduler()) {
+    auto path = hitPath->getRegion(0, static_cast<jsize>(hitPath->size()));
+    auto typeName = type->toStdString();
+    scheduler->getUIManager()->dispatchNativePointer({
+        .surfaceId = surfaceId,
+        .type = typeName,
+        .pointerId = pointerId,
+        .directTouch = static_cast<bool>(directTouch),
+        .path = {path.get(), hitPath->size()},
+    });
+  }
+}
+
 void FabricUIManagerBinding::registerNatives() {
   registerHybrid({
       makeNativeMethod("initHybrid", FabricUIManagerBinding::initHybrid),
+      makeNativeMethod(
+          "dispatchNativePointer", FabricUIManagerBinding::dispatchNativePointer),
       makeNativeMethod(
           "installFabricUIManager",
           FabricUIManagerBinding::installFabricUIManager),

@@ -1445,6 +1445,13 @@ public class FabricUIManager
     mDispatchUIFrameCallback.resume();
   }
 
+  public void dispatchNativePointer(
+      int surfaceId, String type, int pointerId, boolean directTouch, int[] hitPath) {
+    if (mBinding != null) {
+      mBinding.dispatchNativePointer(surfaceId, type, pointerId, directTouch, hitPath);
+    }
+  }
+
   @Override
   public EventDispatcher getEventDispatcher() {
     return mEventDispatcher;
