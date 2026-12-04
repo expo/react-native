@@ -288,7 +288,9 @@ function ItemsCard() {
     <Section>
       <VStack gap={4}>
         <HStack vAlign="center" gap={2} wrap="wrap">
-          <StackItem size="fill">
+          <StackItem
+            size="fill"
+            style={{flexBasis: 0, minWidth: 'max-content'}}>
             <HStack gap={2} vAlign="center">
               <Heading level={2}>Items</Heading>
               <Badge variant="warning" label="Unfulfilled" />
