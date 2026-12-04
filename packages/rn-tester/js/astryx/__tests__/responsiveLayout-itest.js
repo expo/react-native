@@ -20,6 +20,8 @@ import {AspectRatio} from '../vendor/AspectRatio';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {Button} from '../vendor/Button';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
+import {HStack, VStack} from '../vendor/Layout';
+// $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {SelectableCard} from '../vendor/SelectableCard';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {Step, Stepper} from '../vendor/Stepper';
@@ -37,6 +39,38 @@ const translations = {
   messages: {},
   translate: (key: string): string => key,
 };
+
+test('a stack with a fixed width wraps to the next line in a narrow row', () => {
+  const root = Fantom.createRoot({viewportWidth: 402, viewportHeight: 800});
+  const first = React.createRef<$FlowFixMe>();
+  const second = React.createRef<$FlowFixMe>();
+  Fantom.runTask(() =>
+    root.render(
+      jsx(HStack, {
+        wrap: 'wrap',
+        children: [
+          jsx(
+            VStack,
+            {ref: first, width: 165, height: 30, children: 'first'},
+            'first',
+          ),
+          jsx(
+            VStack,
+            {ref: second, width: 300, height: '1.875rem', children: 'second'},
+            'second',
+          ),
+        ],
+      }) as $FlowFixMe,
+    ),
+  );
+  const firstRect = first.current?.getBoundingClientRect();
+  const secondRect = second.current?.getBoundingClientRect();
+  expect(firstRect?.width).toBe(165);
+  expect(secondRect?.width).toBe(300);
+  expect(secondRect?.height).toBe(30);
+  expect(secondRect?.top).toBe(firstRect?.bottom);
+  root.destroy();
+});
 
 test('a stepper collapses when its native layout becomes narrower', () => {
   const root = Fantom.createRoot({viewportWidth: 700, viewportHeight: 800});

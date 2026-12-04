@@ -376,6 +376,8 @@ type CalcParser = {src: string, pos: number, lengths: UnitLengths};
 // A value with a viewport or container unit in it, which is only known at the
 // element: `100dvh`, `calc(50vw + 10px)`, `10cqb`
 const RELATIVE_UNIT = /\d(?:[sdl]?v[whib]|cq[iwbh])\b/;
+const PIXEL_LENGTH = /^[+-]?(?:\d+\.?\d*|\.\d+)px$/;
+const ROOT_EM_LENGTH = /^[+-]?(?:\d+\.?\d*|\.\d+)rem$/;
 // A bare length in one of those units
 const RELATIVE_LENGTH = /^([+-]?(?:\d+\.?\d*|\.\d+))([sdl]?v[whib]|cq[iwbh])$/;
 
@@ -1328,8 +1330,7 @@ function convertValueUncached(prop: string, value: string): unknown {
     return value;
   }
   // Whole-value '<number>px' → number; unitless numerics → number.
-  const px = /^[+-]?(\d+\.?\d*|\.\d+)px$/.exec(value);
-  if (px != null) {
+  if (PIXEL_LENGTH.test(value)) {
     return parseFloat(value);
   }
   // `rem` against the CSS initial root size of 16, which Astryx's tokens are
@@ -1339,8 +1340,7 @@ function convertValueUncached(prop: string, value: string): unknown {
   // so a rem padding or width stays a constant. See
   // `no-author-facing-em-lengths`.
   // DOM-CSS-LIMITATION(rem-fixed-root)
-  const rem = /^[+-]?(\d+\.?\d*|\.\d+)rem$/.exec(value);
-  if (rem != null) {
+  if (ROOT_EM_LENGTH.test(value)) {
     return parseFloat(value) * ROOT_FONT_SIZE;
   }
   const num = /^[+-]?(\d+\.?\d*|\.\d+)$/.exec(value);
@@ -2178,9 +2178,8 @@ export function resolveInherited(
     return {style: null, scope};
   }
 
-  // What the eager pass left for here: a var() it could not resolve, and a
-  // unitless line-height or em length waiting on a font size that was one.
-  // Fast path: nothing deferred.
+  // Inline CSS arrives here before conversion. StyleX declarations can also
+  // carry a reference that needs the element's scope or computed font size.
   let needsWork = false;
   for (const prop of Object.keys(style)) {
     const value = style[prop];
@@ -2220,6 +2219,8 @@ function isDeferredValue(prop: string, value: string): boolean {
   return (
     value.includes('var(') ||
     RELATIVE_UNIT.test(value) ||
+    PIXEL_LENGTH.test(value) ||
+    ROOT_EM_LENGTH.test(value) ||
     (prop === 'lineHeight' && UNITLESS_NUMBER.test(value)) ||
     (prop !== 'fontSize' && EM_LENGTH.test(value))
   );
