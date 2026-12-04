@@ -22,7 +22,7 @@ class ShadowNodeTraits {
  public:
   /*
    * Underlying type for the traits.
-   * The first 23 bits are reserved for Core.
+   * The first 27 bits are reserved for Core.
    */
   enum Trait : int32_t {
     None = 0,
@@ -171,6 +171,10 @@ class ShadowNodeTraits {
     // marks where LINE BOXES live, so a text-free <div> carrying it would start
     // answering `baseline()` from a box that has none.
     ResolvesRelativeLength = 1 << 23,
+
+    // UIManager's props hook took part in the node's props
+    // (`UIManagerPropsHook::didMakeNode`).
+    PropsHook = 1 << 26,
   };
 
   /*
