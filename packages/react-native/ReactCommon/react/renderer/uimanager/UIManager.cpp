@@ -6,6 +6,7 @@
  */
 
 #include "UIManager.h"
+#include "UIManagerPropsHook.h"
 
 #include <cxxreact/JSExecutor.h>
 #include <cxxreact/TraceSection.h>
@@ -81,8 +82,23 @@ std::shared_ptr<ShadowNode> UIManager::createNode(
       {.tag = tag,
        .surfaceId = surfaceId,
        .instanceHandle = std::move(instanceHandle)});
-  auto props = componentDescriptor.cloneProps(
-      propsParserContext, nullptr, std::move(rawProps));
+  auto* propsHook = propsHook_.load(std::memory_order_acquire);
+  UIManagerPropsHook::Plan plan;
+  if (propsHook != nullptr) {
+    static const Props::Shared none;
+    plan = propsHook->willMakeProps({
+        .operation = UIManagerPropsHook::Operation::Create,
+        .source = nullptr,
+        .base = none,
+        .componentDescriptor = componentDescriptor,
+        .context = propsParserContext,
+        .rawProps = rawProps,
+    });
+  }
+  auto props = plan.props != nullptr
+      ? std::move(plan.props)
+      : componentDescriptor.cloneProps(
+            propsParserContext, nullptr, std::move(rawProps));
   auto state = componentDescriptor.createInitialState(props, family);
 
   // Add a "name" prop if this is the fallback component
@@ -105,6 +121,10 @@ std::shared_ptr<ShadowNode> UIManager::createNode(
 
   if (delegate_ != nullptr) {
     delegate_->uiManagerDidCreateShadowNode(*shadowNode);
+  }
+  if (propsHook != nullptr &&
+      propsHook->didMakeNode(*shadowNode, plan.state)) {
+    shadowNode->traits_.set(ShadowNodeTraits::Trait::PropsHook);
   }
   if (leakChecker_) {
     leakChecker_->uiManagerDidCreateShadowNodeFamily(family);
@@ -163,7 +183,10 @@ std::shared_ptr<ShadowNode> UIManager::cloneNode(
   auto& family = shadowNode.getFamily();
 
   auto props = ShadowNodeFragment::propsPlaceholder();
-  if (!rawProps.isEmpty()) {
+  auto* propsHook = propsHook_.load(std::memory_order_acquire);
+  UIManagerPropsHook::Plan plan;
+  const bool hasPropUpdate = !rawProps.isEmpty();
+  if (hasPropUpdate) {
     std::optional<folly::dynamic> finalProps;
     if (auto* holder = family.getNativePropsHolder(); holder != nullptr) {
       std::lock_guard<std::mutex> lock(holder->mutex);
@@ -203,10 +226,24 @@ std::shared_ptr<ShadowNode> UIManager::cloneNode(
       }
     }
 
-    props = componentDescriptor.cloneProps(
-        propsParserContext,
-        shadowNode.getProps(),
-        finalProps ? RawProps(std::move(*finalProps)) : std::move(rawProps));
+    auto finalRawProps =
+        finalProps ? RawProps(std::move(*finalProps)) : std::move(rawProps);
+    if (propsHook != nullptr) {
+      plan = propsHook->willMakeProps({
+          .operation = UIManagerPropsHook::Operation::Clone,
+          .source = &shadowNode,
+          .base = shadowNode.getProps(),
+          .componentDescriptor = componentDescriptor,
+          .context = propsParserContext,
+          .rawProps = finalRawProps,
+      });
+    }
+    props = plan.props != nullptr
+        ? std::move(plan.props)
+        : componentDescriptor.cloneProps(
+              propsParserContext,
+              plan.base != nullptr ? plan.base : shadowNode.getProps(),
+              std::move(finalRawProps));
   }
 
   auto clonedShadowNode = componentDescriptor.cloneShadowNode(
@@ -217,6 +254,13 @@ std::shared_ptr<ShadowNode> UIManager::cloneNode(
           .runtimeShadowNodeReference = false,
       });
 
+  if (hasPropUpdate && propsHook != nullptr) {
+    if (propsHook->didMakeNode(*clonedShadowNode, plan.state)) {
+      clonedShadowNode->traits_.set(ShadowNodeTraits::Trait::PropsHook);
+    } else {
+      clonedShadowNode->traits_.unset(ShadowNodeTraits::Trait::PropsHook);
+    }
+  }
   return clonedShadowNode;
 }
 
@@ -536,13 +580,40 @@ void UIManager::setNativeProps_DEPRECATED(
                             shadowNode->getComponentHandle());
                     PropsParserContext propsParserContext{
                         family.getSurfaceId(), *contextContainer_};
-                    auto props = componentDescriptor.cloneProps(
-                        propsParserContext,
-                        getShadowNodeInSubtree(*shadowNode, ancestorShadowNode)
-                            ->getProps(),
-                        RawProps(rawProps));
+                    auto baseNode =
+                        getShadowNodeInSubtree(*shadowNode, ancestorShadowNode);
+                    const auto& base = baseNode->getProps();
+                    auto* propsHook =
+                        propsHook_.load(std::memory_order_acquire);
+                    RawProps written(rawProps);
+                    UIManagerPropsHook::Plan plan;
+                    if (propsHook != nullptr) {
+                      plan = propsHook->willMakeProps({
+                          .operation = UIManagerPropsHook::Operation::Write,
+                          .source = &oldShadowNode,
+                          .base = base,
+                          .componentDescriptor = componentDescriptor,
+                          .context = propsParserContext,
+                          .rawProps = written,
+                      });
+                    }
+                    auto props = plan.props != nullptr
+                        ? std::move(plan.props)
+                        : componentDescriptor.cloneProps(
+                              propsParserContext,
+                              plan.base != nullptr ? plan.base : base,
+                              std::move(written));
 
-                    return oldShadowNode.clone({.props = props});
+                    auto clone = oldShadowNode.clone({.props = props});
+                    if (propsHook != nullptr) {
+                      if (propsHook->didMakeNode(*clone, plan.state)) {
+                        clone->traits_.set(ShadowNodeTraits::Trait::PropsHook);
+                      } else {
+                        clone->traits_.unset(
+                            ShadowNodeTraits::Trait::PropsHook);
+                      }
+                    }
+                    return clone;
                   });
 
               return std::static_pointer_cast<RootShadowNode>(rootNode);
@@ -843,6 +914,21 @@ void UIManager::addOnSurfaceStartCallback(
   if (delegate_ != nullptr) {
     delegate_->uiManagerShouldAddOnSurfaceStartCallback(std::move(callback));
   }
+}
+
+bool UIManager::setPropsHook(std::shared_ptr<UIManagerPropsHook> hook) {
+  std::lock_guard lock(propsHookMutex_);
+  if (propsHookOwner_ != nullptr || hook == nullptr) {
+    return false;
+  }
+  propsHookOwner_ = std::move(hook);
+  propsHook_.store(propsHookOwner_.get(), std::memory_order_release);
+  return true;
+}
+
+std::shared_ptr<UIManagerPropsHook> UIManager::getPropsHook() const {
+  std::lock_guard lock(propsHookMutex_);
+  return propsHookOwner_;
 }
 
 } // namespace facebook::react

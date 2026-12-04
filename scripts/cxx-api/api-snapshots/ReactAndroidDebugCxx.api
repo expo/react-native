@@ -2977,6 +2977,8 @@ class facebook::react::RawProps {
   public RawProps(facebook::jsi::Runtime& runtime, const facebook::jsi::Value& value) noexcept;
   public RawProps(facebook::react::RawProps&& other) noexcept = default;
   public RawProps(folly::dynamic dynamic) noexcept;
+  public bool has(const char* name) const;
+  public bool hasOnly(const char* name) const;
   public bool hasUnparsedKeys() const noexcept;
   public bool isEmpty() const noexcept;
   public const facebook::react::RawValue* at(const char* name, const char* prefix, const char* suffix) const noexcept;
@@ -2987,7 +2989,12 @@ class facebook::react::RawProps {
   public facebook::react::RawProps& operator=(facebook::react::RawProps&& other) noexcept = delete;
   public folly::dynamic toDynamic(const std::function<bool(const std::string&)>& filterObjectKeys = nullptr) const;
   public operator folly::dynamic() const;
+  public std::optional<facebook::react::RawValue> findUnparsed(const char* name) const;
+  public void defaults(folly::dynamic values) noexcept;
+  public void overlay(folly::dynamic values) noexcept;
   public void parse(const facebook::react::RawPropsParser& parser) noexcept;
+  public void style(folly::dynamic values, bool add, std::shared_ptr<folly::dynamic> shadowed) noexcept;
+  public void underlay(folly::dynamic values) noexcept;
   template <typename Fn>
   public void forEachItem(Fn fn) const;
 }
@@ -3178,6 +3185,7 @@ enum facebook::react::ShadowNodeTraits::Trait : int32_t {
   LeafYogaNode,
   MeasurableYogaNode,
   None,
+  PropsHook,
   ResolvesRelativeLength,
   RootNodeKind,
   SubtreeHasCascadeDependents,
