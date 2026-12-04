@@ -152,7 +152,7 @@ class AstryxDemoFeatureFlags : public facebook::react::ReactNativeFeatureFlagsOv
 {
 #if DEBUG
   // Relative to this package, which is Metro's `projectRoot` in metro.config.js.
-  return [[RCTBundleURLProvider sharedSettings] jsBundleURLForBundleRoot:@"index"];
+  return [[RCTBundleURLProvider sharedSettings] jsBundleURLForBundleRoot:@"index" fallbackExtension:nil];
 #else
   return [NSBundle.mainBundle URLForResource:@"main" withExtension:@"jsbundle"];
 #endif

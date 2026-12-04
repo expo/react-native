@@ -90,6 +90,15 @@ linkedConfig.resolver.resolveRequest = (context, moduleName, platform) => {
       filePath: path.resolve(__dirname, '../../../packages/rn-tester/js/astryx/jsx-runtime.js'),
     };
   }
+  if (moduleName === 'react-dom' || moduleName === 'react-dom/client') {
+    return {
+      type: 'sourceFile',
+      filePath: path.resolve(
+        __dirname,
+        '../../../packages/rn-tester/js/astryx/react-dom-shim.js',
+      ),
+    };
+  }
   return resolveLinked(context, moduleName, platform);
 };
 module.exports = linkedConfig;

@@ -309,6 +309,7 @@ const validAttributesForNonEventProps = {
   'aria-valuetext': true,
   tabIndex: true,
   nativeID: true,
+  nativeStyle: true,
   id: true,
   pointerEvents: true,
   removeClippedSubviews: true,
