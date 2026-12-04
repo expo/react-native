@@ -858,7 +858,14 @@ export default function PaymentFormPage() {
                                             />
                                           )}
                                         </HStack>
-                                        <Text type="body" weight="bold">
+                                        <Text
+                                          type="body"
+                                          weight="bold"
+                                          style={{
+                                            display: 'block',
+                                            flexShrink: 0,
+                                            whiteSpace: 'nowrap',
+                                          }}>
                                           {fmt(item.price)}
                                         </Text>
                                       </HStack>
