@@ -14,7 +14,6 @@ const {withStyleX} = require('@react-native/stylex/metro');
 
 const {getDefaultConfig} = require('@react-native/metro-config');
 const {mergeConfig} = require('metro-config');
-const fs = require('node:fs');
 const path = require('node:path');
 
 // Where the icon packages' modules live, wherever node_modules puts them
@@ -25,36 +24,15 @@ const ICON_PACKAGES = [
 
 const repoRoot = path.resolve(__dirname, '../..');
 const astryx = path.resolve(__dirname, '../rn-tester/js/astryx');
-const expoCheckout = fs.realpathSync(path.resolve(repoRoot, '../expo'));
-const expoPackages = path.join(expoCheckout, 'packages');
-// What scripts/link-expo.js links into node_modules
-const LINKED_EXPO_PACKAGES = new Set([
-  'expo',
-  'expo-router',
-  'expo-constants',
-  'expo-linking',
-  'expo-glass-effect',
-  'expo-image',
-  'expo-modules-core',
-  '@expo/metro-runtime',
-  '@expo/log-box',
-]);
-
 /**
- * The project root is this package, as for RN Tester, because Metro's Babel
- * transformer takes the `.babelrc.js` of the project root for every file it
- * compiles — this app's, with the Astryx JSX runtime for its screens and the
- * class-static-block transform that `intl-messageformat` needs. The repository
- * and the expo checkout are watch folders: the app imports the element catalog
- * from `packages/expo-intrinsics` and the Astryx layer from
- * `packages/rn-tester`, and the linked Expo packages resolve their own imports
- * through the checkout's pnpm store.
+ * Use this app's Babel config for templates and watch the repository for the
+ * shared element catalog and Astryx components.
  *
  * @type {import('metro-config').MetroConfig}
  */
 const config = {
   projectRoot: __dirname,
-  watchFolders: [repoRoot, expoCheckout],
+  watchFolders: [repoRoot],
   transformer: {
     // `.css` imports load as raw text for the stylesheet engine; see
     // packages/rn-tester/css-transformer.js
@@ -114,57 +92,6 @@ const config = {
           type: 'sourceFile',
           filePath: path.resolve(__dirname, 'routes-context.js'),
         };
-      }
-      const fromExpoCheckout = context.originModulePath.startsWith(
-        expoCheckout + path.sep,
-      );
-      if (fromExpoCheckout) {
-        // One React and one React Native: the checkout's pnpm store carries
-        // its own copies, and a module there asking for `react` must get this
-        // repository's, or hooks run against two renderers
-        const shared = moduleName.match(
-          /^(react|react-native|react-native-screens|react-native-safe-area-context)(\/.*)?$/,
-        );
-        if (shared != null) {
-          return context.resolveRequest(
-            {...context, originModulePath: path.join(__dirname, 'index.js')},
-            moduleName,
-            platform,
-          );
-        }
-      }
-      const linked = moduleName.match(/^((?:@expo\/)?[a-z-]+)(\/.*)?$/);
-      if (linked != null && LINKED_EXPO_PACKAGES.has(linked[1])) {
-        try {
-          return context.resolveRequest(
-            context,
-            path.join(expoPackages, linked[1]) + (linked[2] ?? ''),
-            platform,
-          );
-        } catch {
-          // A subpath that only the package's `exports` map defines
-          // (`expo/dom/global`) is no file under its directory. Metro does
-          // not find the linked packages through node_modules, so let Node
-          // read the map from the link scripts/link-expo.js made
-          return {
-            type: 'sourceFile',
-            filePath: require.resolve(moduleName, {paths: [__dirname]}),
-          };
-        }
-      }
-      if (fromExpoCheckout) {
-        // Anything else the checkout's pnpm store does not carry — the Babel
-        // helpers the preset injects (`@babel/runtime/helpers/*`) above all —
-        // is taken from this repository's node_modules
-        try {
-          return context.resolveRequest(context, moduleName, platform);
-        } catch (e) {
-          return context.resolveRequest(
-            {...context, originModulePath: path.join(__dirname, 'index.js')},
-            moduleName,
-            platform,
-          );
-        }
       }
       // A vendored source, a template or an icon package that builds an
       // element with `React.createElement` gets a React whose createElement
