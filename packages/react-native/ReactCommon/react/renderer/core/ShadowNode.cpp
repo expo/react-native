@@ -140,9 +140,9 @@ std::shared_ptr<ShadowNode> ShadowNode::clone(
   const auto& componentDescriptor = family.componentDescriptor_;
 
   std::shared_ptr<const Props> props;
-  {
-    std::lock_guard<std::mutex> lock(family.nativePropsMutex);
-    const auto& nativeProps = family.nativeProps_DEPRECATED;
+  if (auto* holder = family.getNativePropsHolder(); holder != nullptr) {
+    std::lock_guard<std::mutex> lock(holder->mutex);
+    const auto& nativeProps = holder->nativeProps;
     if (nativeProps != nullptr) {
       if (fragment.props == ShadowNodeFragment::propsPlaceholder()) {
         // Props that already include `nativeProps_DEPRECATED` don't need
