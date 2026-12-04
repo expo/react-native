@@ -104,7 +104,14 @@ void fromRawValue(const PropsParserContext &context, const RawValue &rawValue, T
     return;
   }
 
-  fromRawValue(context, rawValue, result);
+  try {
+    T parsed;
+    fromRawValue(context, rawValue, parsed);
+    result = std::move(parsed);
+  } catch (const std::exception &e) {
+    LOG(ERROR) << "Error while converting prop: " << e.what();
+    result = std::move(defaultValue);
+  }
 }
 
 template <typename T>

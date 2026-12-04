@@ -29,6 +29,15 @@ class HostPlatformViewProps : public BaseViewProps {
   void
   setProp(const PropsParserContext &context, RawPropsPropNameHash hash, const char *propName, const RawValue &value);
 
+ protected:
+  void setViewProp(
+      const PropsParserContext &context,
+      RawPropsPropNameHash hash,
+      const char *propName,
+      const RawValue &value,
+      bool parseInheritedTextProps);
+
+ public:
   bool focusable{false};
 
  private:
