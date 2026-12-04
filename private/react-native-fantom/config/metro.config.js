@@ -81,25 +81,38 @@ const mergedConfig /*: ConfigT */ = mergeConfig(rnTesterConfig, config);
 const {withLinkedStyleX} = require('../../../packages/rn-tester/stylex-metro');
 const linkedConfig /*: ConfigT */ = withLinkedStyleX(mergedConfig);
 const resolveLinked = linkedConfig.resolver.resolveRequest;
-linkedConfig.resolver.resolveRequest = (context, moduleName, platform) => {
-  if (
-    moduleName === 'astryx-jsx/jsx-runtime' ||
-    moduleName === 'astryx-jsx/jsx-dev-runtime'
-  ) {
-    return {
-      type: 'sourceFile',
-      filePath: path.resolve(__dirname, '../../../packages/rn-tester/js/astryx/jsx-runtime.js'),
-    };
-  }
-  if (moduleName === 'react-dom' || moduleName === 'react-dom/client') {
-    return {
-      type: 'sourceFile',
-      filePath: path.resolve(
-        __dirname,
-        '../../../packages/rn-tester/js/astryx/react-dom-shim.js',
-      ),
-    };
-  }
-  return (resolveLinked ?? context.resolveRequest)(context, moduleName, platform);
+const resolvedConfig /*: ConfigT */ = {
+  ...linkedConfig,
+  resolver: {
+    ...linkedConfig.resolver,
+    resolveRequest(context, moduleName, platform) {
+      if (
+        moduleName === 'astryx-jsx/jsx-runtime' ||
+        moduleName === 'astryx-jsx/jsx-dev-runtime'
+      ) {
+        return {
+          type: 'sourceFile',
+          filePath: path.resolve(
+            __dirname,
+            '../../../packages/rn-tester/js/astryx/jsx-runtime.js',
+          ),
+        };
+      }
+      if (moduleName === 'react-dom' || moduleName === 'react-dom/client') {
+        return {
+          type: 'sourceFile',
+          filePath: path.resolve(
+            __dirname,
+            '../../../packages/rn-tester/js/astryx/react-dom-shim.js',
+          ),
+        };
+      }
+      return (resolveLinked ?? context.resolveRequest)(
+        context,
+        moduleName,
+        platform,
+      );
+    },
+  },
 };
-module.exports = linkedConfig;
+module.exports = resolvedConfig;

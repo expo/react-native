@@ -1134,9 +1134,10 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
     __stylexWhen != null && whenResolved != null ? whenResolved : mergedStyle;
   // A block whose block axis overflows grows instead of scrolling, except in
   // the top layer; see growingOverflowStyle
-  const styleGrown = inTopLayer || scrollWithinClip
-    ? styleWithWhen
-    : (growingOverflowStyle(__astryxTag, styleWithWhen) ?? styleWithWhen);
+  const styleGrown =
+    inTopLayer || scrollWithinClip
+      ? styleWithWhen
+      : (growingOverflowStyle(__astryxTag, styleWithWhen) ?? styleWithWhen);
 
   const hostProps =
     styleWithWhen != null
@@ -1247,7 +1248,9 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
     // The scroll view moves the inner layout, including its padding.
     // See DOM-CSS-LIMITATION(no-nested-vertical-scroll).
     const content = reactJsx('div', {
-      style: scrollSplit.content,
+      style: scrollSplit.vertical
+        ? {...scrollSplit.content, height: '100%'}
+        : scrollSplit.content,
       children: hostProps.children,
     });
     const twoAxes = scrollSplit.horizontal && scrollSplit.vertical;
@@ -1258,7 +1261,10 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
           horizontal: true,
           expandCrossAxisToContent: true,
           style: {flexGrow: 1, flexShrink: 0, minHeight: '100%'},
-          contentContainerStyle: {...horizontalScrollContentContainerStyle, height: '100%'},
+          contentContainerStyle: {
+            ...horizontalScrollContentContainerStyle,
+            height: '100%',
+          },
           contentSizeIncludesOverflow: true,
           contentInsetAdjustmentBehavior: 'never',
           nestedScrollEnabled: true,
@@ -1279,13 +1285,18 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
           width: `calc(100% - ${left + right}px)`,
         }
       : horizontalScrollContentContainerStyle;
-    const viewportStyle = reserveSafeArea
+    const viewportStyle = {
+      ...scrollSplit.viewport,
+      display: 'flex',
+      flexDirection: 'column',
+    };
+    const scrollHostStyle = reserveSafeArea
       ? {
-          ...scrollSplit.viewport,
+          ...viewportStyle,
           marginLeft: -left,
           marginRight: -right,
         }
-      : scrollSplit.viewport;
+      : viewportStyle;
     const viewport = reactJsx(ScrollView, {
       ref: scrollViewRef,
       horizontal,
@@ -1296,7 +1307,9 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
         ? horizontalContentStyle
         : verticalScrollContentContainerStyle,
       contentSizeIncludesOverflow: true,
-      contentInset: reserveSafeArea ? {left, right, top: 0, bottom: 0} : undefined,
+      contentInset: reserveSafeArea
+        ? {left, right, top: 0, bottom: 0}
+        : undefined,
       contentOffset: reserveSafeArea ? {x: -left, y: 0} : undefined,
       contentInsetAdjustmentBehavior: 'never',
       nestedScrollEnabled: scrollSplit.vertical,
@@ -1307,7 +1320,7 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
     });
     element = jsx(__astryxTag, {
       ...hostProps,
-      style: viewportStyle,
+      style: scrollHostStyle,
       children: viewport,
     });
   } else {
