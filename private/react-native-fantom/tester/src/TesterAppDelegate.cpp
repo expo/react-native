@@ -187,6 +187,16 @@ void TesterAppDelegate::loadScript(
 
   // Run JS code to copy out pointer to the runtime to `runtime_`.
   flushMessageQueue();
+
+  // The assignment above happens on the runtime scheduler, so it is only
+  // guaranteed to have run once the queue is flushed. If it somehow did not,
+  // say so here rather than leaving a null pointer for a later caller.
+  if (runtime_ == nullptr) {
+    throw std::runtime_error(
+        "The JS bundle at '" + bundlePath +
+        "' loaded, but the runtime was never handed back, so there is nothing "
+        "to run the tests on.");
+  }
 }
 
 void TesterAppDelegate::loadScriptAndRunTests(
