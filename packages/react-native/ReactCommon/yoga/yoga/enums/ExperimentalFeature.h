@@ -26,7 +26,7 @@ enum class ExperimentalFeature : uint8_t {
 
 template <>
 constexpr int32_t ordinalCount<ExperimentalFeature>() {
-  return 5;
+  return 6;
 }
 
 constexpr ExperimentalFeature scopedEnum(YGExperimentalFeature unscoped) {

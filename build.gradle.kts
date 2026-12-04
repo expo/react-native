@@ -12,7 +12,8 @@ buildscript {
     //
     // `packages/react-native` and `private/helloworld` already do this for themselves; the root
     // needs it for the projects nobody writes a build file for. An autolinked third-party library
-    // applies the plugin the old way — `apply plugin: "com.facebook.react"` — and that resolves from
+    // applies the plugin the old way — `apply plugin: "com.facebook.react"` — and that resolves
+    // from
     // the classpath rather than from `pluginManagement`, so without this a library such as
     // react-native-screens fails during configuration with "Plugin with id 'com.facebook.react' not
     // found", taking the whole build with it.

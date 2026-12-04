@@ -24,7 +24,10 @@ import processColor from '../../StyleSheet/processColor';
 import Platform from '../../Utilities/Platform';
 import Easing from '../Easing';
 import AnimatedWithChildren from './AnimatedWithChildren';
-import {approximateSRGB} from '@react-native/normalize-colors/colorInterpolation';
+import {
+  approximateSRGB,
+  isColorSpaceValue,
+} from '@react-native/normalize-colors/colorInterpolation';
 import invariant from 'invariant';
 
 type ExtrapolateType = 'extend' | 'identity' | 'clamp';
@@ -197,11 +200,7 @@ function mapStringToNumericComponents(
   | {isColor: true, components: [number, number, number, number]}
   | {isColor: false, components: ReadonlyArray<number | string>} {
   let normalizedColor = normalizeColor(input);
-  if (
-    normalizedColor != null &&
-    typeof normalizedColor === 'object' &&
-    typeof normalizedColor.space === 'string'
-  ) {
+  if (isColorSpaceValue(normalizedColor)) {
     // The animated node mixes 8-bit sRGB channels
     // DOM-CSS-LIMITATION(animated-colors-interpolate-in-srgb)
     normalizedColor = approximateSRGB(normalizedColor);
@@ -547,11 +546,7 @@ export default class AnimatedInterpolation<
           outputType = 'color';
           return processedColor;
         }
-        if (
-          processedColor != null &&
-          typeof processedColor === 'object' &&
-          typeof processedColor.space === 'string'
-        ) {
+        if (isColorSpaceValue(processedColor)) {
           // The native node mixes 8-bit sRGB channels. A color whose space
           // can't be converted is passed on as the native helper would.
           // DOM-CSS-LIMITATION(animated-colors-interpolate-in-srgb)

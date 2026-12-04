@@ -15,7 +15,18 @@ import {registerTopLayerHandle} from './topLayerHandles';
 import {MARGIN_KEYS, placeInTopLayer} from './topLayerPlacement';
 import * as React from 'react';
 import {Dimensions, Pressable, StyleSheet} from 'react-native';
-import {jsx as reactJsx} from 'react/jsx-runtime';
+import {jsx as untypedJsx} from 'react/jsx-runtime';
+
+// Flow 0.343 types the factories of `react/jsx-runtime` as `React.CreateElement`,
+// which it does not let code call; this runtime calls them directly
+type ReactJSXFactory = (
+  type: unknown,
+  props: unknown,
+  key?: unknown,
+  ...rest: ReadonlyArray<unknown>
+) => React.MixedElement;
+// $FlowFixMe[incompatible-type] see `ReactJSXFactory`
+const reactJsx: ReactJSXFactory = untypedJsx;
 
 /**
  * An element that can be in the top layer (a popover), rendered in

@@ -50,8 +50,6 @@ import com.facebook.react.uimanager.PixelUtil.dpToPx
 import com.facebook.react.uimanager.PixelUtil.pxToDp
 import com.facebook.react.uimanager.ReactAccessibilityDelegate
 import com.facebook.react.uimanager.ThemedReactContext
-import android.text.style.SubscriptSpan
-import android.text.style.SuperscriptSpan
 import com.facebook.react.util.AndroidVersion.VERSION_CODE_VANILLA_ICE_CREAM
 import com.facebook.react.views.text.internal.span.CustomLetterSpacingSpan
 import com.facebook.react.views.text.internal.span.CustomLineHeightSpan
@@ -2471,7 +2469,7 @@ internal object TextLayoutManager {
             null,
             null,
             floatExclusionsDip,
-        )
+        ) ?: return FloatArray(0)
 
     val rects = FloatArray(fragments.count * 4)
     val text = layout.text

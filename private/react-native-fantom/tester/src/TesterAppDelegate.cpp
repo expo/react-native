@@ -181,6 +181,15 @@ void TesterAppDelegate::loadScript(
   if (!reactHost_->loadScript(bundlePath, sourcePath)) {
     throw std::runtime_error("Failed to load the JS bundle at " + bundlePath);
   }
+  // The assignment above happens on the runtime scheduler, so it is only
+  // guaranteed to have run once the queue is flushed. If it somehow did not,
+  // say so here rather than leaving a null pointer for a later caller.
+  if (runtime_ == nullptr) {
+    throw std::runtime_error(
+        "The JS bundle at '" + bundlePath +
+        "' loaded, but the runtime was never handed back, so there is nothing "
+        "to run the tests on.");
+  }
 
   reactHost_->runOnRuntimeScheduler(
       [this](jsi::Runtime& runtime) { runtime_ = &runtime; });

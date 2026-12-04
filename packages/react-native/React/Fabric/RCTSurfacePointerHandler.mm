@@ -5,8 +5,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-#import "RCTSurfacePointerHandler+Internal.h"
 #import <React/EXPKeyboardTrace.h>
+#import "RCTSurfacePointerHandler+Internal.h"
 
 #import <React/RCTIdentifierPool.h>
 #import <React/RCTReactTaggedView.h>
