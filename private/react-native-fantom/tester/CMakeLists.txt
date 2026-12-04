@@ -151,9 +151,20 @@ file(GLOB SOURCES
     ${REACT_ANDROID_DIR}/../../expo-intrinsics/cpp/*.cpp
 )
 list(APPEND SOURCES ${REACT_COMMON_DIR}/react/renderer/components/textinput/BaseTextInputProps.cpp)
+# The StyleX package's C++ TurboModule, from node_modules as an app installs
+# it, when it is there
+set(STYLEX_PACKAGE_DIR ${REACT_ANDROID_DIR}/../../react-native-stylex)
+if(EXISTS ${STYLEX_PACKAGE_DIR}/cpp/StyleXModule.h)
+  file(GLOB STYLEX_SOURCES CONFIGURE_DEPENDS ${STYLEX_PACKAGE_DIR}/cpp/*.cpp)
+  list(APPEND SOURCES ${STYLEX_SOURCES})
+endif()
 add_executable(fantom_tester ${SOURCES})
 
 target_include_directories(fantom_tester PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+if(EXISTS ${STYLEX_PACKAGE_DIR}/cpp/StyleXModule.h)
+  target_include_directories(fantom_tester PRIVATE ${STYLEX_PACKAGE_DIR}/cpp)
+  target_compile_definitions(fantom_tester PRIVATE FANTOM_STYLEX=1)
+endif()
 
 target_link_libraries(fantom_tester
   PRIVATE

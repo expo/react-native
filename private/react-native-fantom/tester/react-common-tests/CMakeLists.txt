@@ -141,3 +141,31 @@ endforeach()
 
 add_custom_target(react_common_tests)
 add_dependencies(react_common_tests ${react_common_tests_TARGETS})
+
+# The StyleX package's native tests, when node_modules links the package: the
+# package's sources and its tests, over what the tester links
+set(react_native_stylex_DIR
+    ${REACT_ANDROID_DIR}/../../react-native-stylex/cpp)
+if(EXISTS ${react_native_stylex_DIR}/tests)
+  file(GLOB react_native_stylex_tests_SRC CONFIGURE_DEPENDS
+      ${react_native_stylex_DIR}/*.cpp
+      ${react_native_stylex_DIR}/tests/*.cpp)
+  add_executable(react_native_stylex_tests EXCLUDE_FROM_ALL
+      ${react_native_stylex_tests_SRC})
+  set_source_files_properties(${react_native_stylex_tests_SRC}
+      PROPERTIES COMPILE_OPTIONS -Wno-error)
+  target_include_directories(react_native_stylex_tests
+    PRIVATE
+      ${react_common_tests_INCLUDE_DIR}
+      ${react_native_stylex_DIR})
+  target_link_libraries(react_native_stylex_tests
+    PRIVATE
+      ${react_common_tests_LIBS}
+      react_common_tests_folly
+      GTest::gmock_main)
+  target_compile_options(react_native_stylex_tests
+    PRIVATE
+      -fexceptions
+      -frtti
+      -std=c++20)
+endif()
