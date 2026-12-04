@@ -163,7 +163,11 @@ const styles = stylex.create({
     flexShrink: 0,
   },
   contentWrapper: {
-    display: 'contents',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: spacingVars['--spacing-2'],
+    minWidth: 0,
+    maxWidth: '100%',
   },
   labelText: {
     overflow: 'hidden',
