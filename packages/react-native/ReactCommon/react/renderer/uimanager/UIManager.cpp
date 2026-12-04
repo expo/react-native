@@ -916,6 +916,30 @@ void UIManager::addOnSurfaceStartCallback(
   }
 }
 
+void UIManager::addSurfaceStopListener(SurfaceStopListener listener) {
+  std::unique_lock lock(surfaceStopListenersMutex_);
+  auto listeners = surfaceStopListeners_ != nullptr
+      ? std::make_shared<SurfaceStopListeners>(*surfaceStopListeners_)
+      : std::make_shared<SurfaceStopListeners>();
+  listeners->push_back(
+      std::make_shared<const SurfaceStopListener>(std::move(listener)));
+  surfaceStopListeners_ = std::move(listeners);
+}
+
+void UIManager::notifySurfaceStopListeners(const ShadowTree& shadowTree) const {
+  std::shared_ptr<const SurfaceStopListeners> listeners;
+  {
+    std::shared_lock lock(surfaceStopListenersMutex_);
+    listeners = surfaceStopListeners_;
+  }
+  if (listeners == nullptr) {
+    return;
+  }
+  for (const auto& listener : *listeners) {
+    (*listener)(shadowTree);
+  }
+}
+
 bool UIManager::setPropsHook(std::shared_ptr<UIManagerPropsHook> hook) {
   std::lock_guard lock(propsHookMutex_);
   if (propsHookOwner_ != nullptr || hook == nullptr) {

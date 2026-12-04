@@ -51,6 +51,8 @@
 #include <react/renderer/scheduler/SchedulerDelegate.h>
 #include <react/renderer/scheduler/SchedulerToolbox.h>
 #include <react/renderer/scheduler/SurfaceHandler.h>
+
+#include <optional>
 #include <react/renderer/telemetry/TransactionTelemetry.h>
 #include <react/renderer/uimanager/primitives.h>
 #include <react/utils/ContextContainer.h>
@@ -655,6 +657,27 @@ TEST_F(
   // (still-alive) delegate.
   runOneEventLoopTick();
   EXPECT_EQ(delegate_->shouldRenderTransactionsCount(), 1);
+}
+
+// A surface's stop tells the UIManager's stop listeners which tree the
+// registry let go, once the handler has released its lock: a listener can
+// read the handler's status
+TEST_F(SchedulerDelegateInvalidationTest, SurfaceStopListenersHearTheStoppedTree) {
+  setUp();
+  std::vector<SurfaceId> heard;
+  std::optional<SurfaceHandler::Status> status;
+  scheduler_->getUIManager()->addSurfaceStopListener(
+      [&](const ShadowTree& shadowTree) {
+        heard.push_back(shadowTree.getSurfaceId());
+        status = surfaceHandler_->getStatus();
+      });
+  surfaceHandler_->constraintLayout(
+      LayoutConstraints{.layoutDirection = LayoutDirection::LeftToRight},
+      LayoutContext{});
+  surfaceHandler_->start();
+  surfaceHandler_->stop();
+  EXPECT_EQ(heard, std::vector<SurfaceId>{11});
+  EXPECT_EQ(status, SurfaceHandler::Status::Registered);
 }
 
 TEST(SchedulerDelegateTest, animatedPropsUseExistingViewUpdatesByDefault) {

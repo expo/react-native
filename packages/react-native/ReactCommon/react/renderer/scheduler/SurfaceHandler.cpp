@@ -78,6 +78,7 @@ void SurfaceHandler::start() const noexcept {
 
 void SurfaceHandler::stop() const noexcept {
   auto shadowTree = ShadowTree::Unique{};
+  const UIManager* uiManager = nullptr;
   {
     std::unique_lock lock(linkMutex_);
     react_native_assert(
@@ -85,7 +86,14 @@ void SurfaceHandler::stop() const noexcept {
 
     link_.status = Status::Registered;
     link_.shadowTree = nullptr;
+    uiManager = link_.uiManager;
     shadowTree = link_.uiManager->stopSurface(parameters_.surfaceId);
+  }
+
+  // The tree's stop, told once the handler's lock is released: a listener
+  // may read the handler
+  if (shadowTree && uiManager != nullptr) {
+    uiManager->notifySurfaceStopListeners(*shadowTree);
   }
 
   // As part of stopping a Surface, we need to properly destroy all
