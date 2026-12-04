@@ -15,7 +15,6 @@
 		4B8AE538123C52736084B2EA /* Figtree-SemiBoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 11F5BFC0D275D3FC70FFB9F0 /* Figtree-SemiBoldItalic.ttf */; };
 		4DD1D4EE792FC9C7CF909418 /* Figtree-BoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F113ED4298F35210FBF689FA /* Figtree-BoldItalic.ttf */; };
 		508B7F68BE11ED1C3CDFE9FB /* Figtree-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9FF70DDE6D2B2344473AB6F3 /* Figtree-Bold.ttf */; };
-		60F78D95A8D1E19D19B578FA /* web in Resources */ = {isa = PBXBuildFile; fileRef = 4DFAFD550772A51BB7E093A6 /* web */; };
 		6DDF0AD3805CFF007521C60B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D0D16CB5A1BE56ED98749FC5 /* PrivacyInfo.xcprivacy */; };
 		95D33224D26CE133649DEA83 /* AppDelegate.mm in Sources */ = {isa = PBXBuildFile; fileRef = D0BA66926E42405521D40815 /* AppDelegate.mm */; };
 		A1A058EE2F823FC54D36AE4F /* libPods-AstryxDemo.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 920B0622AE7112F4102D7699 /* libPods-AstryxDemo.a */; };
@@ -35,7 +34,6 @@
 		2C3B5F285FCAEB05F986F67C /* SceneDelegate.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = SceneDelegate.mm; sourceTree = "<group>"; };
 		37FE41A117BF6E8E2D52E163 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		45D47B1DF481D0DC8F9AD162 /* AstryxDemo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = AstryxDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		4DFAFD550772A51BB7E093A6 /* web */ = {isa = PBXFileReference; lastKnownFileType = folder; name = web; path = ../web; sourceTree = SOURCE_ROOT; };
 		58058114FE1F4FE33B089AAB /* Figtree-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Figtree-Italic.ttf"; sourceTree = "<group>"; };
 		920B0622AE7112F4102D7699 /* libPods-AstryxDemo.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-AstryxDemo.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		9A0E2159CB6F966D2FD2094C /* AppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
@@ -109,7 +107,6 @@
 		B284B2AA541CF8474164C33C = {
 			isa = PBXGroup;
 			children = (
-				4DFAFD550772A51BB7E093A6 /* web */,
 				EDE915334802C96C70B852AE /* AstryxDemo */,
 				100681C2ECC91627E1BDAA9E /* Products */,
 				73992FA034A2E712DEC68D75 /* Pods */,
@@ -158,10 +155,10 @@
 			buildConfigurationList = 81B3AC89B0435E696A1C65ED /* Build configuration list for PBXNativeTarget "AstryxDemo" */;
 			buildPhases = (
 				AE819A311DAFC33978246C87 /* [CP] Check Pods Manifest.lock */,
-				373CD1214A9E8D0FDF539FE6 /* Check the templates' web version */,
 				5DE9D8FB2C342428A034E251 /* [Expo] Configure project */,
 				0A454CE8B37FBFB44C8BDE47 /* Sources */,
 				EEFD3D46EBC542509D61F009 /* Resources */,
+				373CD1214A9E8D0FDF539FE6 /* Copy the Astryx web preview */,
 				EB3D885ECD2514E5D3E7C0D2 /* Stamp the build into Info.plist */,
 				AE066B976D47CF22DF196558 /* Bundle React Native code and images */,
 				9C78BA2F56AFEC8C5D5F9F9F /* Frameworks */,
@@ -226,7 +223,6 @@
 				C0D78B628F8BD84CF9DA5854 /* Figtree-SemiBold.ttf in Resources */,
 				4B8AE538123C52736084B2EA /* Figtree-SemiBoldItalic.ttf in Resources */,
 				27AA1DB3F021C987AF0411EB /* OFL.txt in Resources */,
-				60F78D95A8D1E19D19B578FA /* web in Resources */,
 				6DDF0AD3805CFF007521C60B /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -234,7 +230,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		373CD1214A9E8D0FDF539FE6 /* Check the templates' web version */ = {
+		373CD1214A9E8D0FDF539FE6 /* Copy the Astryx web preview */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -244,14 +240,14 @@
 			);
 			inputPaths = (
 			);
-			name = "Check the templates' web version";
+			name = "Copy the Astryx web preview";
 			outputFileListPaths = (
 			);
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\nNODE_BINARY=$(command -v node || true)\n[ -f \"$PROJECT_DIR/.xcode.env\" ] && . \"$PROJECT_DIR/.xcode.env\"\n[ -f \"$PROJECT_DIR/.xcode.env.local\" ] && . \"$PROJECT_DIR/.xcode.env.local\"\n\"$NODE_BINARY\" \"$PROJECT_DIR/../scripts/sync-web.js\" --check\n";
+			shellScript = "set -e\nWEB_DIR=\"$PROJECT_DIR/../web\"\nif [ -f \"$WEB_DIR/index.html\" ]; then\n  /usr/bin/ditto \"$WEB_DIR\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/web\"\nfi\n";
 		};
 		5CC4AA5A89F8CB761C575A3E /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
