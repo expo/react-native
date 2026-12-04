@@ -123,7 +123,7 @@ const config = {
         // its own copies, and a module there asking for `react` must get this
         // repository's, or hooks run against two renderers
         const shared = moduleName.match(
-          /^(react|react-native|react-native-screens|react-native-safe-area-context|expo-modules-core|expo-image)(\/.*)?$/,
+          /^(react|react-native|react-native-screens|react-native-safe-area-context)(\/.*)?$/,
         );
         if (shared != null) {
           return context.resolveRequest(
@@ -132,31 +132,27 @@ const config = {
             platform,
           );
         }
-        // A linked package referring to itself by name (`expo-router/entry-classic`
-        // from expo-router/entry.js) is resolved against its real directory,
-        // which is not under any node_modules Metro would search from there
-        const self = moduleName.match(/^((?:@expo\/)?[a-z-]+)(\/.*)?$/);
-        if (self != null && LINKED_EXPO_PACKAGES.has(self[1])) {
-          try {
-            return context.resolveRequest(
-              context,
-              path.join(expoPackages, self[1]) + (self[2] ?? ''),
-              platform,
-            );
-          } catch (e) {
-            // A subpath that only the package's `exports` map defines
-            // (`expo/dom/global`) is no file under its directory. Metro does
-            // not find the linked packages through node_modules, so let Node
-            // read the map from the link scripts/link-expo.js made
-            if (self[2] == null) {
-              throw e;
-            }
-            return {
-              type: 'sourceFile',
-              filePath: require.resolve(moduleName, {paths: [__dirname]}),
-            };
-          }
+      }
+      const linked = moduleName.match(/^((?:@expo\/)?[a-z-]+)(\/.*)?$/);
+      if (linked != null && LINKED_EXPO_PACKAGES.has(linked[1])) {
+        try {
+          return context.resolveRequest(
+            context,
+            path.join(expoPackages, linked[1]) + (linked[2] ?? ''),
+            platform,
+          );
+        } catch {
+          // A subpath that only the package's `exports` map defines
+          // (`expo/dom/global`) is no file under its directory. Metro does
+          // not find the linked packages through node_modules, so let Node
+          // read the map from the link scripts/link-expo.js made
+          return {
+            type: 'sourceFile',
+            filePath: require.resolve(moduleName, {paths: [__dirname]}),
+          };
         }
+      }
+      if (fromExpoCheckout) {
         // Anything else the checkout's pnpm store does not carry — the Babel
         // helpers the preset injects (`@babel/runtime/helpers/*`) above all —
         // is taken from this repository's node_modules
@@ -322,4 +318,6 @@ const config = {
   },
 };
 
-module.exports = withLinkedStyleX(mergeConfig(getDefaultConfig(repoRoot), config));
+module.exports = withLinkedStyleX(
+  mergeConfig(getDefaultConfig(repoRoot), config),
+);

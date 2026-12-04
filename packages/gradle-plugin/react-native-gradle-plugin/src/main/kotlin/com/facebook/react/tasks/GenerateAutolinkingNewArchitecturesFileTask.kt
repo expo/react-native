@@ -87,7 +87,7 @@ abstract class GenerateAutolinkingNewArchitecturesFileTask : DefaultTask() {
                   add_subdirectory("$nativeFolderPath" ${libraryName}_cxxmodule_autolinked_build)
                 ${
                     dep.cxxModuleCMakeListsModuleName?.let {
-                      "  list(APPEND AUTOLINKED_LIBRARIES $it)\n  target_link_libraries($it fbjni)"
+                      "  list(APPEND AUTOLINKED_LIBRARIES $it)\n  target_link_libraries($it fbjni android)"
                     } ?: ""
                 }
                 else()

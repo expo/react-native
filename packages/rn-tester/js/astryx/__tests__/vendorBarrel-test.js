@@ -14,16 +14,31 @@
 // 0.5.0. Loading the barrel evaluates every component module once.
 describe('the vendored Astryx barrel', () => {
   it('loads every component module', () => {
-    const core = require('../vendor/index.ts');
     // The barrel exports getters that require each module on first read, so
     // every export has to be read for every module to load
     const failures = [];
-    for (const name of Object.keys(core)) {
-      try {
-        core[name];
-      } catch (e) {
-        failures.push(`${name}: ${e.message.split('\n')[0]}`);
+    const warn = console.warn.bind(console);
+    const diagnostics = jest
+      .spyOn(console, 'warn')
+      .mockImplementation((message, ...args) => {
+        // Metro reports unsupported declarations during compilation. Jest
+        // invokes StyleX's fallback compiler as the module loads.
+        if (typeof message !== 'string' || !message.startsWith('[StyleX] ')) {
+          warn(message, ...args);
+        }
+      });
+    let core;
+    try {
+      core = require('../vendor/index.ts');
+      for (const name of Object.keys(core)) {
+        try {
+          core[name];
+        } catch (e) {
+          failures.push(`${name}: ${e.message.split('\n')[0]}`);
+        }
       }
+    } finally {
+      diagnostics.mockRestore();
     }
     expect(failures).toEqual([]);
     expect(typeof core.Button).toBe('function');

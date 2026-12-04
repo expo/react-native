@@ -67,6 +67,7 @@ import {CurrentColorContext} from './svg/CurrentColor';
 import {Svg, SvgCircle, SvgLine, SvgPath, SvgRect} from './svg/Svg';
 import {useInteractionState} from './useInteractionState';
 import {resolveRootRelativeSource} from '@react-native/expo-intrinsics-poc/src/rootRelativeSources';
+// $FlowFixMe[cannot-resolve-module] Metro resolves the linked package
 import {create, createJSXRuntime, props as stylexProps} from '@stylexjs/stylex';
 import * as React from 'react';
 import {Image, Platform, ScrollView, StyleSheet} from 'react-native';
@@ -1242,10 +1243,8 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
     // custom properties and its colour to the children.
     element = <ReactFragment>{markedChildren(children)}</ReactFragment>;
   } else if (scrollSplit != null) {
-    // A scroll container (`overflow-x: auto | scroll` on a block, or in the
-    // top layer `overflow-y`): the element is the content of a scroll view,
-    // which takes the box's own sizing, placement and paint; the element keeps
-    // its padding, its children's layout, its identity (ref, record, events).
+    // Keep the element's sizing, paint, ref and events on the outer box.
+    // The scroll view moves the inner layout, including its padding.
     // See DOM-CSS-LIMITATION(no-nested-vertical-scroll).
     const content = reactJsx('div', {
       style: scrollSplit.content,
