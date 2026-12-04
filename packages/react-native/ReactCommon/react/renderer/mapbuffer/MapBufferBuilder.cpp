@@ -136,17 +136,26 @@ void MapBufferBuilder::putMapBufferList(
     MapBuffer::Key key,
     const std::vector<MapBuffer>& mapBufferList) {
   auto offset = static_cast<int32_t>(dynamicData_.size());
+  if (mapBufferList.size() > 1) {
+    size_t payloadSize = 0;
+    for (const auto& mapBuffer : mapBufferList) {
+      payloadSize += INT_SIZE + mapBuffer.size();
+    }
+    dynamicData_.reserve(dynamicData_.size() + payloadSize);
+  }
 
   // The bucket stores [offset][byteLength] for the whole list region; within it
   // each child stays framed as [int32 childSize][child bytes] so the children
   // remain individually delimited.
-  for (const MapBuffer& mapBuffer : mapBufferList) {
+  for (const auto& mapBuffer : mapBufferList) {
     auto mapBufferSize = static_cast<int32_t>(mapBuffer.size());
-    auto pos = static_cast<int32_t>(dynamicData_.size());
-    dynamicData_.resize(pos + INT_SIZE + mapBufferSize, 0);
-    memcpy(dynamicData_.data() + pos, &mapBufferSize, INT_SIZE);
+    auto position = static_cast<int32_t>(dynamicData_.size());
+    dynamicData_.resize(position + INT_SIZE + mapBufferSize, 0);
+    memcpy(dynamicData_.data() + position, &mapBufferSize, INT_SIZE);
     memcpy(
-        dynamicData_.data() + pos + INT_SIZE, mapBuffer.data(), mapBufferSize);
+        dynamicData_.data() + position + INT_SIZE,
+        mapBuffer.data(),
+        mapBufferSize);
   }
 
   auto totalSize = static_cast<int32_t>(dynamicData_.size()) - offset;
