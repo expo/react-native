@@ -275,7 +275,27 @@ class UIManager final : public ShadowTreeDelegate,
 #pragma mark - Add on surface start callback
   void addOnSurfaceStartCallback(UIManagerDelegate::OnSurfaceStartCallback &&callback);
 
+  /*
+   * Called when a surface stops (`SurfaceHandler::stop`), once the registry
+   * has let the surface's tree go, before the tree commits its last, empty
+   * revision, with the tree: what a library keeps for the surface can go, and
+   * a surface started again under its ID is another tree. Whether or not the
+   * surface ever mounted. Listeners run synchronously on the thread that
+   * stops the surface, in the order they were added, without the handler's
+   * or the UIManager's locks; the host may hold its own (iOS's
+   * `RCTSurfacePresenter` stops surfaces under its lifecycle lock), so a
+   * listener forgets state and calls no host lifecycle API.
+   */
+  using SurfaceStopListener = std::function<void(const ShadowTree &shadowTree)>;
+  void addSurfaceStopListener(SurfaceStopListener listener);
+
  private:
+  // `SurfaceHandler::stop` calls it, outside its lock
+  void notifySurfaceStopListeners(const ShadowTree &shadowTree) const;
+  using SurfaceStopListeners = std::vector<std::shared_ptr<const SurfaceStopListener>>;
+  std::shared_ptr<const SurfaceStopListeners> surfaceStopListeners_;
+  mutable std::shared_mutex surfaceStopListenersMutex_;
+
   // Read on every node a React update makes, so read without a lock;
   // `propsHookOwner_` keeps it alive
   std::atomic<UIManagerPropsHook *> propsHook_{nullptr};
