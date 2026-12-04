@@ -102,9 +102,9 @@ void RawPropsParser::postPrepare() noexcept {
 }
 
 void RawPropsParser::preparse(const RawProps& rawProps) const noexcept {
-  rawProps.hasUnparsedKeys_ = false;
   const size_t keyCount = keys_.size();
   rawProps.keyIndexToValueIndex_.resize(keyCount, kRawPropsValueIndexEmpty);
+  rawProps.hasUnparsedKeys_ = false;
 
   // Resetting the cursor, the next increment will give `0`.
   rawProps.keyIndexCursor_ = static_cast<int>(keyCount - 1);
@@ -116,9 +116,10 @@ void RawPropsParser::preparse(const RawProps& rawProps) const noexcept {
     return;
   }
 
+  auto valueIndex = RawPropsValueIndex{0};
   switch (rawProps.mode_) {
     case RawProps::Mode::Empty:
-      return;
+      break;
 
     case RawProps::Mode::JSI: {
       auto& runtime = *rawProps.runtime_;
@@ -130,7 +131,6 @@ void RawPropsParser::preparse(const RawProps& rawProps) const noexcept {
 
       auto names = object.getPropertyNames(runtime);
       auto count = names.size(runtime);
-      auto valueIndex = RawPropsValueIndex{0};
 
       for (size_t i = 0; i < count; i++) {
         auto nameValue = names.getValueAtIndex(runtime, i).getString(runtime);
@@ -154,7 +154,6 @@ void RawPropsParser::preparse(const RawProps& rawProps) const noexcept {
 
     case RawProps::Mode::Dynamic: {
       const auto& dynamic = rawProps.dynamic_;
-      auto valueIndex = RawPropsValueIndex{0};
 
       for (const auto& pair : dynamic.items()) {
         auto name = pair.first.getString();
@@ -171,6 +170,93 @@ void RawPropsParser::preparse(const RawProps& rawProps) const noexcept {
         valueIndex++;
       }
       break;
+    }
+  }
+
+  // The style's values replace the source's, whose values go to `shadowed`,
+  // and stand where the source has none when the style adds them
+  if (rawProps.style_.isObject()) {
+    for (const auto& pair : rawProps.style_.items()) {
+      auto keyIndex = nameToIndex_.at(pair.first.getString());
+      if (keyIndex == kRawPropsValueIndexEmpty) {
+        rawProps.hasUnparsedKeys_ = true;
+        continue;
+      }
+      auto& slot = rawProps.keyIndexToValueIndex_[keyIndex];
+      if (slot != kRawPropsValueIndexEmpty) {
+        if (rawProps.shadowed_ != nullptr) {
+          if (!rawProps.shadowed_->isObject()) {
+            *rawProps.shadowed_ = folly::dynamic::object();
+          }
+          (*rawProps.shadowed_)[pair.first] =
+              static_cast<folly::dynamic>(rawProps.values_[slot]);
+        }
+        rawProps.values_[slot] = RawValue{pair.second};
+        continue;
+      }
+      if (!rawProps.styleAdds_) {
+        continue;
+      }
+      slot = valueIndex;
+      rawProps.values_.emplace_back(pair.second);
+      valueIndex++;
+    }
+  }
+
+  // The defaults' values stand where the source's is null
+  if (rawProps.defaults_.isObject()) {
+    for (const auto& pair : rawProps.defaults_.items()) {
+      auto keyIndex = nameToIndex_.at(pair.first.getString());
+      if (keyIndex == kRawPropsValueIndexEmpty) {
+        rawProps.hasUnparsedKeys_ = true;
+        continue;
+      }
+      auto slot = rawProps.keyIndexToValueIndex_[keyIndex];
+      if (slot != kRawPropsValueIndexEmpty &&
+          !rawProps.values_[slot].hasValue()) {
+        rawProps.values_[slot] = RawValue{pair.second};
+      }
+    }
+  }
+
+  // The underlay's values stand where no other layer has one, or the
+  // source's is null; over the defaults'
+  if (rawProps.underlay_.isObject()) {
+    for (const auto& pair : rawProps.underlay_.items()) {
+      auto keyIndex = nameToIndex_.at(pair.first.getString());
+      if (keyIndex == kRawPropsValueIndexEmpty) {
+        rawProps.hasUnparsedKeys_ = true;
+        continue;
+      }
+      auto& slot = rawProps.keyIndexToValueIndex_[keyIndex];
+      if (slot != kRawPropsValueIndexEmpty) {
+        if (!rawProps.values_[slot].hasValue()) {
+          rawProps.values_[slot] = RawValue{pair.second};
+        }
+        continue;
+      }
+      slot = valueIndex;
+      rawProps.values_.emplace_back(pair.second);
+      valueIndex++;
+    }
+  }
+
+  // The overlay's values replace the source's of the same name
+  if (rawProps.overlay_.isObject()) {
+    for (const auto& pair : rawProps.overlay_.items()) {
+      auto keyIndex = nameToIndex_.at(pair.first.getString());
+      if (keyIndex == kRawPropsValueIndexEmpty) {
+        rawProps.hasUnparsedKeys_ = true;
+        continue;
+      }
+      auto& slot = rawProps.keyIndexToValueIndex_[keyIndex];
+      if (slot != kRawPropsValueIndexEmpty) {
+        rawProps.values_[slot] = RawValue{pair.second};
+        continue;
+      }
+      slot = valueIndex;
+      rawProps.values_.emplace_back(pair.second);
+      valueIndex++;
     }
   }
 }
