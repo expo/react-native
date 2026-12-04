@@ -2385,8 +2385,8 @@ internal object TextLayoutManager {
       heightYogaMeasureMode: YogaMeasureMode,
       reactTextViewManagerCallback: ReactTextViewManagerCallback?,
       attachmentsPositions: FloatArray?,
-      floatExclusionsDip: FloatArray? = null,
       textEffectRegistry: TextEffectRegistry? = null,
+      floatExclusionsDip: FloatArray? = null,
       hugsWrappedLines: Boolean = false,
   ): Long =
       measureText(
@@ -2400,9 +2400,9 @@ internal object TextLayoutManager {
           heightYogaMeasureMode,
           reactTextViewManagerCallback,
           attachmentsPositions,
-          floatExclusionsDip,
-          textEffectRegistry,
-          hugsWrappedLines,
+          textEffectRegistry = textEffectRegistry,
+          floatExclusionsDip = floatExclusionsDip,
+          hugsWrappedLines = hugsWrappedLines,
       )
 
   /**
@@ -2595,9 +2595,9 @@ internal object TextLayoutManager {
       heightYogaMeasureMode: YogaMeasureMode,
       reactTextViewManagerCallback: ReactTextViewManagerCallback?,
       attachmentsPositions: FloatArray?,
-      floatExclusionsDip: FloatArray? = null,
       textEffectRegistry: TextEffectRegistry? = null,
       spannableCacheOwner: ReactContext? = null,
+      floatExclusionsDip: FloatArray? = null,
       hugsWrappedLines: Boolean = false,
   ): Long {
     // TODO(5578671): Handle text direction (see View#getTextDirectionHeuristic)
