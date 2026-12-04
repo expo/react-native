@@ -20,7 +20,7 @@ import {
   nativeScrollDocuments,
   nativeScrollGeometry,
 } from '../../../expo-intrinsics/src/NativeScroll';
-import {currentContext} from './css';
+import {currentContext, withoutOutrankedBoxEdges} from './css';
 import {selectorMatches} from './css/match';
 import {compileSelector} from './css/parse';
 import {forwardShimEventsTo} from './document-shim';
@@ -28,6 +28,8 @@ import {observeRegistrations, recordOf} from './elementRegistry';
 import {setAnchorNames} from './overlay/anchorNames';
 import {isTopLayerHandle} from './overlay/topLayerHandles';
 import scrollAlignment from './scrollAlignment';
+// $FlowFixMe[cannot-resolve-module] Metro resolves the native StyleX runtime.
+import {unstable_staticStyle} from '@stylexjs/stylex';
 import {Platform, StyleSheet} from 'react-native';
 import {getFabricUIManager} from 'react-native/Libraries/ReactNative/FabricUIManager';
 import LegacySyntheticEvent from 'react-native/src/private/renderer/events/LegacySyntheticEvent';
@@ -1548,10 +1550,28 @@ function camel(name: string): string {
  */
 function computedStyleOf(instance: unknown): {[key: string]: unknown} {
   const record = recordOf(instance);
-  const flat: {[key: string]: unknown} =
+  const authored: {[key: string]: unknown} =
     record == null
       ? {}
       : ((StyleSheet.flatten(record.style as $FlowFixMe) as $FlowFixMe) ?? {});
+  const native =
+    record?.props.nativeStyle != null &&
+    typeof unstable_staticStyle === 'function'
+      ? unstable_staticStyle(record.props)
+      : null;
+  const nativePadding: {[key: string]: unknown} = {};
+  if (native != null) {
+    // Overflow measurement needs the padding declared by its native style
+    for (const key of Object.keys(native)) {
+      if (key.startsWith('padding')) {
+        nativePadding[key] = native[key];
+      }
+    }
+  }
+  const flat: {[key: string]: unknown} =
+    native == null
+      ? authored
+      : {...withoutOutrankedBoxEdges(nativePadding, authored), ...authored};
   const direction = flat.direction === 'rtl' ? 'rtl' : 'ltr';
   const style: {[key: string]: unknown} = {
     direction,

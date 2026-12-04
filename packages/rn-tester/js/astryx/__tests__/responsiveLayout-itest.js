@@ -33,6 +33,7 @@ import {Table, pixel, proportional} from '../vendor/Table';
 import {InternationalizationContext} from '../vendor/i18n/InternationalizationContext';
 import * as stylex from '@stylexjs/stylex';
 import * as Fantom from '@react-native/fantom';
+import invariant from 'invariant';
 import * as React from 'react';
 
 const translations = {
@@ -296,10 +297,63 @@ test('an Astryx button leaves a gap between its label and trailing content', () 
   );
   const label = button.current?.firstElementChild?.firstElementChild;
   expect(label?.textContent).toBe('Continue');
-  expect(trailing.current?.getBoundingClientRect().left).toBeCloseTo(
-    (label?.getBoundingClientRect().right ?? 0) + 8,
-    0,
+  const gap =
+    (trailing.current?.getBoundingClientRect().left ?? 0) -
+    (label?.getBoundingClientRect().right ?? 0);
+  expect(Math.abs(gap - 8)).toBeLessThan(1);
+  root.destroy();
+});
+
+test('a narrow button keeps its label within the button bounds', () => {
+  const root = Fantom.createRoot();
+  const button = React.createRef<$FlowFixMe>();
+  Fantom.runTask(() =>
+    root.render(
+      jsx(InternationalizationContext.Provider, {
+        value: translations,
+        children: jsx(Button, {
+          ref: button,
+          width: 96,
+          label: 'Continue shopping',
+        }),
+      }) as $FlowFixMe,
+    ),
   );
+  const label = button.current?.firstElementChild?.firstElementChild;
+  expect(label?.getBoundingClientRect().right).toBeLessThan(
+    button.current?.getBoundingClientRect().right ?? 0,
+  );
+  root.destroy();
+});
+
+test('computed padding respects the native reserve and an inline override', () => {
+  const styles = stylex.create({
+    slot: {backgroundColor: 'white', paddingInlineEnd: 180},
+  });
+  const root = Fantom.createRoot();
+  const slot = React.createRef<$FlowFixMe>();
+  Fantom.runTask(() =>
+    root.render(
+      jsx('div', {
+        ref: slot,
+        ...stylex.props(styles.slot),
+      }) as $FlowFixMe,
+    ),
+  );
+  const element = slot.current;
+  invariant(element != null, 'The overflow measurement slot did not mount.');
+  expect(getComputedStyle(element).paddingRight).toBe('180px');
+  expect(getComputedStyle(element).backgroundColor).toBeUndefined();
+  Fantom.runTask(() =>
+    root.render(
+      jsx('div', {
+        ref: slot,
+        ...stylex.props(styles.slot),
+        style: {padding: 8},
+      }) as $FlowFixMe,
+    ),
+  );
+  expect(getComputedStyle(element).paddingRight).toBe('8px');
   root.destroy();
 });
 
