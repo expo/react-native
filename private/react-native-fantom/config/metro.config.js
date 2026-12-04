@@ -77,8 +77,9 @@ const config /*: InputConfigT */ = {
 
 const mergedConfig /*: ConfigT */ = mergeConfig(rnTesterConfig, config);
 
+// $FlowFixMe[untyped-import] The linked-package adapter is also read by Node.
 const {withLinkedStyleX} = require('../../../packages/rn-tester/stylex-metro');
-const linkedConfig = withLinkedStyleX(mergedConfig);
+const linkedConfig /*: ConfigT */ = withLinkedStyleX(mergedConfig);
 const resolveLinked = linkedConfig.resolver.resolveRequest;
 linkedConfig.resolver.resolveRequest = (context, moduleName, platform) => {
   if (
@@ -99,6 +100,6 @@ linkedConfig.resolver.resolveRequest = (context, moduleName, platform) => {
       ),
     };
   }
-  return resolveLinked(context, moduleName, platform);
+  return (resolveLinked ?? context.resolveRequest)(context, moduleName, platform);
 };
 module.exports = linkedConfig;

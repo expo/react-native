@@ -97,14 +97,14 @@ describe('dialogs', () => {
         ],
       }),
     );
-    const scrollViewAround = (testID: string) =>
+    const scrollViewInside = (testID: string) =>
       renderer.root.findAll(
         (n: $FlowFixMe) =>
-          n.props.horizontal === false &&
-          n.findAll((m: $FlowFixMe) => m.props.testID === testID).length > 0,
+          n.props.testID === testID &&
+          n.findAll((m: $FlowFixMe) => m.props.horizontal === false).length > 0,
       );
-    expect(scrollViewAround('in-dialog').length).toBeGreaterThan(0);
-    expect(scrollViewAround('in-page').length).toBe(0);
+    expect(scrollViewInside('in-dialog').length).toBeGreaterThan(0);
+    expect(scrollViewInside('in-page').length).toBe(0);
   });
 
   it('takes a press on its backdrop as a click on the dialog itself', () => {
