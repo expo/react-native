@@ -80,54 +80,70 @@ class AndroidTextInputComponentDescriptor final : public ConcreteComponentDescri
     if (surfaceIdToThemePaddingMap_.find(surfaceId) != surfaceIdToThemePaddingMap_.end()) {
       const auto &theme = surfaceIdToThemePaddingMap_[surfaceId];
 
-      auto &textInputProps = textInputShadowNode.getConcreteProps();
+      const auto &textInputProps = textInputShadowNode.getConcreteProps();
 
-      // Override padding
-      // Node is still unsealed during adoption, before layout is complete
+      // Override padding on a fresh copy so shared Props are never mutated in place.
+      // Node is still unsealed during adoption, before layout is complete.
       // TODO: T62959168 account for RTL and paddingLeft when setting default
       // paddingStart, and vice-versa with paddingRight/paddingEnd.
       // For now this assumes no RTL.
-      auto &style = const_cast<yoga::Style &>(textInputProps.yogaStyle);
-      bool changedPadding = false;
-      if (!textInputProps.hasPadding && !textInputProps.hasPaddingStart && !textInputProps.hasPaddingLeft &&
-          !textInputProps.hasPaddingHorizontal) {
-        changedPadding = true;
-        style.setPadding(yoga::Edge::Start, yoga::StyleLength::points(theme.start));
-      }
-      if (!textInputProps.hasPadding && !textInputProps.hasPaddingEnd && !textInputProps.hasPaddingRight &&
-          !textInputProps.hasPaddingHorizontal) {
-        changedPadding = true;
-        style.setPadding(yoga::Edge::End, yoga::StyleLength::points(theme.end));
-      }
-      if (!textInputProps.hasPadding && !textInputProps.hasPaddingTop && !textInputProps.hasPaddingVertical) {
-        changedPadding = true;
-        style.setPadding(yoga::Edge::Top, yoga::StyleLength::points(theme.top));
-      }
-      if (!textInputProps.hasPadding && !textInputProps.hasPaddingBottom && !textInputProps.hasPaddingVertical) {
-        changedPadding = true;
-        style.setPadding(yoga::Edge::Bottom, yoga::StyleLength::points(theme.bottom));
-      }
+      const bool needStart = !textInputProps.hasPadding && !textInputProps.hasPaddingStart &&
+          !textInputProps.hasPaddingLeft && !textInputProps.hasPaddingHorizontal;
+      const bool needEnd = !textInputProps.hasPadding && !textInputProps.hasPaddingEnd &&
+          !textInputProps.hasPaddingRight && !textInputProps.hasPaddingHorizontal;
+      const bool needTop =
+          !textInputProps.hasPadding && !textInputProps.hasPaddingTop && !textInputProps.hasPaddingVertical;
+      const bool needBottom =
+          !textInputProps.hasPadding && !textInputProps.hasPaddingBottom && !textInputProps.hasPaddingVertical;
 
       // If the TextInput initially does not have paddingLeft or paddingStart, a
       // paddingStart may be set from the theme. If that happens, when there's a
       // paddingLeft update, we must explicitly unset paddingStart... (same with
       // paddingEnd)
       // TODO: support RTL
-      if ((textInputProps.hasPadding || textInputProps.hasPaddingLeft || textInputProps.hasPaddingHorizontal) &&
-          !textInputProps.hasPaddingStart) {
-        style.setPadding(yoga::Edge::Start, yoga::StyleLength::undefined());
-      }
-      if ((textInputProps.hasPadding || textInputProps.hasPaddingRight || textInputProps.hasPaddingHorizontal) &&
-          !textInputProps.hasPaddingEnd) {
-        style.setPadding(yoga::Edge::End, yoga::StyleLength::undefined());
-      }
+      const bool clearStart =
+          (textInputProps.hasPadding || textInputProps.hasPaddingLeft || textInputProps.hasPaddingHorizontal) &&
+          !textInputProps.hasPaddingStart && textInputProps.yogaStyle.padding(yoga::Edge::Start).isDefined();
+      const bool clearEnd =
+          (textInputProps.hasPadding || textInputProps.hasPaddingRight || textInputProps.hasPaddingHorizontal) &&
+          !textInputProps.hasPaddingEnd && textInputProps.yogaStyle.padding(yoga::Edge::End).isDefined();
 
-      // Note that this is expensive: on every adopt, we need to set the Yoga
-      // props again, which normally only happens during prop parsing. Every
-      // commit, state update, etc, will incur this cost.
-      if (changedPadding) {
-        // Communicate new props to Yoga part of the node
-        textInputShadowNode.updateYogaProps();
+      if (needStart || needEnd || needTop || needBottom || clearStart || clearEnd) {
+        auto copiedProps = std::make_shared<AndroidTextInputProps>(textInputProps);
+        auto &style = copiedProps->yogaStyle;
+        bool changedPadding = false;
+        if (needStart) {
+          changedPadding = true;
+          style.setPadding(yoga::Edge::Start, yoga::StyleLength::points(theme.start));
+        }
+        if (needEnd) {
+          changedPadding = true;
+          style.setPadding(yoga::Edge::End, yoga::StyleLength::points(theme.end));
+        }
+        if (needTop) {
+          changedPadding = true;
+          style.setPadding(yoga::Edge::Top, yoga::StyleLength::points(theme.top));
+        }
+        if (needBottom) {
+          changedPadding = true;
+          style.setPadding(yoga::Edge::Bottom, yoga::StyleLength::points(theme.bottom));
+        }
+        if (clearStart) {
+          style.setPadding(yoga::Edge::Start, yoga::StyleLength::undefined());
+        }
+        if (clearEnd) {
+          style.setPadding(yoga::Edge::End, yoga::StyleLength::undefined());
+        }
+
+        textInputShadowNode.props_ = std::move(copiedProps);
+
+        // Note that this is expensive: on every adopt, we need to set the Yoga
+        // props again, which normally only happens during prop parsing. Every
+        // commit, state update, etc, will incur this cost.
+        if (changedPadding) {
+          // Communicate new props to Yoga part of the node
+          textInputShadowNode.updateYogaProps();
+        }
       }
     }
 
