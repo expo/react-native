@@ -58,6 +58,17 @@ class ShadowTreeRegistry final {
    */
   void enumerate(const std::function<void(const ShadowTree &shadowTree, bool &stop)> &callback) const;
 
+  /*
+   * Runs `work` once the calling thread leaves its outermost `visit` or
+   * `enumerate` of any registry, after the lock is released; at once when the
+   * thread is in none. For work that visits a registry itself and may be
+   * reached from inside a visit, such as a native event a commit hook emits:
+   * the registry's lock does not allow a thread to take it twice. Work that
+   * throws does not keep the rest from running: the visit rethrows the first
+   * exception once the queue is empty, unless the visit itself threw.
+   */
+  static void afterVisit(std::function<void()> work);
+
  private:
   mutable std::shared_mutex mutex_;
   mutable std::unordered_map<SurfaceId, std::unique_ptr<ShadowTree>> registry_; // Protected by `mutex_`.
