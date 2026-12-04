@@ -171,6 +171,15 @@ function articleBare(tag: string): Array<React.Node> {
   ];
 }
 
+function articleBarePreWrap(tag: string): Array<React.Node> {
+  return [
+    // $FlowFixMe[incompatible-type] whiteSpace is a new style key
+    <View key="a" collapsable={false} style={{whiteSpace: 'pre-wrap'}}>
+      {articleBody(tag)}
+    </View>,
+  ];
+}
+
 // One line of the same total length, so the pair differs only in which path
 // draws it and a loss here is not in how the two handle line breaks
 function articleOneLine(tag: string): string {
@@ -226,6 +235,7 @@ const TIERS: Array<[string, (tag: string) => Array<React.Node>]> = [
   ['messages: bare bodies', messagesWithBareBodies],
   ['article: one Text', articleWithText],
   ['article: bare block', articleBare],
+  ['article: bare block (pre-wrap)', articleBarePreWrap],
   ['article: bare, no pre-line (diagnostic)', articleBareCollapsed],
   ['flat: one Text, no newlines', flatText],
   ['flat: bare, no newlines', flatBare],
