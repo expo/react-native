@@ -43,6 +43,7 @@ export function createViewConfig(
     recordNodeName: partialViewConfig.recordNodeName,
     resolveUIViewClassName: partialViewConfig.resolveUIViewClassName,
     uaStyle: partialViewConfig.uaStyle,
+    resolveUAStyle: partialViewConfig.resolveUAStyle,
   };
 }
 
