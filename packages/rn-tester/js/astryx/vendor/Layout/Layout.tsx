@@ -358,8 +358,8 @@ export function Layout({
   const usesInternalContentWidth =
     contentWidth != null && supportsInternalContentWidthAlignment(contentWidth);
   const slotsValue = useMemo<LayoutSlots>(
-    () => ({hasHeader, hasFooter, hasStart, hasEnd}),
-    [hasHeader, hasFooter, hasStart, hasEnd],
+    () => ({hasHeader, hasFooter, hasStart, hasEnd, usesInternalContentWidth}),
+    [hasHeader, hasFooter, hasStart, hasEnd, usesInternalContentWidth],
   );
 
   const tree = (
