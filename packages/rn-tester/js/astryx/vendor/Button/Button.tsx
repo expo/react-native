@@ -170,6 +170,7 @@ const styles = stylex.create({
     maxWidth: '100%',
   },
   labelText: {
+    display: 'block',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     minWidth: 0,

@@ -108,17 +108,21 @@ const styles = stylex.create({
     alignSelf: 'stretch',
   },
   triggerLabelText: {
+    display: 'block',
     gridRowStart: 1,
     gridColumnStart: 1,
   },
   triggerLabelSizer: {
+    display: 'block',
     gridRowStart: 1,
     gridColumnStart: 1,
     visibility: 'hidden',
+    opacity: 0,
     pointerEvents: 'none',
     fontWeight: fontWeightVars['--font-weight-semibold'],
   },
   indicator: {
+    display: 'block',
     position: 'absolute',
     // Mirrors Tab's indicator: sits on the bottom edge by default (-1px), or
     // drops onto the divider rail when an ancestor (TabList `hasDivider` or a
@@ -138,6 +142,7 @@ const styles = stylex.create({
     opacity: 1,
   },
   hoverBg: {
+    display: 'block',
     position: 'absolute',
     inset: 0,
     margin: 'auto',
