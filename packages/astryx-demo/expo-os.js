@@ -18,3 +18,6 @@
 import {Platform} from 'react-native';
 
 process.env.EXPO_OS = Platform.OS;
+
+// Keep the fetch implementation supplied by this React Native host.
+process.env.EXPO_PUBLIC_USE_RN_FETCH = '1';
