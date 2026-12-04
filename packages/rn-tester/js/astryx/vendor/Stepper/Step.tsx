@@ -402,6 +402,7 @@ const styles = stylex.create({
     backgroundColor: colorVars['--color-border'],
     '::before': {
       content: '""',
+      display: 'block',
       position: 'absolute',
       inset: 0,
       // Follows whatever the segment itself rounds to: the full pill of a
