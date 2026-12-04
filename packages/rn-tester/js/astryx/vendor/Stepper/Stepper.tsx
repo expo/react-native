@@ -141,6 +141,12 @@ export interface StepperProps extends BaseProps<HTMLOListElement> {
   horizontalOptions?: StepperHorizontalOptions;
 }
 
+// Reset the native ordered list's logical inset so each step can use its column
+const horizontalListSpacing: React.CSSProperties = {
+  marginBlock: 0,
+  paddingInlineStart: 0,
+};
+
 const styles = stylex.create({
   root: {
     // Horizontal consumer styles live on the frame. Explicit inheritance keeps
@@ -453,7 +459,7 @@ export function Stepper({
   // Vertical Stepper has no frame, so its list remains both roots as before.
   const listXstyle = isHorizontal ? undefined : xstyle;
   const listClassName = isHorizontal ? undefined : className;
-  const listStyle = isHorizontal ? undefined : style;
+  const listStyle = isHorizontal ? horizontalListSpacing : style;
   const list = (
     <ol
       ref={rootRef}
