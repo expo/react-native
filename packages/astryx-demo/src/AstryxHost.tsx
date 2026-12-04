@@ -12,6 +12,7 @@ import {
   VIEWPORT_BLOCK_SIZE,
   VIEWPORT_INLINE_SIZE,
   installStylesheet,
+  resolveCssForElement,
 } from '../../rn-tester/js/astryx/css';
 import ScrollSafeAreaContext from '../../rn-tester/js/astryx/ScrollSafeArea';
 import {PageViewportContext} from '../../rn-tester/js/astryx/overlay/TopLayerElement';
@@ -83,6 +84,15 @@ function AstryxHost({
   const documentHeight = viewport?.height ?? viewportHeight;
   const viewportWidth = declared.width;
   const viewportBlockSize = documentHeight ?? declared.height;
+  const themeVars = resolveCssForElement(
+    themeDescriptor,
+    themeDescriptor.states,
+    {width: viewportWidth, height: viewportBlockSize},
+  ).vars;
+  const nativeThemeProps = React.useMemo(
+    () => stylex.props(nativeTheme.tokens(themeVars)),
+    [themeVars],
+  );
   const style = {
     ...(fill ? pageSurface : surface),
     ...(fill && documentHeight != null
@@ -131,7 +141,7 @@ function AstryxHost({
       <PageViewportContext.Provider value={pageViewport}>
         <ScrollSafeAreaContext value={scrollSafeArea ?? NO_SCROLL_SAFE_AREA}>
           <div
-            {...stylex.props(nativeTheme.tokens)}
+            {...nativeThemeProps}
             ref={surfaceRef}
             data-astryx-viewport="true"
             experimental_environmentSafeAreaInsets={viewport?.safeAreaInsets}
@@ -191,7 +201,19 @@ installStylesheet(resetCss);
 // consumer to import rather than injecting at runtime
 installStylesheet(themeCss);
 
-const nativeTheme = stylex.create({tokens: neutralTheme.tokens});
+const themeDescriptor = {
+  tag: 'div',
+  classes: [],
+  attributes: {'data-astryx-theme': neutralTheme.name},
+  states: {},
+  parent: null,
+};
+const nativeTheme = stylex.create({
+  tokens: (vars: Readonly<Record<string, unknown>> | null) => ({
+    ...neutralTheme.tokens,
+    ...vars,
+  }),
+});
 
 // The docsite's `.viewport > :first-child` rule: a page's root is the
 // viewport's height, so a `Layout` of height "fill" can be the viewport. Where
