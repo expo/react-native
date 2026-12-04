@@ -224,6 +224,33 @@ describe('a region that scrolls in the block axis', () => {
 });
 
 describe("Astryx's Dialog, drawn inline", () => {
+  it('honors explicit clipping on its body', () => {
+    (globalThis as $FlowFixMe).Intl ??= {};
+    // $FlowFixMe[cannot-resolve-module] the vendored sources are TypeScript
+    const {Dialog} = require('../vendor/Dialog');
+    // $FlowFixMe[cannot-resolve-module] the vendored sources are TypeScript
+    const {Layout, LayoutContent} = require('../vendor/Layout');
+    const root = Fantom.createRoot();
+    Fantom.runTask(() => {
+      root.render(
+        jsx(Dialog, {
+          isOpen: true,
+          isInline: true,
+          onOpenChange: () => {},
+          maxHeight: 100,
+          children: jsx(Layout, {
+            height: 'fill',
+            content: jsx(LayoutContent, {
+              style: {overflow: 'hidden'},
+              children: jsx('div', {style: {height: 300}}),
+            }),
+          }),
+        }) as $FlowFixMe,
+      );
+    });
+    expect(scrollViewsIn(root)).toBe(0);
+  });
+
   it('scrolls its body between its header and its footer', () => {
     // Fantom's Hermes is built without `Intl`, which `utils/characters` reads
     // as it loads
