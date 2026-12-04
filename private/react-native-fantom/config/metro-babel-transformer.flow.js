@@ -16,14 +16,34 @@ import type {
 import MetroBabelTransformer from '@react-native/metro-babel-transformer';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
+
+const tester = path.resolve(__dirname, '../../../packages/rn-tester');
+const astryxDirectories = [
+  path.join(tester, 'js/astryx') + path.sep,
+  path.join(tester, 'js/examples/Astryx') + path.sep,
+];
 
 const transform: BabelTransformer['transform'] = (
   args: BabelTransformerArgs,
 ) => {
+  const filename = path.resolve(args.options.projectRoot, args.filename);
+  const isAstryx = astryxDirectories.some(directory =>
+    filename.startsWith(directory),
+  );
   const processedArgs = {
     ...args,
     plugins: [
       ...(args.plugins ?? []),
+      ...(isAstryx
+        ? [
+            [
+              require.resolve('@babel/plugin-transform-react-jsx'),
+              {runtime: 'automatic', importSource: 'astryx-jsx'},
+            ],
+            require.resolve('@react-native/stylex/babel'),
+          ]
+        : []),
       require('./babel-plugins/inject-debugger-statements-in-tests'),
       ...(args.options.customTransformOptions?.collectCoverage === 'true'
         ? [
