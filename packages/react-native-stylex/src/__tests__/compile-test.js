@@ -73,6 +73,20 @@ describe('values', () => {
     });
   });
 
+  test('defers mixed percentage lengths to Yoga', () => {
+    expect(lower({width: 'calc(100% - 8px)'}).result.nativeStyle.r).toEqual({
+      width: 'calc(100% - 8px)',
+    });
+  });
+
+  test('forwards line clamping to the native block', () => {
+    expect(style({
+      display: '-webkit-box',
+      overflow: 'hidden',
+      WebkitLineClamp: 2,
+    })).toEqual({display: 'block', overflow: 'hidden', lineClamp: 2});
+  });
+
   test('colors convert to sRGB as css-color-4 and -5 define them', () => {
     const rgba = text => serializeColor(parseColor(text));
     expect(rgba('rebeccapurple')).toBe('rgba(102, 51, 153, 1)');
@@ -161,14 +175,12 @@ describe('values', () => {
     const {result, reports} = lower({
       clipPath: 'circle(50%)',
       border: '1px solid red',
-      width: 'calc(100% - 8px)',
       opacity: 0.5,
     });
     expect(result.style).toEqual({opacity: 0.5});
     expect(reports).toEqual([
       'clipPath: clipPath is not supported: React Native has no clip paths',
       'border: border is not supported by StyleX: use borderWidth, borderStyle and borderColor',
-      'width: width: "calc(100% - 8px)" mixes units React Native layout cannot combine',
     ]);
   });
 });

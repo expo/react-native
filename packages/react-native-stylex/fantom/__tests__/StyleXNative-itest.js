@@ -45,6 +45,53 @@ function renderedProp(root: Fantom.Root, prop: string): Array<unknown> {
   return values;
 }
 
+describe('container-relative lengths', () => {
+  const styles = stylex.create({
+    queryContainer: {containerType: 'inline-size', paddingInline: 10},
+    relative: {width: 'calc(50cqi - 5px)', height: 10},
+    mixed: {
+      '--gutter': '1rem',
+      width: 'calc(100% - var(--gutter))',
+      height: 10,
+    },
+    literal: {width: 'calc(50% + 7px)', height: 10},
+  });
+
+  test('resolves container units against the ancestor content box after resizing', () => {
+    const root = Fantom.createRoot({viewportWidth: 400, viewportHeight: 200});
+    const ref = React.createRef<ViewRef>();
+    function Fixture({size}: {size: number}): React.Node {
+      return (
+        <View style={{width: size}} {...stylex.props(styles.queryContainer)}>
+          <View ref={ref} {...stylex.props(styles.relative)} />
+        </View>
+      );
+    }
+    Fantom.runTask(() => root.render(<Fixture size={200} />));
+    expect(width(ref)).toBe(85);
+    Fantom.runTask(() => root.render(<Fixture size={300} />));
+    expect(width(ref)).toBe(135);
+    root.destroy();
+  });
+
+  test('passes mixed percentage lengths to Yoga after resolving custom properties', () => {
+    const root = Fantom.createRoot();
+    const token = React.createRef<ViewRef>();
+    const literal = React.createRef<ViewRef>();
+    Fantom.runTask(() =>
+      root.render(
+        <View style={{width: 200}}>
+          <View ref={token} {...stylex.props(styles.mixed)} />
+          <View ref={literal} {...stylex.props(styles.literal)} />
+        </View>,
+      ),
+    );
+    expect(width(token)).toBe(184);
+    expect(width(literal)).toBe(107);
+    root.destroy();
+  });
+});
+
 describe('static styles', () => {
   const styles = stylex.create({
     wide: {width: 20, height: 5},

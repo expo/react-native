@@ -28,6 +28,7 @@ struct ValueContext {
   float viewportWidth{0};
   float viewportHeight{0};
   float fontSize{14};
+  std::function<float(bool blockAxis)> containerSize;
 };
 
 /*
