@@ -3,11 +3,7 @@ ENV['RNS_GAMMA_ENABLED'] = '1'
 require Pod::Executable.execute_command('node', ['-p',
   'require.resolve("react-native/scripts/react_native_pods.rb", {paths: [process.argv[1]]})',
   __dir__]).strip
-# Expo modules (the module system, expo-image, expo-linking, expo-constants,
-# expo-glass-effect) come from the local expo checkout, the way RN Tester takes
-# them: the autolinking entry is required straight from it, and the search path
-# is this repository's node_modules, where scripts/link-expo.js linked them.
-require File.expand_path('../../../../expo/packages/expo/scripts/autolinking.rb', __dir__)
+require File.expand_path('../../../node_modules/expo/scripts/autolinking.rb', __dir__)
 
 # Expo modules on main require iOS 16.4
 platform :ios, '16.4'
