@@ -19,8 +19,8 @@
  * `grapheme` is the Intl granularity name for a user-perceived character.
  */
 const characterSegmenter =
-  typeof Intl.Segmenter === 'function'
-    ? new Intl.Segmenter(undefined, {granularity: 'grapheme'})
+  typeof globalThis.Intl?.Segmenter === 'function'
+    ? new globalThis.Intl.Segmenter(undefined, {granularity: 'grapheme'})
     : null;
 
 /**
