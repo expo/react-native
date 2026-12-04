@@ -113,9 +113,16 @@ void ScrollViewShadowNode::extendContentOverOverflowIfNeeded() {
     if (overflow <= 0 || childNode->isPublished()) {
       continue;
     }
-    const Float padding = horizontal
-        ? metrics.contentInsets.right - metrics.borderWidth.right
-        : metrics.contentInsets.bottom - metrics.borderWidth.bottom;
+    auto endPadding = [horizontal](const LayoutMetrics& layout) {
+      return horizontal
+          ? layout.contentInsets.right - layout.borderWidth.right
+          : layout.contentInsets.bottom - layout.borderWidth.bottom;
+    };
+    Float padding = endPadding(metrics);
+    const auto& content = childNode->getLayoutableChildNodes();
+    if (content.size() == 1) {
+      padding += endPadding(content.front()->getLayoutMetrics());
+    }
     if (horizontal) {
       metrics.frame.size.width += overflow + padding;
       metrics.overflowInset.right = 0;

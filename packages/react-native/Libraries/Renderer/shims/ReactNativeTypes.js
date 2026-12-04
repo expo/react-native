@@ -106,6 +106,7 @@ export type ViewConfig = Readonly<{
   uaStyle?:
     | {[key: string]: unknown}
     | ((props: {[key: string]: unknown}) => ?{[key: string]: unknown}),
+  resolveUAStyle?: (props: {[key: string]: unknown}) => ?{[key: string]: unknown},
 }>;
 
 export type PartialViewConfig = Readonly<{
@@ -120,6 +121,7 @@ export type PartialViewConfig = Readonly<{
   recordNodeName?: ViewConfig['recordNodeName'],
   resolveUIViewClassName?: ViewConfig['resolveUIViewClassName'],
   uaStyle?: ViewConfig['uaStyle'],
+  resolveUAStyle?: ViewConfig['resolveUAStyle'],
 }>;
 
 type InspectorDataProps = Readonly<{
