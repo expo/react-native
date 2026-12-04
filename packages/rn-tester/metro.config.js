@@ -10,6 +10,8 @@
 
 'use strict';
 
+const {withLinkedStyleX} = require('./stylex-metro');
+
 const {getDefaultConfig} = require('@react-native/metro-config');
 const {mergeConfig} = require('metro-config');
 const fs = require('node:fs');
@@ -168,12 +170,6 @@ const config = {
           filePath: path.resolve(__dirname, 'js/astryx/react-dom-shim.js'),
         };
       }
-      if (moduleName === '@stylexjs/stylex') {
-        return {
-          type: 'sourceFile',
-          filePath: path.resolve(__dirname, 'js/astryx/stylex-rn.js'),
-        };
-      }
       // A vendored source or an icon package that builds an element with
       // `React.createElement` gets a React whose createElement routes
       // intrinsics through the Astryx JSX runtime, as Babel does for JSX; see
@@ -242,7 +238,7 @@ const config = {
             type: 'sourceFile',
             filePath: path.join(
               path.resolve(__dirname, 'js/astryx'),
-              'native-css/useMediaQuery.js',
+              'overlay/useDocumentMediaQuery.js',
             ),
           };
         }
@@ -253,4 +249,4 @@ const config = {
   },
 };
 
-module.exports = mergeConfig(getDefaultConfig(__dirname), config);
+module.exports = withLinkedStyleX(mergeConfig(getDefaultConfig(__dirname), config));

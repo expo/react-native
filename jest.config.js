@@ -28,6 +28,11 @@ module.exports = {
   },
   resolver: './packages/jest-preset/jest/resolver.js',
   moduleNameMapper: {
+    '^react$': '<rootDir>/node_modules/react',
+    '^react/(.*)$': '<rootDir>/node_modules/react/$1',
+    '^react-native$': '<rootDir>/packages/react-native/index.js',
+    '^react-native/(Libraries|src)/(.*)$':
+      '<rootDir>/packages/react-native/$1/$2',
     // `resolver.js` strips `exports`, so alias these subpaths to their `src/` impl.
     '^react-native/react-private-interface$':
       '<rootDir>/packages/react-native/src/react-private-interface.js',
@@ -38,7 +43,7 @@ module.exports = {
     // The vendored Astryx sources import StyleX and react-dom by their
     // published names; Metro resolves both to the fork's runtime (see
     // packages/rn-tester/metro.config.js), and so does Jest
-    '^@stylexjs/stylex$': '<rootDir>/packages/rn-tester/js/astryx/stylex-rn.js',
+    '^@stylexjs/stylex$': '<rootDir>/packages/react-native-stylex/src/index.js',
     '^(\\.\\./)+utils/pressFeedback$':
       '<rootDir>/packages/rn-tester/js/astryx/pressFeedback-shim.js',
     '^react-dom(/client)?$':
@@ -48,7 +53,10 @@ module.exports = {
     '^astryx-jsx/jsx-dev-runtime$':
       '<rootDir>/packages/rn-tester/js/astryx/jsx-runtime.js',
   },
-  setupFiles: ['./packages/jest-preset/jest/local-setup.js'],
+  setupFiles: [
+    './packages/jest-preset/jest/local-setup.js',
+    './jest/linked-packages-setup.js',
+  ],
   fakeTimers: {
     enableGlobally: true,
     legacyFakeTimers: false,

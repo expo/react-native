@@ -77,4 +77,19 @@ const config /*: InputConfigT */ = {
 
 const mergedConfig /*: ConfigT */ = mergeConfig(rnTesterConfig, config);
 
-module.exports = mergedConfig;
+const {withLinkedStyleX} = require('../../../packages/rn-tester/stylex-metro');
+const linkedConfig = withLinkedStyleX(mergedConfig);
+const resolveLinked = linkedConfig.resolver.resolveRequest;
+linkedConfig.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (
+    moduleName === 'astryx-jsx/jsx-runtime' ||
+    moduleName === 'astryx-jsx/jsx-dev-runtime'
+  ) {
+    return {
+      type: 'sourceFile',
+      filePath: path.resolve(__dirname, '../../../packages/rn-tester/js/astryx/jsx-runtime.js'),
+    };
+  }
+  return resolveLinked(context, moduleName, platform);
+};
+module.exports = linkedConfig;
