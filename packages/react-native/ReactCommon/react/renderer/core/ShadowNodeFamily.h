@@ -145,6 +145,15 @@ class ShadowNodeFamily final : public jsi::NativeState {
   InstanceHandle::Shared getInstanceHandle() const;
   void setInstanceHandle(InstanceHandle::Shared &instanceHandle);
 
+  /*
+   * The family of the nodes' parent, or null for a root or a family not yet
+   * appended to a parent.
+   */
+  ShadowNodeFamily::Weak getParent() const
+  {
+    return parent_;
+  }
+
   /**
    * Calls the callback set by onFamilyDestroyed.
    */
