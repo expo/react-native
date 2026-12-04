@@ -497,7 +497,7 @@ function sheetVarsUnderStylex(
 
 // `resolveInherited`, once for each style, scope and set of declarations
 function sharedResolveInherited(
-  style: ?{[key: string]: unknown},
+  style: ?{readonly [key: string]: unknown},
   declaredVars: ?{[key: string]: unknown},
   inheritedScope: ?VarScope,
 ): ReturnType<typeof resolveInherited> {
@@ -1058,14 +1058,14 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
     declared: ?{[key: string]: unknown},
     scope: ?VarScope,
     styleIn: unknown,
-    styleOut: ?{[key: string]: unknown},
+    styleOut: ?{readonly [key: string]: unknown},
   }>(null);
   const previousInherited = inheritedRef.current;
   const reusesScope =
     previousInherited != null &&
     previousInherited.inherited === baseScope &&
     sameEntries(previousInherited.declared, mergedVars);
-  let resolvedStyle: ?{[key: string]: unknown};
+  let resolvedStyle: ?{readonly [key: string]: unknown};
   let scope: ?VarScope;
   if (
     reusesScope &&
@@ -1248,12 +1248,10 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
       ...css.strongStyle,
       ...inlineStyleOverride(styleProp, __stylexStyle),
     };
-    for (const name of Object.keys(higherPriority)) {
-      if (resolvedStyle == null || !Object.hasOwn(resolvedStyle, name)) {
-        delete higherPriority[name];
-      }
-    }
-    const names = propertiesOutrankedBy(higherPriority);
+    const rules = inlineCustomProperties(higherPriority)?.style ?? higherPriority;
+    const {style: higherStyle} = resolveInherited(rules, null, scope);
+    const names: Array<string> =
+      higherStyle == null ? [] : propertiesOutrankedBy(higherStyle);
     if (__astryxTag === 'td' || __astryxTag === 'th') {
       // The table adapter assigns width from its grid track.
       names.push('width', 'minWidth', 'maxWidth');
@@ -1819,7 +1817,8 @@ function scrollContainerStyles(
   const flattened: ?{[key: string]: unknown} = StyleSheet.flatten(
     style as $FlowFixMe,
   );
-  const flat = flattened ?? (scrollLayoutByDefault ? {} : null);
+  const flat: ?{[key: string]: unknown} =
+    flattened ?? (scrollLayoutByDefault ? {} : null);
   if (flat == null) {
     return null;
   }
