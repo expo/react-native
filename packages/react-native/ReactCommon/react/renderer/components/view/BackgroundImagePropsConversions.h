@@ -29,7 +29,7 @@ void parseUnprocessedBackgroundImageString(const std::string &value, std::vector
 
 inline void fromRawValue(const PropsParserContext &context, const RawValue &value, std::vector<BackgroundImage> &result)
 {
-  if (ReactNativeFeatureFlags_DO_NOT_USE::enableNativeCSSParsing()) {
+  if (value.hasType<std::string>() || ReactNativeFeatureFlags_DO_NOT_USE::enableNativeCSSParsing()) {
     if (value.hasType<std::string>()) {
       parseUnprocessedBackgroundImageString((std::string)value, result);
     } else if (value.hasType<std::vector<RawValue>>()) {

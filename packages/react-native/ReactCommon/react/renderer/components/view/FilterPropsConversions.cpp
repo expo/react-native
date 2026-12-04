@@ -424,7 +424,8 @@ void fromRawValue(
     const PropsParserContext& context,
     const RawValue& value,
     std::vector<FilterFunction>& result) {
-  if (ReactNativeFeatureFlags::enableNativeCSSParsing()) {
+  if (value.hasType<std::string>() ||
+      ReactNativeFeatureFlags::enableNativeCSSParsing()) {
     parseUnprocessedFilter(context, value, result);
   } else {
     parseProcessedFilter(context, value, result);
