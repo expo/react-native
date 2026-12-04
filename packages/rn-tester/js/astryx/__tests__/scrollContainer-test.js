@@ -13,9 +13,9 @@
 /**
  * A block with `overflow: auto` grows to its content instead of scrolling
  * inside the page; only an explicit `overflow-x: auto` scrolls, sideways, as
- * the content of a horizontal native scroll view, which takes the box's
- * sizing and paint while the element keeps its padding and its children's
- * layout. See DOM-CSS-LIMITATION(no-nested-vertical-scroll) in jsx-runtime.js.
+ * through a native scroll view inside the element. The element keeps its
+ * sizing and paint, and the scroll content keeps its padding and layout.
+ * See DOM-CSS-LIMITATION(no-nested-vertical-scroll) in jsx-runtime.js.
  */
 
 import {jsx} from '../jsx-runtime';
@@ -144,10 +144,10 @@ describe('a block with overflow-x auto', () => {
     expect(scroll.props.alwaysBounceVertical).not.toBe(true);
   });
 
-  it('gives the scroll view the box and keeps the layout on the element', () => {
+  it('keeps the box on the element and scrolls its padded content', () => {
     const tree = renderTree(strip);
     const scroll = find(tree, 'RCTScrollView');
-    const viewport = flatten(scroll.props.style);
+    const viewport = flatten(find(tree, 'div').props.style);
     expect(viewport).toMatchObject({
       flex: 1,
       minHeight: 0,
@@ -175,7 +175,7 @@ describe('a block with overflow-x auto', () => {
     const scroll = find(tree, 'RCTScrollView');
     expect(scroll).not.toBeNull();
     expect(scroll.props.horizontal).toBe(true);
-    const viewport = flatten(scroll.props.style);
+    const viewport = flatten(find(tree, 'div').props.style);
     expect(viewport.minHeight).toBe(200);
     expect(viewport.height).toBe(undefined);
     expect(viewport.width).toBe(240);

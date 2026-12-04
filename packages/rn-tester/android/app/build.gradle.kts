@@ -214,3 +214,8 @@ afterEvaluate {
       .getByName("createBundleReleaseJsAndAssets")
       .dependsOn(":packages:react-native:ReactAndroid:buildCodegenCLI")
 }
+
+// Pure C++ dependencies use the same source-built Codegen CLI as the app.
+tasks
+    .matching { it.name.startsWith("generate_") && it.name.endsWith("CodegenSchemaFromJavaScript") }
+    .configureEach { dependsOn(":packages:react-native:ReactAndroid:buildCodegenCLI") }
