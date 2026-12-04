@@ -237,6 +237,33 @@ TEST_F(NativeStyleHooksTest, NullConditionalTokensPreserveApplicableValues) {
   EXPECT_FLOAT_EQ(committedOpacity(tree), 0.5f);
 }
 
+TEST_F(NativeStyleHooksTest, HigherLayerOwnsTheOmittedProperty) {
+  auto& tree = startSurface(15);
+  auto view = uiManager_->createNode(
+      151,
+      "View",
+      15,
+      RawProps(folly::dynamic::object(
+          "nativeStyle",
+          folly::dynamic::object("style", darkHandle_)(
+              "omit", folly::dynamic::array("opacity")))("opacity", 0.75)),
+      nullptr);
+  ASSERT_EQ(commitChildren(tree, {view}), ShadowTree::CommitStatus::Succeeded);
+  EXPECT_FLOAT_EQ(committedOpacity(tree), 0.75f);
+  const auto& rendered = static_cast<const ViewShadowNode&>(
+      *tree.getCurrentRevision().rootShadowNode->getChildren().front());
+  EXPECT_FLOAT_EQ(rendered.getLayoutMetrics().frame.size.width, 10.0f);
+
+  nativeStyle_->setEnvironment(folly::dynamic::object("colorScheme", "dark"));
+  EXPECT_FLOAT_EQ(committedOpacity(tree), 0.75f);
+
+  auto& registry = nativeStyle_->registry();
+  const auto pressed = registry.find(handle_);
+  ASSERT_TRUE(pressed->answersPress());
+  EXPECT_FALSE(
+      registry.without(pressed, folly::dynamic::array("opacity"))->answersPress());
+}
+
 // An empty root that a later hook cancels leaves the views that stay mounted
 // with their records
 TEST_F(NativeStyleHooksTest, CancelledEmptyCommitKeepsRecords) {

@@ -12,7 +12,7 @@
 
 import type {ElementPropsResult} from './StyleX';
 
-import {__elementBase, __elementStyle, __native} from './StyleX';
+import {__elementBase, __elementStyle, __native, __nativeBinding} from './StyleX';
 import * as React from 'react';
 import {StyleSheet} from 'react-native';
 // The intrinsic elements' user-agent styles, in their view configs, which no
@@ -110,6 +110,23 @@ export function createJSXRuntime(options: RuntimeOptions = {}): JSXRuntime {
     hostProps = native
       ? withNativeBase(hostProps, nativeBaseFor(type))
       : withBase(hostProps, baseFor(type));
+    if (Array.isArray(hostProps.$$stylexPriority)) {
+      const {$$stylexPriority: omit, ...rest} = hostProps;
+      const style = rest.nativeStyle;
+      hostProps = native
+        ? {
+            ...rest,
+            nativeStyle: {style, omit},
+            $$display: omit.includes('display') ? undefined : rest.$$display,
+            $$press:
+              rest.$$press === true &&
+              __nativeBinding()?.styleAnswersPress(
+                Array.isArray(style) ? style[0] : style,
+                omit,
+              ) === true,
+          }
+        : rest;
+    }
     if (
       type === 'button' &&
       (native ? hostProps.$$press === true : answersPress(hostProps.nativeStyle))

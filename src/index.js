@@ -35,6 +35,8 @@ export {
   __nativeBinding,
   __ns,
   __props,
+  __rawRootToken,
+  __styleProperties,
   __static,
   attrs,
   create,

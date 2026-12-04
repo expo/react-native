@@ -146,6 +146,46 @@ jsi::Object NativeStyle::createBinding(
             : jsi::Value::null();
       });
 
+  define(
+      runtime,
+      binding,
+      "styleAnswersPress",
+      2,
+      [nativeStyle](jsi::Runtime& runtime, const jsi::Value* arguments) {
+        auto& registry = nativeStyle->registry();
+        const auto value = jsi::dynamicFromValue(runtime, arguments[0]);
+        auto compiled = value.isObject()
+            ? registry.transient(value)
+            : registry.find(handleOf(arguments[0]));
+        compiled = registry.without(
+            std::move(compiled), jsi::dynamicFromValue(runtime, arguments[1]));
+        return jsi::Value(compiled != nullptr && compiled->answersPress());
+      });
+
+  define(
+      runtime,
+      binding,
+      "styleProperties",
+      1,
+      [nativeStyle](jsi::Runtime& runtime, const jsi::Value* arguments) {
+        auto compiled = nativeStyle->registry().find(handleOf(arguments[0]));
+        folly::dynamic properties = folly::dynamic::object();
+        if (compiled != nullptr) {
+          for (const auto& [key, value] : compiled->props.items()) {
+            properties[key] = true;
+          }
+          if (const auto* refs = compiled->payload.isObject()
+                  ? compiled->payload.get_ptr("r")
+                  : nullptr;
+              refs != nullptr && refs->isObject()) {
+            for (const auto& [key, value] : refs->items()) {
+              properties[key] = true;
+            }
+          }
+        }
+        return jsi::valueFromDynamic(runtime, properties);
+      });
+
   // Compiles namespaces that travel with a view's props (dynamic styles
   // JavaScript compiled) and returns what the element needs besides them, as
   // `combineStyles` does, with the displays of the style and its boxes, which

@@ -38,7 +38,10 @@ StyleProp readNativeStyle(
   if (!raw) {
     return {};
   }
-  auto value = static_cast<folly::dynamic>(*raw);
+  const auto payload = static_cast<folly::dynamic>(*raw);
+  const auto* nested = payload.isObject() ? payload.get_ptr("style") : nullptr;
+  const auto& value = nested != nullptr ? *nested : payload;
+  const auto* omitted = nested != nullptr ? payload.get_ptr("omit") : nullptr;
   // A handle, or a handle and the values of its dynamic styles' slots
   const bool withValues =
       value.isArray() && !value.empty() && value[0].isNumber();
@@ -50,6 +53,9 @@ StyleProp readNativeStyle(
     if (compiled == nullptr) {
       LOG(ERROR) << "StyleX: no style registered as " << handle;
       return {.present = true};
+    }
+    if (omitted != nullptr) {
+      compiled = registry.without(std::move(compiled), *omitted);
     }
     if (withValues) {
       folly::dynamic values = folly::dynamic::array();
@@ -68,6 +74,9 @@ StyleProp readNativeStyle(
     auto compiled = registry.transient(value);
     if (compiled == nullptr) {
       return {.present = true};
+    }
+    if (omitted != nullptr) {
+      compiled = registry.without(std::move(compiled), *omitted);
     }
     const auto* values = value.get_ptr("v");
     return {

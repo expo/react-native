@@ -38,7 +38,8 @@ bool answersPress(const folly::dynamic& payload) {
     return false;
   }
   for (const auto& variant : *variants) {
-    if (variant.isArray() && !variant.empty() && variant[0].isArray() &&
+    if (variant.isArray() && variant.size() == 2 && variant[1].isObject() &&
+        !variant[1].empty() && variant[0].isArray() &&
         !variant[0].empty() && variant[0][0].isNumber() &&
         (integer(variant[0][0]) & 3) != 0) {
       return true;
@@ -120,6 +121,10 @@ CompiledStyle::~CompiledStyle() {
 
 size_t CompiledStyle::live() {
   return liveStyles.load(std::memory_order_relaxed);
+}
+
+bool CompiledStyle::answersPress() const {
+  return payload.isObject() && facebook::react::answersPress(payload);
 }
 
 Props::Shared CompiledStyle::parsedFor(
@@ -434,6 +439,56 @@ std::shared_ptr<const CompiledStyle> NativeStyleRegistry::transient(
     return source;
   }
   return keep(handle, overBaseLocked(*source, handle, base->second));
+}
+
+std::shared_ptr<const CompiledStyle> NativeStyleRegistry::without(
+    std::shared_ptr<const CompiledStyle> source,
+    const folly::dynamic& names) {
+  if (source == nullptr || !names.isArray() || names.empty()) {
+    return source;
+  }
+  const auto handle = hash(
+      "o:" + std::to_string(source->handle) + ":" + folly::toJson(names));
+  std::lock_guard lock(mutex_);
+  if (auto found = styles_.find(handle); found != styles_.end()) {
+    return found->second;
+  }
+  auto filtered = std::make_shared<CompiledStyle>();
+  filtered->handle = handle;
+  filtered->cacheable = source->cacheable;
+  filtered->props = source->props;
+  filtered->base = source->base;
+  filtered->payload = source->payload;
+  filtered->slots = source->slots;
+  auto remove = [&](folly::dynamic* values) {
+    if (values != nullptr && values->isObject()) {
+      for (const auto& name : names) {
+        if (name.isString()) {
+          values->erase(name);
+        }
+      }
+    }
+  };
+  remove(&filtered->props);
+  if (filtered->payload.isObject()) {
+    remove(filtered->payload.get_ptr("r"));
+    if (auto* variants = filtered->payload.get_ptr("v");
+        variants != nullptr && variants->isArray()) {
+      for (auto& entry : *variants) {
+        if (entry.isArray() && entry.size() == 2) {
+          remove(&entry[1]);
+        }
+      }
+    }
+  }
+  if (filtered->props == source->props && filtered->payload == source->payload) {
+    return source;
+  }
+  filtered->input = NativeStyle::parse(filtered->payload);
+  if (filtered->cacheable) {
+    styles_[handle] = filtered;
+  }
+  return filtered;
 }
 
 std::shared_ptr<CompiledStyle> NativeStyleRegistry::overBaseLocked(

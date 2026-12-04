@@ -131,6 +131,8 @@ type NativeBinding = {
   readonly registerStyleBase: (initial: {...}, handles: ReadonlyArray<number>) => number,
   readonly elementStyle: (handle: number, base: number) => unknown,
   readonly styleProps: (handle: number) => ?{readonly [key: string]: unknown},
+  readonly styleAnswersPress: (style: unknown, omit: Array<unknown>) => boolean,
+  readonly styleProperties: (handle: number) => {readonly [key: string]: true},
   readonly transientStyle: (payload: unknown) => unknown,
   readonly styleRegistryStats: () => {readonly [key: string]: number},
   readonly setRootTokens: (tokens: {readonly [key: string]: unknown}) => void,
@@ -328,6 +330,23 @@ export function __static(
 }
 
 const staticProps: Map<number, ?{readonly [key: string]: unknown}> = new Map();
+const styleProperties: Map<number, {readonly [key: string]: true}> = new Map();
+
+/** Properties declared unconditionally, including references to tokens. */
+export function __styleProperties(
+  nativeStyle: unknown,
+): ?{readonly [key: string]: true} {
+  const handle = Array.isArray(nativeStyle) ? nativeStyle[0] : nativeStyle;
+  if (binding == null || typeof handle !== 'number') {
+    return null;
+  }
+  let properties = styleProperties.get(handle);
+  if (properties === undefined) {
+    properties = binding.styleProperties(handle);
+    styleProperties.set(handle, properties);
+  }
+  return properties;
+}
 
 /**
  * The props a `props()` result's styles set unconditionally, for code that
@@ -953,6 +972,11 @@ let varSequence = 0;
 // The values `defineVars` declared, by custom property name, which a theme
 // restores for the variables it does not override
 const rawDefaults: {[key: string]: unknown} = {};
+
+/** The authored default of a custom property, before native compilation. */
+export function __rawRootToken(name: string): unknown {
+  return rawDefaults[name];
+}
 
 /**
  * `stylex.defineVars()`: references to custom properties whose defaults apply

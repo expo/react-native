@@ -36,6 +36,7 @@ struct CompiledStyle {
 
   // How many compiled styles exist, for tests of what the registry keeps
   static size_t live();
+  bool answersPress() const;
 
   int64_t handle{0};
   // Whether views share the props `parsedFor` makes: not for a transient
@@ -125,6 +126,11 @@ class NativeStyleRegistry {
   folly::dynamic element(int64_t handle, int64_t base);
 
   std::shared_ptr<const CompiledStyle> find(int64_t handle);
+
+  // Exclude properties owned by a higher cascade layer or a host adapter.
+  std::shared_ptr<const CompiledStyle> without(
+      std::shared_ptr<const CompiledStyle> source,
+      const folly::dynamic& names);
 
   // The style of namespaces that travel with a view's props, `{ns: [id or
   // [keys, entries], ...], b: base, p: "before" or "after"}`: dynamic styles
