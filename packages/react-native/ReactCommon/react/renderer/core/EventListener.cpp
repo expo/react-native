@@ -7,38 +7,52 @@
 
 #include "EventListener.h"
 
+#include <algorithm>
 #include <mutex>
 
 namespace facebook::react {
 
 bool EventListenerContainer::willDispatchEvent(const RawEvent& event) {
-  std::shared_lock lock(mutex_);
-
-  bool handled = false;
-  for (const auto& listener : eventListeners_) {
-    handled = (*listener)(event);
-    if (handled) {
-      break;
+  std::shared_ptr<const Listeners> listeners;
+  {
+    std::shared_lock lock(mutex_);
+    listeners = eventListeners_;
+  }
+  if (listeners == nullptr) {
+    return false;
+  }
+  for (const auto& listener : *listeners) {
+    if ((*listener)(event)) {
+      return true;
     }
   }
-  return handled;
+  return false;
 }
 
 void EventListenerContainer::addListener(
     std::shared_ptr<const EventListener> listener) {
   std::unique_lock lock(mutex_);
-
-  eventListeners_.push_back(std::move(listener));
+  auto listeners = eventListeners_ != nullptr
+      ? std::make_shared<Listeners>(*eventListeners_)
+      : std::make_shared<Listeners>();
+  listeners->push_back(std::move(listener));
+  eventListeners_ = std::move(listeners);
 }
 
 void EventListenerContainer::removeListener(
     const std::shared_ptr<const EventListener>& listener) {
   std::unique_lock lock(mutex_);
-
-  auto it = std::find(eventListeners_.begin(), eventListeners_.end(), listener);
-  if (it != eventListeners_.end()) {
-    eventListeners_.erase(it);
+  if (eventListeners_ == nullptr) {
+    return;
   }
+  auto it =
+      std::find(eventListeners_->begin(), eventListeners_->end(), listener);
+  if (it == eventListeners_->end()) {
+    return;
+  }
+  auto listeners = std::make_shared<Listeners>(*eventListeners_);
+  listeners->erase(listeners->begin() + (it - eventListeners_->begin()));
+  eventListeners_ = std::move(listeners);
 }
 
 } // namespace facebook::react
