@@ -383,14 +383,29 @@ static BOOL RCTRunGeometryMatchesYogaFrame(CGRect frame, facebook::react::Rect y
   RCTTextLayoutManager *layoutManager = self.nativeTextLayoutManager;
   if (RCTRunOverflowsItsBox(_run) && layoutManager != nil) {
     CGRect runFrame = RCTCGRectFromRect(_run.frame);
-    auto measurement = [layoutManager measureAttributedString:_run.attributedString
-        paragraphAttributes:_run.paragraphAttributes
-        layoutContext:facebook::react::TextLayoutContext {}
-        layoutConstraints:facebook::react::LayoutConstraints{
-                              .maximumSize = {
-                                  std::numeric_limits<facebook::react::Float>::infinity(),
-                                  std::numeric_limits<facebook::react::Float>::infinity()}}];
-    trailing = MAX(0, ceil(measurement.size.width) - runFrame.size.width);
+    CGFloat contentWidth = 0;
+    // Reuse the layout-thread storage cached under unbounded width so mounting
+    // a `pre`/`nowrap` run does not re-shape it on the main thread just to
+    // compute trailing overflow.
+    NSTextStorage *cachedTextStorage = _run.runTag != 0 && !_run.paragraphAttributes.adjustsFontSizeToFit
+        ? [layoutManager cachedRunTextStorageForAttributedString:_run.attributedString width:CGFLOAT_MAX]
+        : nil;
+    if (cachedTextStorage != nil) {
+      NSLayoutManager *textLayoutManager = cachedTextStorage.layoutManagers.firstObject;
+      NSTextContainer *textContainer = textLayoutManager.textContainers.firstObject;
+      contentWidth = CGRectGetMaxX([textLayoutManager usedRectForTextContainer:textContainer]);
+    } else {
+      auto measurement =
+          [layoutManager measureAttributedString:_run.attributedString
+                             paragraphAttributes:_run.paragraphAttributes
+                                   layoutContext:facebook::react::TextLayoutContext {}
+                               layoutConstraints:facebook::react::LayoutConstraints{
+                                                     .maximumSize = {
+                                                         std::numeric_limits<facebook::react::Float>::infinity(),
+                                                         std::numeric_limits<facebook::react::Float>::infinity()}}];
+      contentWidth = measurement.size.width;
+    }
+    trailing = MAX(0, ceil(contentWidth) - runFrame.size.width);
   }
   self.frame = CGRectMake(
       containerBounds.origin.x - leading,
@@ -494,8 +509,9 @@ static BOOL RCTRunGeometryMatchesYogaFrame(CGRect frame, facebook::react::Rect y
   // measured, instead of converting, rebuilding and re-shaping it here on the
   // main thread. The cache is keyed by content, so a hit is the layout for
   // exactly this content at this width; a miss falls back to the rebuild path
-  // below.
-  NSTextStorage *cachedTextStorage = _run.runTag != 0
+  // below. Clamped and font-scaled runs are excluded from the cache.
+  NSTextStorage *cachedTextStorage = _run.runTag != 0 && _run.paragraphAttributes.maximumNumberOfLines == 0 &&
+          !_run.paragraphAttributes.adjustsFontSizeToFit
       ? [nativeTextLayoutManager cachedRunTextStorageForAttributedString:_run.attributedString width:frame.size.width]
       : nil;
   CGContextRef context = UIGraphicsGetCurrentContext();
@@ -693,20 +709,24 @@ static BOOL RCTRunGeometryMatchesYogaFrame(CGRect frame, facebook::react::Rect y
   const CGRect frame = self.containerFrame;
   const CGPoint offset = [self textOriginInRunView];
 
-  [nativeTextLayoutManager getLineRectGroupsWithAttributedString:_run.attributedString
-      paragraphAttributes:_run.paragraphAttributes
-      enumerateAttribute:RCTTextAttributesAccessibilityRoleAttributeName
-      frame:CGRectMake(0, 0, frame.size.width, frame.size.height)
-      usingBlock:^(NSArray<NSValue *> *lineRects, NSString *value) {
-        if (![value isEqualToString:@"link"]) {
-          return;
-        }
-        NSMutableArray<NSValue *> *shifted = [NSMutableArray arrayWithCapacity:lineRects.count];
-        for (NSValue *rect in lineRects) {
-          [shifted addObject:[NSValue valueWithCGRect:CGRectOffset(rect.CGRectValue, offset.x, offset.y)]];
-        }
-        [groups addObject:shifted];
-      }];
+  [nativeTextLayoutManager
+      getLineRectGroupsWithAttributedString:_run.attributedString
+                        paragraphAttributes:_run.paragraphAttributes
+                         enumerateAttribute:RCTTextAttributesAccessibilityRoleAttributeName
+                                      frame:CGRectMake(0, 0, frame.size.width, frame.size.height)
+                                 usingBlock:^(NSArray<NSValue *> *lineRects, NSString *value) {
+                                   if (![value isEqualToString:@"link"]) {
+                                     return;
+                                   }
+                                   NSMutableArray<NSValue *> *shifted =
+                                       [NSMutableArray arrayWithCapacity:lineRects.count];
+                                   for (NSValue *rect in lineRects) {
+                                     [shifted
+                                         addObject:[NSValue valueWithCGRect:CGRectOffset(
+                                                                                rect.CGRectValue, offset.x, offset.y)]];
+                                   }
+                                   [groups addObject:shifted];
+                                 }];
 
   _cachedLinkRectGroups = groups;
   return _cachedLinkRectGroups;
@@ -960,11 +980,10 @@ static BOOL RCTRunGeometryMatchesYogaFrame(CGRect frame, facebook::react::Rect y
   // `getEventEmitterWithAttributeString:` lays the run out in a text container at
   // the origin, so the query point must be local to the run's frame.
   CGPoint localPoint = CGPointMake(point.x - frame.origin.x, point.y - frame.origin.y);
-  auto eventEmitter =
-      [nativeTextLayoutManager getEventEmitterWithAttributeString:_run.attributedString
-                                              paragraphAttributes:_run.paragraphAttributes
-                                                            frame:frame
-                                                          atPoint:localPoint];
+  auto eventEmitter = [nativeTextLayoutManager getEventEmitterWithAttributeString:_run.attributedString
+                                                              paragraphAttributes:_run.paragraphAttributes
+                                                                            frame:frame
+                                                                          atPoint:localPoint];
   return std::dynamic_pointer_cast<const facebook::react::TouchEventEmitter>(eventEmitter);
 }
 
