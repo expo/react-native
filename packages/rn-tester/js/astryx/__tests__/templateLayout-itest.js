@@ -20,6 +20,8 @@ import KanbanBoard from '../../../../astryx-demo/templates/kanban-board/page';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import OrderDetail from '../../../../astryx-demo/templates/detail-page/page';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
+import {Breadcrumbs, BreadcrumbItem} from '../vendor/Breadcrumbs';
+// $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {InternationalizationContext} from '../vendor/i18n/InternationalizationContext';
 import * as Fantom from '@react-native/fantom';
 import * as React from 'react';
@@ -92,6 +94,45 @@ test('the order actions fit on the heading row at 402 points', () => {
     expect(fulfill?.getBoundingClientRect().top).toBeLessThan(
       heading?.getBoundingClientRect().bottom ?? 0,
     );
+  } finally {
+    root.destroy();
+  }
+});
+
+test('only the breadcrumb after the first shows a separator', () => {
+  const root = Fantom.createRoot({viewportWidth: 402, viewportHeight: 758});
+  const screen = React.createRef<$FlowFixMe>();
+  try {
+    Fantom.runTask(() =>
+      root.render(
+        jsx('div', {
+          ref: screen,
+          children: jsx(InternationalizationContext.Provider, {
+            value: translations,
+            children: jsx(Breadcrumbs, {
+              children: [
+                jsx(BreadcrumbItem, {children: 'Home'}, 'home'),
+                jsx(
+                  BreadcrumbItem,
+                  {children: 'Packages', isCurrent: true},
+                  'packages',
+                ),
+              ],
+            }),
+          }),
+        }) as $FlowFixMe,
+      ),
+    );
+    Fantom.flushAllNativeEvents();
+    const [home, packages] = screen.current?.querySelectorAll('li') ?? [];
+    expect(home?.textContent).toContain('Home');
+    expect(packages?.textContent).toContain('Packages');
+    const homeSeparator = home?.firstElementChild;
+    const packagesSeparator = packages?.firstElementChild;
+    expect(homeSeparator?.textContent).toBe('/');
+    expect(packagesSeparator?.textContent).toBe('/');
+    expect(homeSeparator?.getBoundingClientRect().width ?? 0).toBe(0);
+    expect(packagesSeparator?.getBoundingClientRect().width).toBeGreaterThan(0);
   } finally {
     root.destroy();
   }
