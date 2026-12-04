@@ -1,0 +1,52 @@
+{
+  "name": "@react-native/stylex",
+  "version": "0.1.0",
+  "description": "StyleX for React Native: a build-time compiler, a native registry of compiled styles and native style primitives in Fabric's commit path",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/expo/react-native.git",
+    "directory": "packages/react-native-stylex"
+  },
+  "main": "src/index.js",
+  "react-native": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./babel": "./babel.js",
+    "./metro": "./metro.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "!src/__tests__",
+    "cpp",
+    "ios",
+    "babel.js",
+    "metro.js",
+    "ReactNativeStyleX.podspec",
+    "react-native.config.js"
+  ],
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*"
+  },
+  "dependencies": {
+    "@react-native/normalize-colors": "0.87.0-main"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2"
+  },
+  "codegenConfig": {
+    "name": "RNStyleXSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "StyleX": "RNStyleXModuleProvider"
+      }
+    },
+    "android": {
+      "javaPackageName": "expo.modules.stylex"
+    }
+  }
+}
