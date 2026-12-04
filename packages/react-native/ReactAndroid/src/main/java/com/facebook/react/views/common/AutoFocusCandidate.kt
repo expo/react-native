@@ -11,10 +11,10 @@ import android.view.View
 import android.view.ViewTreeObserver
 
 /**
- * A field's `autoFocus`, processed as HTML processes `autofocus`: the field becomes a candidate when
- * it is first attached, the candidate is flushed at the next rendering opportunity (the first draw
- * after the attach, when the mount that attached it has also hidden or shown its ancestors), and
- * the field is focused then only if it is being rendered. Otherwise the candidate is dropped.
+ * A field's `autoFocus`, processed as HTML processes `autofocus`: the field becomes a candidate
+ * when it is first attached, the candidate is flushed at the next rendering opportunity (the first
+ * draw after the attach, when the mount that attached it has also hidden or shown its ancestors),
+ * and the field is focused then only if it is being rendered. Otherwise the candidate is dropped.
  *
  * `display: none` mounts as an INVISIBLE view, and Android lets a view under an invisible ancestor
  * take focus, after which the keyboard comes up for a field nobody can see: a closed dialog's field

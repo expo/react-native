@@ -99,12 +99,10 @@ TEST_F(ShadowTreeRegistryTest, runsWorkAfterTheVisitReleasesItsLock) {
 TEST_F(ShadowTreeRegistryTest, runsWorkOnceTheOutermostVisitEnds) {
   Events events;
   registry_.visit(1, [&](const ShadowTree& /*shadowTree*/) {
-    otherRegistry_.enumerate(
-        [&](const ShadowTree& /*shadowTree*/, bool& stop) {
-          ShadowTreeRegistry::afterVisit(
-              [&]() { events.emplace_back("work"); });
-          stop = true;
-        });
+    otherRegistry_.enumerate([&](const ShadowTree& /*shadowTree*/, bool& stop) {
+      ShadowTreeRegistry::afterVisit([&]() { events.emplace_back("work"); });
+      stop = true;
+    });
     events.emplace_back("inner visit returned");
   });
   EXPECT_EQ(events, (Events{"inner visit returned", "work"}));
@@ -116,15 +114,13 @@ TEST_F(ShadowTreeRegistryTest, runsWorkQueuedByWorkAfterTheWorkAlreadyQueued) {
     ShadowTreeRegistry::afterVisit([&]() {
       events.emplace_back("first begins");
       registry_.visit(2, [&](const ShadowTree& /*shadowTree*/) {
-        ShadowTreeRegistry::afterVisit(
-            [&]() { events.emplace_back("third"); });
+        ShadowTreeRegistry::afterVisit([&]() { events.emplace_back("third"); });
       });
       events.emplace_back("first ends");
     });
     ShadowTreeRegistry::afterVisit([&]() { events.emplace_back("second"); });
   });
-  EXPECT_EQ(
-      events, (Events{"first begins", "first ends", "second", "third"}));
+  EXPECT_EQ(events, (Events{"first begins", "first ends", "second", "third"}));
 }
 
 TEST_F(ShadowTreeRegistryTest, runsTheRestOfTheWorkWhenWorkThrows) {

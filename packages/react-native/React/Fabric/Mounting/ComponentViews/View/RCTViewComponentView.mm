@@ -2670,12 +2670,11 @@ static void EXPRepositionFixedBackgroundsIn(UIView *view)
         }
       }
 
-      CGSize backgroundImageSize = [RCTBackgroundImageUtils
-          calculateBackgroundImageSize:backgroundPositioningArea
-                     itemIntrinsicSize:intrinsicSize
-                    itemHasNaturalSize:image != nil
-                        backgroundSize:backgroundSize
-                      backgroundRepeat:backgroundRepeat];
+      CGSize backgroundImageSize = [RCTBackgroundImageUtils calculateBackgroundImageSize:backgroundPositioningArea
+                                                                       itemIntrinsicSize:intrinsicSize
+                                                                      itemHasNaturalSize:image != nil
+                                                                          backgroundSize:backgroundSize
+                                                                        backgroundRepeat:backgroundRepeat];
 
       CALayer *itemLayer = nil;
 

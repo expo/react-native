@@ -47,8 +47,8 @@ StyleProp readNativeStyle(
       value.isArray() && !value.empty() && value[0].isNumber();
   if (value.isNumber() || withValues) {
     const auto& first = withValues ? value[0] : value;
-    auto handle = first.isInt() ? first.asInt()
-                                : static_cast<int64_t>(first.asDouble());
+    auto handle =
+        first.isInt() ? first.asInt() : static_cast<int64_t>(first.asDouble());
     auto compiled = registry.find(handle);
     if (compiled == nullptr) {
       LOG(ERROR) << "StyleX: no style registered as " << handle;
@@ -81,8 +81,8 @@ StyleProp readNativeStyle(
     const auto* values = value.get_ptr("v");
     return {
         .present = true,
-        .input = values != nullptr ? compiled->inputWith(*values)
-                                   : compiled->input,
+        .input =
+            values != nullptr ? compiled->inputWith(*values) : compiled->input,
         .compiled = compiled};
   }
   return {.present = true, .input = NativeStyle::parse(value)};
@@ -182,8 +182,8 @@ std::shared_ptr<NativeStyle> NativeStyle::install(
   });
   // Pointer and focus state is recorded for every view, so a style attached
   // later reads the state its view is in
-  uiManager.addEventListener(std::make_shared<const EventListener>(
-      [weak](const RawEvent& event) {
+  uiManager.addEventListener(
+      std::make_shared<const EventListener>([weak](const RawEvent& event) {
         if (auto self = weak.lock()) {
           self->handleEvent(event);
         }
@@ -234,13 +234,14 @@ UIManagerPropsHook::Plan NativeStyle::willMakeProps(
     made->input = style.input;
     made->compiled = style.compiled;
     if (style.input != nullptr) {
-      made->authoredValues = authoredValuesOf(
-          style.input.get(), nullptr, rawProps, nullptr, true);
+      made->authoredValues =
+          authoredValuesOf(style.input.get(), nullptr, rawProps, nullptr, true);
     }
     // Views share the props a handle parses to, and the records NativeStyle
     // keeps by props: not views whose dynamic styles give each its own input
     if (style.compiled != nullptr && style.compiled->cacheable &&
-        style.input == style.compiled->input && rawProps.hasOnly("nativeStyle")) {
+        style.input == style.compiled->input &&
+        rawProps.hasOnly("nativeStyle")) {
       // A view styled by its handle alone takes the props the handle's style
       // parsed to once, without parsing
       plan.props = style.compiled->parsedFor(componentDescriptor, context);
@@ -362,7 +363,8 @@ UIManagerPropsHook::Plan NativeStyle::willMakeProps(
     if (predicted.isObject()) {
       made->injected = folly::dynamic::object();
       for (const auto& [key, value] : predicted.items()) {
-        bool known = authoredValues.isObject() && authoredValues.count(key) != 0;
+        bool known =
+            authoredValues.isObject() && authoredValues.count(key) != 0;
         if (known && !rawProps.has(key.getString().c_str())) {
           made->injected[key] = value;
           overlay[key] = value;
@@ -395,8 +397,8 @@ UIManagerPropsHook::Plan NativeStyle::willMakeProps(
       previous->parses(authored.get()) && rawProps.hasOnly("nativeStyle")) {
     // A view styled by its handle alone moves to the props the new handle's
     // style parsed to once, with the same predicted values, without parsing
-    plan.props = nextStyle.compiled->parsedFor(
-        componentDescriptor, context, overlay);
+    plan.props =
+        nextStyle.compiled->parsedFor(componentDescriptor, context, overlay);
     made->reactValues = std::move(reactValues);
     plan.state = std::move(made);
     return plan;
@@ -529,19 +531,15 @@ RootShadowNode::Unshared NativeStyle::shadowTreeWillCommit(
     return newRootShadowNode;
   }
   return willCommit(
-      shadowTree,
-      oldRootShadowNode,
-      newRootShadowNode,
-      commitOptions.source);
+      shadowTree, oldRootShadowNode, newRootShadowNode, commitOptions.source);
 }
 
 void NativeStyle::shadowTreeDidCommit(
     const ShadowTree& shadowTree,
     const RootShadowNode::Shared& /*rootShadowNode*/,
-    const std::vector<const LayoutableShadowNode*>& affectedLayoutableNodes)
-    noexcept {
+    const std::vector<const LayoutableShadowNode*>&
+        affectedLayoutableNodes) noexcept {
   didCommit(shadowTree, shadowTree.getSurfaceId(), affectedLayoutableNodes);
 }
-
 
 } // namespace facebook::react

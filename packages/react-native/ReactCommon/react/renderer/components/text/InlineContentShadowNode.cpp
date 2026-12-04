@@ -7,10 +7,6 @@
 
 #include "InlineContentShadowNode.h"
 
-#include <react/renderer/components/text/TextProps.h>
-#include <mutex>
-#include <unordered_map>
-
 #include <string_view>
 #include <unordered_set>
 
@@ -23,14 +19,17 @@
 #include <react/renderer/mounting/ShadowView.h>
 
 #include <react/renderer/components/text/InlineElementMetrics.h>
+#include <react/renderer/components/text/TextProps.h>
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstring>
 #include <limits>
+#include <mutex>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 
 #include <react/renderer/attributedstring/AttributedStringBox.h>
 #include <react/renderer/attributedstring/ParagraphAttributes.h>
@@ -1328,8 +1327,7 @@ Size InlineContentShadowNode::measureContent(
         built,
         attachments,
         *defaultCascadeTextAttributes());
-    measureAtomicInlines(
-        built, attachments, layoutContext, layoutConstraints);
+    measureAtomicInlines(built, attachments, layoutContext, layoutConstraints);
     collapseWhitespaceIfNeeded(built);
     built.setBaseTextAttributes(textAttributes);
     rebuiltAttachments = !attachments.empty();
@@ -1503,7 +1501,36 @@ void InlineContentShadowNode::dispatchTextLayoutIfNeeded(
   }
   if constexpr (TextLayoutManagerExtended::supportsLineMeasurement()) {
     const auto runSize = getLayoutMetrics().frame.size;
-    auto attributedString = getContentAttributedString(layoutContext.fontSizeMultiplier);
+    auto attributedString = AttributedString{};
+    if (cachedContent_ != nullptr && !cachedContent_->hasAttachments &&
+        cachedContent_->attributedString != nullptr &&
+        cachedContentMatches(
+            layoutContext.fontSizeMultiplier, resolvedLayoutDirection())) {
+      attributedString = *cachedContent_->attributedString;
+    } else {
+      auto textAttributes = baseTextAttributes();
+      textAttributes.fontSizeMultiplier = layoutContext.fontSizeMultiplier;
+      auto attachments = BaseTextShadowNode::Attachments{};
+      appendListMarkerIfNeeded(attributedString, textAttributes);
+      BaseTextShadowNode::buildAttributedString(
+          textAttributes,
+          *this,
+          attributedString,
+          attachments,
+          *defaultCascadeTextAttributes());
+      measureAtomicInlines(
+          attributedString,
+          attachments,
+          layoutContext,
+          LayoutConstraints{
+              .minimumSize = Size{0, 0},
+              .maximumSize = runSize,
+              .layoutDirection = resolvedLayoutDirection(),
+          });
+      collapseWhitespaceIfNeeded(attributedString);
+      attributedString.setBaseTextAttributes(textAttributes);
+    }
+
     const auto lines = TextLayoutManagerExtended(*textLayoutManager_)
                            .measureLines(
                                AttributedStringBox{std::move(attributedString)},
@@ -1536,6 +1563,5 @@ void InlineContentShadowNode::dispatchTextLayoutIfNeeded(
     });
   }
 }
-
 
 } // namespace facebook::react

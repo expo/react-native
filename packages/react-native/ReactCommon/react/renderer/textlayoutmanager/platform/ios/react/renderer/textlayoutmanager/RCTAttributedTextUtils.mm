@@ -923,7 +923,6 @@ static NSMutableAttributedString *RCTNSAttributedStringFragmentFromFragment(
       // attribute would double-paint a translucent colour.
       [attributes removeObjectForKey:NSBackgroundColorAttributeName];
     }
-
   }
 
   // Set with the initial attributes; adding it afterwards would re-split the runs.

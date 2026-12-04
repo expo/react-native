@@ -103,13 +103,27 @@ const shorthands = stylex.create({
     borderRadius: '2px 4px 6px 8px',
     backgroundColor: BLUE,
   },
-  inset: {position: 'absolute', inset: '10px 20px 30px 40px', backgroundColor: GREEN},
+  inset: {
+    position: 'absolute',
+    inset: '10px 20px 30px 40px',
+    backgroundColor: GREEN,
+  },
   inner: {width: 10, height: 10, backgroundColor: BLUE},
-  overrideBlock: {padding: '1px 2px 3px 4px', paddingBlock: 9, height: 10, backgroundColor: RED},
+  overrideBlock: {
+    padding: '1px 2px 3px 4px',
+    paddingBlock: 9,
+    height: 10,
+    backgroundColor: RED,
+  },
 });
 
 const logical = stylex.create({
-  root: {display: 'flex', flexDirection: 'column', width: 200, position: 'relative'},
+  root: {
+    display: 'flex',
+    flexDirection: 'column',
+    width: 200,
+    position: 'relative',
+  },
   inline: {
     paddingInline: 6,
     paddingBlock: 3,
@@ -149,8 +163,17 @@ const tokens = stylex.create({
     height: 10,
     backgroundColor: `var(--undefined-color, ${GREEN})`,
   },
-  local: {'--local-size': '35px', width: 'var(--local-size)', height: 10, backgroundColor: RED},
-  calc: {width: `calc(${spacing['--gap']} * 4)`, height: 10, backgroundColor: BLUE},
+  local: {
+    '--local-size': '35px',
+    width: 'var(--local-size)',
+    height: 10,
+    backgroundColor: RED,
+  },
+  calc: {
+    width: `calc(${spacing['--gap']} * 4)`,
+    height: 10,
+    backgroundColor: BLUE,
+  },
   scheme: {height: 10, backgroundColor: colors.scheme},
 });
 
@@ -180,8 +203,16 @@ const fallbacks = stylex.create({
 
 const values = stylex.create({
   root: {display: 'flex', flexDirection: 'column', width: 300},
-  calc: {width: 'calc(50px + 2rem)', height: 'max(5px, 10px)', backgroundColor: RED},
-  clamp: {width: 'clamp(10px, 100px, 60px)', height: 'min(20px, 10px)', backgroundColor: BLUE},
+  calc: {
+    width: 'calc(50px + 2rem)',
+    height: 'max(5px, 10px)',
+    backgroundColor: RED,
+  },
+  clamp: {
+    width: 'clamp(10px, 100px, 60px)',
+    height: 'min(20px, 10px)',
+    backgroundColor: BLUE,
+  },
   percent: {width: '50%', height: 10, backgroundColor: GREEN},
   rem: {width: '3rem', height: '0.625rem', backgroundColor: GRAY},
   em: {fontSize: 20, width: '2em', height: '0.5em', backgroundColor: RED},
@@ -199,7 +230,10 @@ const values = stylex.create({
   oklch: {height: 10, backgroundColor: 'oklch(0.7 0.1 200)'},
   lab: {height: 10, backgroundColor: 'lab(50% 40 59.5)'},
   hslAlpha: {height: 10, backgroundColor: 'hsl(120 100% 25% / 0.5)'},
-  lightDark: {height: 10, backgroundColor: 'light-dark(rgb(255, 255, 255), rgb(0, 0, 0))'},
+  lightDark: {
+    height: 10,
+    backgroundColor: 'light-dark(rgb(255, 255, 255), rgb(0, 0, 0))',
+  },
   opacity: {height: 10, opacity: 0.25, backgroundColor: RED},
   transform: {
     width: 20,
@@ -230,7 +264,10 @@ const states = stylex.create({
   },
   group: {
     padding: {default: 2, ':focus-within': 6},
-    backgroundColor: {default: 'rgb(240, 240, 240)', ':has(:focus-visible)': RED},
+    backgroundColor: {
+      default: 'rgb(240, 240, 240)',
+      ':has(:focus-visible)': RED,
+    },
   },
   disabled: {
     height: 10,
@@ -266,8 +303,16 @@ const structure = stylex.create({
     },
     width: {default: 50, ':nth-child(2n)': 80, ':only-child': 30},
   },
-  notFirst: {height: 10, marginTop: {default: 0, ':not(:first-child)': 4}, backgroundColor: RED},
-  empty: {height: 10, width: {default: 40, ':empty': 20}, backgroundColor: BLUE},
+  notFirst: {
+    height: 10,
+    marginTop: {default: 0, ':not(:first-child)': 4},
+    backgroundColor: RED,
+  },
+  empty: {
+    height: 10,
+    width: {default: 40, ':empty': 20},
+    backgroundColor: BLUE,
+  },
 });
 
 // --- Markers -------------------------------------------------------------------------------------
@@ -277,7 +322,10 @@ const markers = stylex.create({
   card: {padding: 4, backgroundColor: 'rgb(240, 240, 240)'},
   reader: {
     height: 10,
-    backgroundColor: {default: GRAY, [stylex.when.ancestor(':hover', cardMarker)]: RED},
+    backgroundColor: {
+      default: GRAY,
+      [stylex.when.ancestor(':hover', cardMarker)]: RED,
+    },
   },
   defaultReader: {
     height: 10,
@@ -293,15 +341,24 @@ const markers = stylex.create({
   row: {height: 10, backgroundColor: GRAY},
   afterHovered: {
     height: 10,
-    backgroundColor: {default: GRAY, [stylex.when.siblingBefore(':hover', rowMarker)]: GREEN},
+    backgroundColor: {
+      default: GRAY,
+      [stylex.when.siblingBefore(':hover', rowMarker)]: GREEN,
+    },
   },
   beforeHovered: {
     height: 10,
-    backgroundColor: {default: GRAY, [stylex.when.siblingAfter(':hover', rowMarker)]: RED},
+    backgroundColor: {
+      default: GRAY,
+      [stylex.when.siblingAfter(':hover', rowMarker)]: RED,
+    },
   },
   anyHovered: {
     height: 10,
-    backgroundColor: {default: GRAY, [stylex.when.anySibling(':hover', rowMarker)]: BLUE},
+    backgroundColor: {
+      default: GRAY,
+      [stylex.when.anySibling(':hover', rowMarker)]: BLUE,
+    },
   },
 });
 
@@ -325,7 +382,10 @@ const media = stylex.create({
   },
   scheme: {
     height: 10,
-    backgroundColor: {default: 'rgb(255, 255, 255)', '@media (prefers-color-scheme: dark)': 'rgb(0, 0, 0)'},
+    backgroundColor: {
+      default: 'rgb(255, 255, 255)',
+      '@media (prefers-color-scheme: dark)': 'rgb(0, 0, 0)',
+    },
   },
   motion: {
     height: 10,
@@ -347,7 +407,12 @@ const media = stylex.create({
     width: {default: 30, '@supports (display: flex)': 55},
     backgroundColor: BLUE,
   },
-  container: {containerType: 'inline-size', width: 180, padding: 2, backgroundColor: 'rgb(240, 240, 240)'},
+  container: {
+    containerType: 'inline-size',
+    width: 180,
+    padding: 2,
+    backgroundColor: 'rgb(240, 240, 240)',
+  },
   inContainer: {
     height: 10,
     width: {default: 30, '@container (min-width: 150px)': 90},
@@ -362,14 +427,32 @@ const pseudo = stylex.create({
   withBefore: {
     display: 'flex',
     flexDirection: 'row',
-    '::before': {content: '""', display: 'block', width: 15, height: 10, backgroundColor: RED},
-    '::after': {content: '""', display: 'block', width: 25, height: 10, backgroundColor: BLUE},
+    '::before': {
+      content: '""',
+      display: 'block',
+      width: 15,
+      height: 10,
+      backgroundColor: RED,
+    },
+    '::after': {
+      content: '""',
+      display: 'block',
+      width: 25,
+      height: 10,
+      backgroundColor: BLUE,
+    },
   },
   child: {width: 20, height: 10, backgroundColor: GREEN},
 });
 
 function Disabled() {
-  return <div {...at('ariaDisabled')} aria-disabled="true" {...stylex.props(states.disabled)} />;
+  return (
+    <div
+      {...at('ariaDisabled')}
+      aria-disabled="true"
+      {...stylex.props(states.disabled)}
+    />
+  );
 }
 
 // --- Cascade edges --------------------------------------------------------------------
@@ -378,12 +461,26 @@ const edges = stylex.create({
   root: {display: 'flex', flexDirection: 'column', width: 200},
   row: {display: 'flex', flexDirection: 'row', width: 200, height: 10},
   // `flex` on hover (priority 2130) leaves `flexGrow` (3000) to the longhand
-  grow: {flexGrow: 3, flex: {':hover': '1 1 0%'}, height: 10, backgroundColor: RED},
+  grow: {
+    flexGrow: 3,
+    flex: {':hover': '1 1 0%'},
+    height: 10,
+    backgroundColor: RED,
+  },
   rest: {flexGrow: 1, flexBasis: 0, height: 10, backgroundColor: BLUE},
   // A conditional null declares nothing under its condition
-  nullHover: {height: 10, opacity: {default: 0.4, ':hover': null}, backgroundColor: GRAY},
+  nullHover: {
+    height: 10,
+    opacity: {default: 0.4, ':hover': null},
+    backgroundColor: GRAY,
+  },
   // `em` takes the font size a variant sets
-  em: {height: 10, fontSize: {default: 10, ':hover': 20}, width: '2em', backgroundColor: GREEN},
+  em: {
+    height: 10,
+    fontSize: {default: 10, ':hover': 20},
+    width: '2em',
+    backgroundColor: GREEN,
+  },
   composed: {padding: 4, backgroundColor: 'rgb(240, 240, 240)'},
   readsCard: {
     height: 10,
@@ -419,21 +516,40 @@ const references = stylex.create({
   root: {display: 'flex', flexDirection: 'column', width: 200},
   // One value three ways: a literal, an imported constant, a themed variable
   literal: {width: 30, height: 10, backgroundColor: 'rgb(200, 0, 0)'},
-  constant: {width: consts.boxWidth, height: 10, backgroundColor: consts.danger},
+  constant: {
+    width: consts.boxWidth,
+    height: 10,
+    backgroundColor: consts.danger,
+  },
   themed: {width: sizes.box, height: 10, backgroundColor: colors.accent},
   // A constant inlines into a shorthand: basis auto takes the width
   row: {display: 'flex', flexDirection: 'row', width: 200, height: 10},
-  growAuto: {flex: consts.growAuto, width: 50, height: 10, backgroundColor: RED},
+  growAuto: {
+    flex: consts.growAuto,
+    width: 50,
+    height: 10,
+    backgroundColor: RED,
+  },
   growRest: {flex: 1, height: 10, backgroundColor: BLUE},
   // `currentcolor` through a custom property and inside a color function
-  tint: {color: BLUE, '--tint': 'currentcolor', backgroundColor: 'var(--tint)', height: 10},
+  tint: {
+    color: BLUE,
+    '--tint': 'currentcolor',
+    backgroundColor: 'var(--tint)',
+    height: 10,
+  },
   mix: {
     color: BLUE,
     backgroundColor: 'color-mix(in srgb, currentcolor 50%, rgb(255, 255, 255))',
     height: 10,
   },
   // A declaration in a reference cycle is invalid; the reader's fallback applies
-  cycle: {'--cyc': 'var(--cyc, 10px)', width: 'var(--cyc, 20px)', height: 10, backgroundColor: GRAY},
+  cycle: {
+    '--cyc': 'var(--cyc, 10px)',
+    width: 'var(--cyc, 20px)',
+    height: 10,
+    backgroundColor: GRAY,
+  },
   // A keyword constant in a one-value property: `medium` is 3. Every side is
   // styled, as React Native has one border style for all of them.
   bordered: {
@@ -468,18 +584,42 @@ const selectors = stylex.create({
   withBefore: {
     display: 'flex',
     flexDirection: 'column',
-    '::before': {content: '""', display: 'block', height: 2, backgroundColor: GREEN},
+    '::before': {
+      content: '""',
+      display: 'block',
+      height: 2,
+      backgroundColor: GREEN,
+    },
   },
-  first: {height: 10, width: {default: 20, ':first-child': 50}, backgroundColor: BLUE},
+  first: {
+    height: 10,
+    width: {default: 20, ':first-child': 50},
+    backgroundColor: BLUE,
+  },
   empty: {
     height: 10,
     width: {default: 10, ':empty': 40},
     backgroundColor: RED,
-    '::before': {content: '""', display: 'block', height: 2, backgroundColor: GREEN},
+    '::before': {
+      content: '""',
+      display: 'block',
+      height: 2,
+      backgroundColor: GREEN,
+    },
   },
   // The nearest container named `probe` has no block axis: the outer answers
-  outer: {containerType: 'size', containerName: 'probe', width: 200, height: 150},
-  inner: {containerType: 'inline-size', containerName: 'probe', width: 200, height: 30},
+  outer: {
+    containerType: 'size',
+    containerName: 'probe',
+    width: 200,
+    height: 150,
+  },
+  inner: {
+    containerType: 'inline-size',
+    containerName: 'probe',
+    width: 200,
+    height: 30,
+  },
   tall: {
     height: 10,
     width: {default: 10, '@container probe (min-height: 100px)': 50},
@@ -487,8 +627,18 @@ const selectors = stylex.create({
   },
   // Each nested rule reads its own container: the width rule the 60-wide
   // inner one, which fails it
-  nestOuter: {containerType: 'size', containerName: 'nest', width: 200, height: 150},
-  nestInner: {containerType: 'inline-size', containerName: 'nest', width: 60, height: 30},
+  nestOuter: {
+    containerType: 'size',
+    containerName: 'nest',
+    width: 200,
+    height: 150,
+  },
+  nestInner: {
+    containerType: 'inline-size',
+    containerName: 'nest',
+    width: 60,
+    height: 30,
+  },
   nested: {
     height: 10,
     width: {
@@ -529,16 +679,26 @@ export const cases = [
     name: 'merge-order-and-specificity',
     Component: () => (
       <div {...at('root')} {...stylex.props(merge.root)}>
-        <div {...at('longhandFirst')} {...stylex.props(merge.paddingTop2, merge.padding8)}>
+        <div
+          {...at('longhandFirst')}
+          {...stylex.props(merge.paddingTop2, merge.padding8)}>
           <div {...at('a')} {...stylex.props(merge.red)} />
         </div>
-        <div {...at('shorthandLater')} {...stylex.props(merge.padding8, merge.paddingInline20)}>
+        <div
+          {...at('shorthandLater')}
+          {...stylex.props(merge.padding8, merge.paddingInline20)}>
           <div {...at('b')} {...stylex.props(merge.red)} />
         </div>
         <div {...at('lastWins')} {...stylex.props(merge.red, merge.blue)} />
         <div {...at('nullUnsets')} {...stylex.props(merge.red, merge.unset)} />
-        <div {...at('falsy')} {...stylex.props(merge.red, false, null, undefined, [merge.blue])} />
-        <div {...at('conditionalReplaced')} {...stylex.props(merge.hoverRed, merge.plainGreen)} />
+        <div
+          {...at('falsy')}
+          {...stylex.props(merge.red, false, null, undefined, [merge.blue])}
+        />
+        <div
+          {...at('conditionalReplaced')}
+          {...stylex.props(merge.hoverRed, merge.plainGreen)}
+        />
       </div>
     ),
     scenarios: [{name: 'rest'}, {name: 'hover', hover: 'conditionalReplaced'}],
@@ -552,7 +712,10 @@ export const cases = [
         </div>
         <div {...at('twoMargin')} {...stylex.props(shorthands.twoMargin)} />
         <div {...at('radii')} {...stylex.props(shorthands.radii)} />
-        <div {...at('overrideBlock')} {...stylex.props(shorthands.overrideBlock)} />
+        <div
+          {...at('overrideBlock')}
+          {...stylex.props(shorthands.overrideBlock)}
+        />
         <div {...at('inset')} {...stylex.props(shorthands.inset)} />
       </div>
     ),
@@ -615,7 +778,10 @@ export const cases = [
         <div {...at('fallback')} {...stylex.props(fallbacks.child)} />
       </div>
     ),
-    scenarios: [{name: 'rest'}, {name: 'wide', viewport: {width: 700, height: 800}}],
+    scenarios: [
+      {name: 'rest'},
+      {name: 'wide', viewport: {width: 700, height: 800}},
+    ],
   },
   {
     name: 'values',
@@ -651,7 +817,11 @@ export const cases = [
       <div {...at('root')} {...stylex.props(states.root)}>
         <div {...at('target')} {...stylex.props(states.target)} />
         <div {...at('group')} {...stylex.props(states.group)}>
-          <div {...at('focusable')} tabIndex={0} {...stylex.props(states.focusable)} />
+          <div
+            {...at('focusable')}
+            tabIndex={0}
+            {...stylex.props(states.focusable)}
+          />
         </div>
         <Disabled />
         <div {...at('notHover')} {...stylex.props(states.notHover)} />
@@ -700,8 +870,13 @@ export const cases = [
         <div {...at('card')} {...stylex.props(markers.card, cardMarker)}>
           <div {...at('reader')} {...stylex.props(markers.reader)} />
         </div>
-        <div {...at('defaultCard')} {...stylex.props(markers.card, stylex.defaultMarker())}>
-          <div {...at('defaultReader')} {...stylex.props(markers.defaultReader)} />
+        <div
+          {...at('defaultCard')}
+          {...stylex.props(markers.card, stylex.defaultMarker())}>
+          <div
+            {...at('defaultReader')}
+            {...stylex.props(markers.defaultReader)}
+          />
         </div>
         <div {...at('outsider')} {...stylex.props(markers.reader)} />
         <div {...at('list')} {...stylex.props(markers.hasHovered)}>
@@ -753,7 +928,9 @@ export const cases = [
         </div>
         <div {...at('nullHover')} {...stylex.props(edges.nullHover)} />
         <div {...at('em')} {...stylex.props(edges.em)} />
-        <div {...at('composed')} {...stylex.props(edges.composed, cardMarker, rowMarker)}>
+        <div
+          {...at('composed')}
+          {...stylex.props(edges.composed, cardMarker, rowMarker)}>
           <div {...at('readsCard')} {...stylex.props(edges.readsCard)} />
           <div {...at('readsRow')} {...stylex.props(edges.readsRow)} />
         </div>
@@ -815,7 +992,10 @@ export const cases = [
           </div>
         </div>
         <div {...at('renamed')} {...stylex.props(selectors.renamed)}>
-          <div {...at('renamedReader')} {...stylex.props(selectors.renamedReader)} />
+          <div
+            {...at('renamedReader')}
+            {...stylex.props(selectors.renamedReader)}
+          />
         </div>
       </div>
     ),

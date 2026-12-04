@@ -22,8 +22,9 @@ final class GrowthCheck: DemoCase {
     let gapBefore = topBefore - lowestBefore
 
     // Starts with "Message " so `lowestMessageBottom` finds the sent balloon.
-    type("Message from the growth check, one two three four five six seven "
-      + "eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen")
+    type(
+      "Message from the growth check, one two three four five six seven "
+        + "eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen")
     let topGrown = settled(field).minY
     let growth = topBefore - topGrown
     XCTAssertGreaterThan(growth, 15, "the composer did not grow: top \(topBefore) -> \(topGrown)")

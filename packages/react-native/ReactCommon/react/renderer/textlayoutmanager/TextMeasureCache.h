@@ -316,7 +316,7 @@ inline bool areAttributedStringFragmentsEquivalentDisplayWise(
 {
   return lhs.string == rhs.string && lhs.textAttributes.equalsForTextCache(rhs.textAttributes) &&
       std::tie(lhs.inlineBox, lhs.isInlineBoxStart, lhs.isInlineBoxEnd, lhs.atomicInlineVerticalAlign) ==
-          std::tie(rhs.inlineBox, rhs.isInlineBoxStart, rhs.isInlineBoxEnd, rhs.atomicInlineVerticalAlign) &&
+      std::tie(rhs.inlineBox, rhs.isInlineBoxStart, rhs.isInlineBoxEnd, rhs.atomicInlineVerticalAlign) &&
       exactFloatEquality(lhs.atomicInlineBaseline, rhs.atomicInlineBaseline) &&
       // LayoutMetrics of an attachment fragment affects the size of a measured
       // attributed string.
@@ -409,9 +409,9 @@ inline bool operator==(const TextMeasureCacheKey &lhs, const TextMeasureCacheKey
 {
   return areAttributedStringsEquivalentLayoutWise(lhs.attributedString, rhs.attributedString) &&
       lhs.paragraphAttributes.equalsForTextCache(rhs.paragraphAttributes) &&
-      lhs.layoutConstraints == rhs.layoutConstraints && exactFloatEquality(lhs.pointScaleFactor, rhs.pointScaleFactor) &&
-      lhs.needsFragmentRects == rhs.needsFragmentRects &&
-      lhs.hugsWrappedLines == rhs.hugsWrappedLines;
+      lhs.layoutConstraints == rhs.layoutConstraints &&
+      exactFloatEquality(lhs.pointScaleFactor, rhs.pointScaleFactor) &&
+      lhs.needsFragmentRects == rhs.needsFragmentRects && lhs.hugsWrappedLines == rhs.hugsWrappedLines;
 }
 
 inline bool operator==(const LineMeasureCacheKey &lhs, const LineMeasureCacheKey &rhs)
@@ -424,7 +424,8 @@ inline bool operator==(const PreparedTextCacheKey &lhs, const PreparedTextCacheK
 {
   return areAttributedStringsEquivalentDisplayWise(lhs.attributedString, rhs.attributedString) &&
       lhs.paragraphAttributes.equalsForTextCache(rhs.paragraphAttributes) &&
-      lhs.layoutConstraints == rhs.layoutConstraints && exactFloatEquality(lhs.pointScaleFactor, rhs.pointScaleFactor) &&
+      lhs.layoutConstraints == rhs.layoutConstraints &&
+      exactFloatEquality(lhs.pointScaleFactor, rhs.pointScaleFactor) &&
       lhs.needsFragmentRects == rhs.needsFragmentRects;
 }
 

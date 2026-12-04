@@ -460,7 +460,11 @@ BaseViewProps::BaseViewProps(
           sourceProps.textOverflow,
           {})),
       lineClamp(convertRawProp(
-          context, rawProps, "lineClamp", sourceProps.lineClamp, {})),
+          context,
+          rawProps,
+          "lineClamp",
+          sourceProps.lineClamp,
+          {})),
       boxShadow(convertRawProp(
           context,
           rawProps,
@@ -724,6 +728,7 @@ BaseViewProps::BaseViewProps(
   } else {
     cascadeReset = sourceProps.cascadeReset;
   }
+
   if (rawProps.hasUnparsedKeys() || sourceProps.hasWebPropOverrides()) {
     applyWebPropsFromRawProps(context, rawProps, &nativeId);
   }
@@ -1470,9 +1475,7 @@ SharedDebugStringConvertibleList BaseViewProps::getDebugProps() const {
               pointerEvents,
               defaultBaseViewProps.pointerEvents),
           debugStringConvertibleItem(
-              "textOverflow",
-              textOverflow,
-              defaultBaseViewProps.textOverflow),
+              "textOverflow", textOverflow, defaultBaseViewProps.textOverflow),
           debugStringConvertibleItem(
               "lineClamp", lineClamp, defaultBaseViewProps.lineClamp),
           debugStringConvertibleItem(

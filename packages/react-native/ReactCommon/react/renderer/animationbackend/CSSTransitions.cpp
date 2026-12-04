@@ -751,8 +751,7 @@ void CSSTransitions::dispatchPendingEvents() {
     }
     eventEmitter->dispatchEvent(
         event.type,
-        folly::dynamic::object(
-            "propertyName", cssPropertyName(event.property))(
+        folly::dynamic::object("propertyName", cssPropertyName(event.property))(
             "elapsedTime", event.elapsedTime)("pseudoElement", ""));
   }
 }
@@ -1174,8 +1173,10 @@ void CSSTransitions::diffNode(
       transition.reversingAdjustedStart = previous;
       transition.reversingShorteningFactor = 1.0;
       entry.running.push_back(transition);
-  pendingEvents_.push_back(
-      {.family = entry.family, .type = "transitionRun", .property = property});
+      pendingEvents_.push_back(
+          {.family = entry.family,
+           .type = "transitionRun",
+           .property = property});
     }
   }
 

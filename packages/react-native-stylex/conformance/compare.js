@@ -39,7 +39,13 @@ function compare(expected, actual, corpus) {
     for (const scenario of scenarios) {
       const where = {case: name, scenario, id: '*'};
       if (expected.cases[name]?.[scenario] == null) {
-        check(where, 'oracle', false, 'missing: run web/oracle.mjs', 'in the corpus');
+        check(
+          where,
+          'oracle',
+          false,
+          'missing: run web/oracle.mjs',
+          'in the corpus',
+        );
       }
       if (actual[name]?.[scenario] == null) {
         check(where, 'render', false, 'in the corpus', 'missing');
@@ -51,7 +57,8 @@ function compare(expected, actual, corpus) {
     for (const [scenarioName, elements] of Object.entries(scenarios)) {
       const scenarioWhere = {case: caseName, scenario: scenarioName, id: '*'};
       const inCorpus = corpus.some(
-        entry => entry.name === caseName && entry.scenarios.includes(scenarioName),
+        entry =>
+          entry.name === caseName && entry.scenarios.includes(scenarioName),
       );
       if (!inCorpus) {
         check(scenarioWhere, 'oracle', false, 'measured', 'not in the corpus');
@@ -71,11 +78,23 @@ function compare(expected, actual, corpus) {
       const seen = new Set();
       for (const id of run.rendered ?? []) {
         if (seen.has(id)) {
-          check({...scenarioWhere, id}, 'render', false, 'one element', 'several');
+          check(
+            {...scenarioWhere, id},
+            'render',
+            false,
+            'one element',
+            'several',
+          );
         }
         seen.add(id);
         if (!(id in elements)) {
-          check({...scenarioWhere, id}, 'render', false, 'not measured', 'rendered');
+          check(
+            {...scenarioWhere, id},
+            'render',
+            false,
+            'not measured',
+            'rendered',
+          );
         }
       }
       for (const [id, chrome] of Object.entries(elements)) {
@@ -93,7 +112,10 @@ function compare(expected, actual, corpus) {
         check(
           where,
           'background-color',
-          sameColor(chrome.srgb['background-color'], parseRnColor(native.props.backgroundColor)),
+          sameColor(
+            chrome.srgb['background-color'],
+            parseRnColor(native.props.backgroundColor),
+          ),
           chrome.srgb['background-color'],
           native.props.backgroundColor ?? 'transparent',
         );
@@ -121,7 +143,9 @@ function describeFailure(result) {
 function summarize(results) {
   const failed = results.filter(result => !result.pass);
   const elements = new Set(results.map(r => `${r.case}/${r.scenario}/${r.id}`));
-  const failedElements = new Set(failed.map(r => `${r.case}/${r.scenario}/${r.id}`));
+  const failedElements = new Set(
+    failed.map(r => `${r.case}/${r.scenario}/${r.id}`),
+  );
   return (
     `${results.length - failed.length} of ${results.length} checks pass; ` +
     `${elements.size - failedElements.size} of ${elements.size} elements match in every check`

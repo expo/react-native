@@ -20,6 +20,7 @@ import {useWindowDimensions} from 'react-native';
 
 const PAGE_PADDING = 16;
 const GAP = 12;
+const GRID_STYLE = {display: 'grid', gap: GAP};
 
 /** One scrolling grid: two columns on either side of the native hinge region. */
 export default function GalleryGrid({
@@ -45,8 +46,7 @@ export default function GalleryGrid({
   return (
     <div
       style={{
-        display: 'grid',
-        gap: GAP,
+        ...GRID_STYLE,
         gridTemplateColumns: tracks ?? `repeat(${count}, minmax(0, 1fr))`,
       }}>
       {React.Children.map(children, (child, index) => (

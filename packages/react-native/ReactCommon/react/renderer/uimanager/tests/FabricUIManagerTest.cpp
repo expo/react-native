@@ -100,8 +100,8 @@ class OpacityPropsHook : public UIManagerPropsHook {
     if (!value) {
       return {};
     }
-    request.rawProps.overlay(folly::dynamic::object(
-        "opacity", static_cast<folly::dynamic>(*value)));
+    request.rawProps.overlay(
+        folly::dynamic::object("opacity", static_cast<folly::dynamic>(*value)));
     return {.state = std::make_shared<bool>(true)};
   }
 
@@ -346,7 +346,6 @@ TEST_F(FabricUIManagerTest, CloneAppliesSetNativePropsAfterReactRender) {
   EXPECT_FLOAT_EQ(props.opacity, 0.5);
 }
 
-
 // A props hook adds values that parse with React's when a node is created,
 // cloned with new props and written by `setNativeProps`, and the node keeps
 // the hook's trait while the hook says so
@@ -395,14 +394,12 @@ TEST_F(FabricUIManagerTest, PropsHookTakesPartInMakingProps) {
   uiManager_->setNativeProps_DEPRECATED(
       written, RawProps(folly::dynamic::object("libraryOpacity", 0.5)));
   EXPECT_FLOAT_EQ(viewPropsInTree().opacity, 0.5);
-  EXPECT_TRUE(currentViewNode()->getTraits().check(
-      ShadowNodeTraits::Trait::PropsHook));
+  EXPECT_TRUE(
+      currentViewNode()->getTraits().check(ShadowNodeTraits::Trait::PropsHook));
   ASSERT_EQ(hook->calls.size(), 3);
   EXPECT_EQ(hook->calls[2].operation, UIManagerPropsHook::Operation::Write);
   EXPECT_EQ(hook->calls[2].source, written.get());
   EXPECT_EQ(hook->calls[2].base, written->getProps());
 }
-
-
 
 } // namespace facebook::react

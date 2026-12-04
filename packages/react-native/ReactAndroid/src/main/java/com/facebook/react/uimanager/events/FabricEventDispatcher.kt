@@ -50,8 +50,13 @@ internal class FabricEventDispatcher(
       directTouch: Boolean,
       hitPath: IntArray,
   ) {
-    (eventEmitter as? FabricEventEmitter)
-        ?.dispatchNativePointer(surfaceId, type, pointerId, directTouch, hitPath)
+    (eventEmitter as? FabricEventEmitter)?.dispatchNativePointer(
+        surfaceId,
+        type,
+        pointerId,
+        directTouch,
+        hitPath,
+    )
   }
 
   override fun dispatchEvent(event: Event<*>) {

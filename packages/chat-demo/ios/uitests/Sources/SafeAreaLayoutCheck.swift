@@ -71,9 +71,10 @@ final class SafeAreaLayoutCheck: DemoCase {
     let transcript = app.scrollViews.firstMatch
     transcript.swipeLeft(velocity: .slow)
     XCTAssertTrue(appears(sent, within: 5))
-    XCTAssertTrue(waitUntil(5) {
-      abs(sent.frame.minX - before.minX) <= 1 && abs(sent.frame.maxX - before.maxX) <= 1
-    }, "the sent message did not return to its column after the swipe")
+    XCTAssertTrue(
+      waitUntil(5) {
+        abs(sent.frame.minX - before.minX) <= 1 && abs(sent.frame.maxX - before.maxX) <= 1
+      }, "the sent message did not return to its column after the swipe")
 
     field.tap()
     let keyboard = app.keyboards.element(boundBy: 0)

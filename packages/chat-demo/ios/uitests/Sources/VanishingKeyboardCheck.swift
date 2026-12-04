@@ -1,6 +1,5 @@
 import XCTest
 
-
 /// testBothComposersFocusedThenHeldMidDragPop on its own launch, so its seed is the launch's and there is no second one.
 // covers: App.js Composer.js
 final class VanishingBothComposersCheck: DemoCase {

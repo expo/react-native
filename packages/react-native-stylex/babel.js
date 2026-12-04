@@ -4,6 +4,7 @@
  *   plugins: ['@react-native/stylex/babel']
  *
  * @format
+ * @noflow
  */
 
 'use strict';

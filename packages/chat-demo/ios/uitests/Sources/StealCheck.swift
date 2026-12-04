@@ -36,9 +36,11 @@ final class StealCheck: DemoCase {
     XCTAssertTrue(app.staticTexts["Chat"].exists, "the cancelled swipe should have left the chat on screen")
     XCTAssertEqual(app.keyboards.count, 1, "the chat's keyboard should have survived the cancelled swipe")
     let after = app.textViews.firstMatch.frame
-    XCTAssertEqual(after.maxY, raised.maxY, accuracy: 1.0,
-                   "the chat field should sit where it did on the keys, not docked or floating")
-    XCTAssertEqual(after.width, raised.width, accuracy: 1.0,
-                   "the chat field should keep its raised width, not the docked one")
+    XCTAssertEqual(
+      after.maxY, raised.maxY, accuracy: 1.0,
+      "the chat field should sit where it did on the keys, not docked or floating")
+    XCTAssertEqual(
+      after.width, raised.width, accuracy: 1.0,
+      "the chat field should keep its raised width, not the docked one")
   }
 }
