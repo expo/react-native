@@ -8,6 +8,8 @@
  * @format
  */
 
+/* eslint-disable no-bitwise -- element states and conditions are encoded as bit masks */
+
 'use strict';
 
 /**
@@ -526,7 +528,8 @@ function parseSimple(simple, report) {
     return [ALWAYS];
   }
   if (simple.startsWith('[')) {
-    const attribute = /^\[\s*([a-z-]+)\s*(?:=\s*["']?([^"'\]]*)["']?\s*)?\]$/.exec(simple);
+    const attribute =
+      /^\[\s*([a-z-]+)\s*(?:=\s*["']?([^"'\]]*)["']?\s*)?\]$/.exec(simple);
     if (attribute != null) {
       const [, name, value] = attribute;
       if (name === 'dir') {
@@ -557,7 +560,10 @@ function parseSimple(simple, report) {
       case ':not': {
         let result = [ALWAYS];
         for (const option of splitList(argument)) {
-          result = andAll(result, negate(parseSelector(option, report), report));
+          result = andAll(
+            result,
+            negate(parseSelector(option, report), report),
+          );
         }
         return result;
       }
@@ -647,7 +653,11 @@ function parseNth(text) {
 function negate(disjunction, report) {
   let result = [ALWAYS];
   for (const term of disjunction) {
-    if (term.relations != null || term.media != null || term.container != null) {
+    if (
+      term.relations != null ||
+      term.media != null ||
+      term.container != null
+    ) {
       report('`:not()` of a relation or a query is not supported');
       return [];
     }
@@ -691,7 +701,9 @@ function parseWhen(when, report) {
       term.nth != null ||
       term.container != null
     ) {
-      report(`unsupported condition inside when.${when.relation}(): "${when.pseudo}"`);
+      report(
+        `unsupported condition inside when.${when.relation}(): "${when.pseudo}"`,
+      );
       continue;
     }
     result.push({
@@ -728,13 +740,14 @@ const STATIC_MEDIA_FEATURES = {
   color: true,
   'color-gamut': value => value === 'srgb' || value === 'p3' || value == null,
   'dynamic-range': value => value == null || value === 'standard',
-  'inverted-colors': value => value == null ? false : value === 'none',
-  monochrome: value => value == null ? false : Number(value) === 0,
+  'inverted-colors': value => (value == null ? false : value === 'none'),
+  monochrome: value => (value == null ? false : Number(value) === 0),
   scripting: value => value == null || value === 'enabled',
   update: value => value == null || value === 'fast',
-  grid: value => value == null ? false : Number(value) === 0,
+  grid: value => (value == null ? false : Number(value) === 0),
   'display-mode': value => value === 'standalone' || value === 'fullscreen',
-  'prefers-reduced-transparency': value => value == null ? false : value === 'no-preference',
+  'prefers-reduced-transparency': value =>
+    value == null ? false : value === 'no-preference',
   'overflow-block': value => value === 'scroll',
   'overflow-inline': value => value === 'scroll',
 };
@@ -752,7 +765,8 @@ function parseMedia(query, report) {
 function parseMediaQuery(text, report) {
   let query = text.trim().toLowerCase();
   let negated = false;
-  const typeMatch = /^(not\s+|only\s+)?(all|screen|print|speech)\b\s*(?:and\s+)?/.exec(query);
+  const typeMatch =
+    /^(not\s+|only\s+)?(all|screen|print|speech)\b\s*(?:and\s+)?/.exec(query);
   if (typeMatch != null) {
     negated = typeMatch[1]?.trim() === 'not';
     const type = typeMatch[2];
@@ -850,7 +864,8 @@ function parseMediaInParens(part, report) {
     return parseMediaCondition(inner, report);
   }
   // Range syntax: `width >= 600px`, `400px <= width <= 700px`
-  const range = /^(.+?)\s*(<=|>=|<|>|=)\s*(.+?)(?:\s*(<=|>=|<|>|=)\s*(.+))?$/.exec(inner);
+  const range =
+    /^(.+?)\s*(<=|>=|<|>|=)\s*(.+?)(?:\s*(<=|>=|<|>|=)\s*(.+))?$/.exec(inner);
   if (range != null && !inner.includes(':')) {
     const [, a, op1, b, op2, c] = range;
     if (op2 == null) {
@@ -1001,7 +1016,11 @@ function parseSupports(key, supportsDeclaration, report) {
 function evaluateSupports(text, supportsDeclaration, report) {
   const trimmed = text.trim();
   if (trimmed.startsWith('not ')) {
-    const inner = evaluateSupports(trimmed.slice(4), supportsDeclaration, report);
+    const inner = evaluateSupports(
+      trimmed.slice(4),
+      supportsDeclaration,
+      report,
+    );
     return inner == null ? null : !inner;
   }
   const parts = splitMediaParens(trimmed.replace(/selector\(/g, '(selector '));
@@ -1022,19 +1041,28 @@ function evaluateSupports(text, supportsDeclaration, report) {
       value = evaluateSupports(inner, supportsDeclaration, report);
     } else if (inner.startsWith('selector ')) {
       const probe = [];
-      parseSelector(inner.slice('selector '.length), message => probe.push(message));
+      parseSelector(inner.slice('selector '.length), message =>
+        probe.push(message),
+      );
       value = probe.length === 0;
     } else {
       const colon = inner.indexOf(':');
       value =
         colon > 0 &&
-        supportsDeclaration(inner.slice(0, colon).trim(), inner.slice(colon + 1).trim());
+        supportsDeclaration(
+          inner.slice(0, colon).trim(),
+          inner.slice(colon + 1).trim(),
+        );
     }
     if (value == null) {
       return null;
     }
     result =
-      result == null ? value : joiner === 'or' ? result || value : result && value;
+      result == null
+        ? value
+        : joiner === 'or'
+          ? result || value
+          : result && value;
   }
   return result ?? true;
 }
@@ -1068,7 +1096,12 @@ function parseContainer(key, report) {
       result.push(ALWAYS);
       continue;
     }
-    if (term.media.some(([feature]) => !['width', 'height', 'aspect-ratio', 'orientation'].includes(feature))) {
+    if (
+      term.media.some(
+        ([feature]) =>
+          !['width', 'height', 'aspect-ratio', 'orientation'].includes(feature),
+      )
+    ) {
       report(`unsupported container feature in "${key}"`);
       continue;
     }

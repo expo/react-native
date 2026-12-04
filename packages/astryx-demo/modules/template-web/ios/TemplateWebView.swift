@@ -41,7 +41,8 @@ public final class TemplateWebView: ExpoView {
     }
     self.slug = slug
     guard Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web") != nil else {
-      webView.loadHTMLString("""
+      webView.loadHTMLString(
+        """
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <p style="font: -apple-system-body; margin: 24px">
           This build has no web preview bundle. Rebuild Astryx with the web bundle to open the preview.

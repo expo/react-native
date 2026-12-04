@@ -291,7 +291,9 @@ final class RevealCheck: DemoCase {
 
   /// Grey ink per pixel row in `strip`, where revealed times appear. Counting
   /// grey only ignores a sent balloon that hasn't cleared the strip.
-  private func timeInk(_ shot: Pixels, _ window: CGRect, _ scan: (top: CGFloat, bottom: CGFloat))
+  private func timeInk(
+    _ shot: Pixels, _ window: CGRect, _ scan: (top: CGFloat, bottom: CGFloat)
+  )
     -> [(y: CGFloat, ink: CGFloat)]
   {
     var rows: [(y: CGFloat, ink: CGFloat)] = []

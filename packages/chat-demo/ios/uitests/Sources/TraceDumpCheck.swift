@@ -28,7 +28,8 @@ final class TraceDumpCheck: DemoCase {
     // Not `Regex`, which needs iOS 16 (the deployment target is 15.1).
     var count = 0
     if let open = message.range(of: "("),
-      let close = message.range(of: " transitions)") {
+      let close = message.range(of: " transitions)")
+    {
       let digits = message[open.upperBound..<close.lowerBound]
       count = Int(digits) ?? 0
     }

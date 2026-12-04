@@ -36,8 +36,8 @@ jsi::Value StyleXModule::install(
     // The restyles that follow a layout change of a query container run on
     // the JavaScript thread, as tasks
     RuntimeExecutor runtimeExecutor =
-        [jsInvoker = module.jsInvoker_](
-            std::function<void(jsi::Runtime&)>&& callback) {
+        [jsInvoker =
+             module.jsInvoker_](std::function<void(jsi::Runtime&)>&& callback) {
           jsInvoker->invokeAsync(
               [callback = std::move(callback)](jsi::Runtime& runtime) {
                 callback(runtime);

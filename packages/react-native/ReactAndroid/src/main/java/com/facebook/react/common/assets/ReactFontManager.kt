@@ -108,8 +108,12 @@ public class ReactFontManager {
       GENERIC_FAMILIES[name.lowercase()]?.let {
         return it
       }
-      if (customTypefaceCache.containsKey(name) || fontCache.containsKey(name) ||
-          hasAssetFont(name, assetManager) || isPlatformFamily(name)) {
+      if (
+          customTypefaceCache.containsKey(name) ||
+              fontCache.containsKey(name) ||
+              hasAssetFont(name, assetManager) ||
+              isPlatformFamily(name)
+      ) {
         return name
       }
     }

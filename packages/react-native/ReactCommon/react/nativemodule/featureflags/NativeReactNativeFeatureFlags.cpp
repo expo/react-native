@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<e30c60f117bf836dad84ad89c327b0a0>>
+ * @generated SignedSource<<6cd88f6787dc0c3c3bd3b253880d5d6b>>
  */
 
 /**
@@ -324,14 +324,14 @@ bool NativeReactNativeFeatureFlags::enableResizeObserverByDefault(
   return ReactNativeFeatureFlags::enableResizeObserverByDefault();
 }
 
-bool NativeReactNativeFeatureFlags::enableStringChildren(
-    jsi::Runtime& /*runtime*/) {
-  return ReactNativeFeatureFlags::enableStringChildren();
-}
-
 bool NativeReactNativeFeatureFlags::enableSharedIdenticalProps(
     jsi::Runtime& /*runtime*/) {
   return ReactNativeFeatureFlags::enableSharedIdenticalProps();
+}
+
+bool NativeReactNativeFeatureFlags::enableStringChildren(
+    jsi::Runtime& /*runtime*/) {
+  return ReactNativeFeatureFlags::enableStringChildren();
 }
 
 bool NativeReactNativeFeatureFlags::enableSwiftUIBasedFilters(

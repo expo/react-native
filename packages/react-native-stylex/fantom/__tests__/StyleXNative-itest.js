@@ -101,39 +101,65 @@ describe('static styles', () => {
   test("a style's props win over React's, whose values return when the style goes", () => {
     const root = Fantom.createRoot();
     const ref = React.createRef<ViewRef>();
-    function Box({style, styled}: {style: {width: number}, styled: 'wide' | 'tall'}): React.Node {
+    function Box({
+      style,
+      styled,
+    }: {
+      style: {width: number},
+      styled: 'wide' | 'tall',
+    }): React.Node {
       return <View ref={ref} style={style} {...stylex.props(styles[styled])} />;
     }
     const height = () => ref.current?.getBoundingClientRect().height;
-    Fantom.runTask(() => root.render(<Box style={{width: 10}} styled="wide" />));
+    Fantom.runTask(() =>
+      root.render(<Box style={{width: 10}} styled="wide" />),
+    );
     expect([width(ref), height()]).toEqual([20, 5]);
     // The style no longer sets the width: React's returns
-    Fantom.runTask(() => root.render(<Box style={{width: 10}} styled="tall" />));
+    Fantom.runTask(() =>
+      root.render(<Box style={{width: 10}} styled="tall" />),
+    );
     expect([width(ref), height()]).toEqual([10, 7]);
     // React's change of a prop the style leaves to it
-    Fantom.runTask(() => root.render(<Box style={{width: 12}} styled="tall" />));
+    Fantom.runTask(() =>
+      root.render(<Box style={{width: 12}} styled="tall" />),
+    );
     expect(width(ref)).toBe(12);
     // React's change of a prop the style sets: the style's value stands, and
     // React's new one returns when the style goes
-    Fantom.runTask(() => root.render(<Box style={{width: 12}} styled="wide" />));
-    Fantom.runTask(() => root.render(<Box style={{width: 14}} styled="wide" />));
+    Fantom.runTask(() =>
+      root.render(<Box style={{width: 12}} styled="wide" />),
+    );
+    Fantom.runTask(() =>
+      root.render(<Box style={{width: 14}} styled="wide" />),
+    );
     expect(width(ref)).toBe(20);
-    Fantom.runTask(() => root.render(<Box style={{width: 14}} styled="tall" />));
+    Fantom.runTask(() =>
+      root.render(<Box style={{width: 14}} styled="tall" />),
+    );
     expect(width(ref)).toBe(14);
     root.destroy();
   });
 
   test('JavaScript reads the props a style sets, as the components that read them take them', () => {
     const textual = stylex.create({
-      text: {userSelect: 'none', verticalAlign: 'middle', color: 'rgb(255, 0, 0)'},
+      text: {
+        userSelect: 'none',
+        verticalAlign: 'middle',
+        color: 'rgb(255, 0, 0)',
+      },
       image: {objectFit: 'fill', width: 10},
     });
-    expect(stylex.unstable_staticStyle(stylex.props(styles.wide))).toEqual({width: 20, height: 5});
+    expect(stylex.unstable_staticStyle(stylex.props(styles.wide))).toEqual({
+      width: 20,
+      height: 5,
+    });
     // What `Text` and `Image` make of these values in JavaScript
     expect(stylex.unstable_staticStyle(stylex.props(textual.text))).toEqual({
       selectable: false,
       textAlignVertical: 'center',
       // A packed ARGB color, as a signed 32-bit integer
+      // eslint-disable-next-line no-bitwise
       color: 0xffff0000 | 0,
     });
     expect(stylex.unstable_staticStyle(stylex.props(textual.image))).toEqual({
@@ -147,7 +173,13 @@ describe('static styles', () => {
     const root = Fantom.createRoot();
     const ref = React.createRef<ViewRef>();
     function Box({on}: {on: boolean}): React.Node {
-      return <View ref={ref} {...stylex.props(styles.wide)} {...stylex.props(on && styles.tall)} />;
+      return (
+        <View
+          ref={ref}
+          {...stylex.props(styles.wide)}
+          {...stylex.props(on && styles.tall)}
+        />
+      );
     }
     Fantom.runTask(() => root.render(<Box on={false} />));
     expect(width(ref)).toBe(20);
@@ -162,9 +194,20 @@ describe('static styles', () => {
     });
     const root = Fantom.createRoot();
     const ref = React.createRef<ViewRef>();
-    function Box({label, styled}: {label: string, styled: 'reference' | 'fixed'}): React.Node {
+    function Box({
+      label,
+      styled,
+    }: {
+      label: string,
+      styled: 'reference' | 'fixed',
+    }): React.Node {
       return (
-        <View ref={ref} style={{width: 10}} testID={label} {...stylex.props(referencing[styled])} />
+        <View
+          ref={ref}
+          style={{width: 10}}
+          testID={label}
+          {...stylex.props(referencing[styled])}
+        />
       );
     }
     Fantom.runTask(() => root.render(<Box label="a" styled="reference" />));
@@ -192,10 +235,16 @@ describe('static styles', () => {
     const stats = () => binding.styleRegistryStats();
     const root = Fantom.createRoot();
     const ref = React.createRef<ViewRef>();
-    Fantom.runTask(() => root.render(<View ref={ref} {...stylex.props(fallback.sized(0))} />));
+    Fantom.runTask(() =>
+      root.render(<View ref={ref} {...stylex.props(fallback.sized(0))} />),
+    );
     const before = stats();
     for (let value = 1; value <= 600; value++) {
-      Fantom.runTask(() => root.render(<View ref={ref} {...stylex.props(fallback.sized(value))} />));
+      Fantom.runTask(() =>
+        root.render(
+          <View ref={ref} {...stylex.props(fallback.sized(value))} />,
+        ),
+      );
     }
     expect(width(ref)).toBe(601);
     const after = stats();
@@ -263,14 +312,28 @@ describe('JSX runtime', () => {
       root.render(
         runtime.jsxs('div', {
           children: [
-            runtime.jsx('div', {ref: inline, style: {width: 12, height: 3}}, 'inline'),
-            runtime.jsx('div', {ref: sized, ...stylex.props(dynamic.sized(30))}, 'sized'),
+            runtime.jsx(
+              'div',
+              {ref: inline, style: {width: 12, height: 3}},
+              'inline',
+            ),
+            runtime.jsx(
+              'div',
+              {ref: sized, ...stylex.props(dynamic.sized(30))},
+              'sized',
+            ),
           ],
         }),
       ),
     );
-    expect([width(inline), inline.current?.getBoundingClientRect().height]).toEqual([12, 3]);
-    expect([width(sized), sized.current?.getBoundingClientRect().height]).toEqual([30, 7]);
+    expect([
+      width(inline),
+      inline.current?.getBoundingClientRect().height,
+    ]).toEqual([12, 3]);
+    expect([
+      width(sized),
+      sized.current?.getBoundingClientRect().height,
+    ]).toEqual([30, 7]);
     root.destroy();
   });
 });
@@ -288,7 +351,11 @@ describe('dynamic styles', () => {
       return (
         <View>
           <View ref={first} {...stylex.props(styles.sized(10))} />
-          <View ref={second} nativeID={label} {...stylex.props(styles.sized(size))} />
+          <View
+            ref={second}
+            nativeID={label}
+            {...stylex.props(styles.sized(size))}
+          />
         </View>
       );
     }
@@ -338,11 +405,15 @@ describe('interaction variants', () => {
   test('a surface that renders nothing restyles what it renders next', () => {
     const root = Fantom.createRoot();
     const ref = React.createRef<ViewRef>();
-    Fantom.runTask(() => root.render(<View ref={ref} {...stylex.props(styles.box)} />));
+    Fantom.runTask(() =>
+      root.render(<View ref={ref} {...stylex.props(styles.box)} />),
+    );
     Fantom.dispatchNativeEvent(ref, 'pointerEnter', mouse);
     expect(width(ref)).toBe(20);
     Fantom.runTask(() => root.render(<></>));
-    Fantom.runTask(() => root.render(<View ref={ref} {...stylex.props(styles.box)} />));
+    Fantom.runTask(() =>
+      root.render(<View ref={ref} {...stylex.props(styles.box)} />),
+    );
     expect(width(ref)).toBe(10);
     Fantom.dispatchNativeEvent(ref, 'pointerEnter', mouse);
     expect(width(ref)).toBe(20);
@@ -352,7 +423,9 @@ describe('interaction variants', () => {
   test('imperative props keep the variants', () => {
     const root = Fantom.createRoot();
     const ref = React.createRef<ViewRef>();
-    Fantom.runTask(() => root.render(<View ref={ref} {...stylex.props(styles.box)} />));
+    Fantom.runTask(() =>
+      root.render(<View ref={ref} {...stylex.props(styles.box)} />),
+    );
     Fantom.dispatchNativeEvent(ref, 'pointerEnter', mouse);
     expect(width(ref)).toBe(20);
     Fantom.runTask(() => ref.current?.setNativeProps({style: {opacity: 0.8}}));
@@ -413,7 +486,11 @@ describe('custom properties', () => {
   });
   const big = stylex.createTheme(vars, {'--size': '40px'});
   const styles = stylex.create({
-    reader: {width: vars['--size'], height: 4, backgroundColor: vars['--color']},
+    reader: {
+      width: vars['--size'],
+      height: 4,
+      backgroundColor: vars['--color'],
+    },
     local: {'--size': '7px'},
     other: {'--other': '1px'},
     declaresMissing: {'--missing': '40px'},
@@ -484,7 +561,10 @@ describe('custom properties', () => {
           <View
             ref={reader}
             {...stylex.props(styles.reader)}
-            style={[stylex.props(styles.reader).style, {opacity: step % 2 ? 0.5 : 1}]}
+            style={[
+              stylex.props(styles.reader).style,
+              {opacity: step % 2 ? 0.5 : 1},
+            ]}
           />
         </View>
       );
@@ -528,7 +608,11 @@ describe('custom properties', () => {
     const reader = React.createRef<ViewRef>();
     const child = <View ref={reader} {...stylex.props(styles.fallback)} />;
     function Tree({declare}: {declare: boolean}): React.Node {
-      return <View {...stylex.props(declare && styles.declaresMissing)}>{child}</View>;
+      return (
+        <View {...stylex.props(declare && styles.declaresMissing)}>
+          {child}
+        </View>
+      );
     }
     Fantom.runTask(() => root.render(<Tree declare={false} />));
     expect(width(reader)).toBe(9);
@@ -652,7 +736,13 @@ describe('custom properties', () => {
     const root = Fantom.createRoot();
     const reader = React.createRef<ViewRef>();
     function Tree({step}: {step: number}): React.Node {
-      return <View ref={reader} testID={`reader-${step}`} {...stylex.props(styles.reader)} />;
+      return (
+        <View
+          ref={reader}
+          testID={`reader-${step}`}
+          {...stylex.props(styles.reader)}
+        />
+      );
     }
     Fantom.runTask(() => root.render(<Tree step={0} />));
     // A React update predicts the width, then a write sets another
@@ -760,17 +850,26 @@ describe('markers', () => {
         </View>,
       ),
     );
-    expect([width(reader), width(sibling), width(outside), width(container)]).toEqual([
-      10, 10, 10, 10,
-    ]);
+    expect([
+      width(reader),
+      width(sibling),
+      width(outside),
+      width(container),
+    ]).toEqual([10, 10, 10, 10]);
     Fantom.dispatchNativeEvent(marked, 'pointerEnter', mouse);
-    expect([width(reader), width(sibling), width(outside), width(container)]).toEqual([
-      50, 60, 10, 70,
-    ]);
+    expect([
+      width(reader),
+      width(sibling),
+      width(outside),
+      width(container),
+    ]).toEqual([50, 60, 10, 70]);
     Fantom.dispatchNativeEvent(marked, 'pointerLeave', mouse);
-    expect([width(reader), width(sibling), width(outside), width(container)]).toEqual([
-      10, 10, 10, 10,
-    ]);
+    expect([
+      width(reader),
+      width(sibling),
+      width(outside),
+      width(container),
+    ]).toEqual([10, 10, 10, 10]);
     root.destroy();
   });
 
@@ -781,7 +880,9 @@ describe('markers', () => {
     function Tree({show}: {show: boolean}): React.Node {
       return (
         <View ref={container} {...stylex.props(styles.hasHovered)}>
-          {show ? <View ref={marked} {...stylex.props(card)} style={{height: 5}} /> : null}
+          {show ? (
+            <View ref={marked} {...stylex.props(card)} style={{height: 5}} />
+          ) : null}
           <View style={{height: 5}} />
         </View>
       );
@@ -799,7 +900,9 @@ describe('markers', () => {
     const root = Fantom.createRoot();
     const reader = React.createRef<ViewRef>();
     // The reader comes first and React does not render it again
-    const readerElement = <View ref={reader} {...stylex.props(styles.afterChecked)} />;
+    const readerElement = (
+      <View ref={reader} {...stylex.props(styles.afterChecked)} />
+    );
     function Tree({checked}: {checked: boolean}): React.Node {
       return (
         <View>
@@ -824,7 +927,9 @@ describe('markers', () => {
   test('an ancestor relation follows a marker the ancestor gains and loses', () => {
     const root = Fantom.createRoot();
     const reader = React.createRef<ViewRef>();
-    const readerElement = <View ref={reader} {...stylex.props(styles.insideChecked)} />;
+    const readerElement = (
+      <View ref={reader} {...stylex.props(styles.insideChecked)} />
+    );
     function Tree({marked}: {marked: boolean}): React.Node {
       // The ancestor keeps a payload and its checked state either way
       return (
@@ -847,7 +952,9 @@ describe('markers', () => {
   test("an ancestor's first payload brings the marker its readers look for", () => {
     const root = Fantom.createRoot();
     const reader = React.createRef<ViewRef>();
-    const readerElement = <View ref={reader} {...stylex.props(styles.insideChecked)} />;
+    const readerElement = (
+      <View ref={reader} {...stylex.props(styles.insideChecked)} />
+    );
     function Tree({marked}: {marked: boolean}): React.Node {
       // A plain view first, then one with the marker as its only payload
       return (
@@ -1004,17 +1111,24 @@ describe('structure', () => {
 
   test('positions follow keyed children that move', () => {
     const root = Fantom.createRoot();
-    const refs = new Map(['a', 'b', 'c'].map(key => [key, React.createRef<ViewRef>()]));
+    const refs = new Map(
+      ['a', 'b', 'c'].map(key => [key, React.createRef<ViewRef>()]),
+    );
     function List({order}: {order: Array<string>}): React.Node {
       return (
         <View>
           {order.map(key => (
-            <View key={key} ref={refs.get(key)} {...stylex.props(styles.item)} />
+            <View
+              key={key}
+              ref={refs.get(key)}
+              {...stylex.props(styles.item)}
+            />
           ))}
         </View>
       );
     }
-    const widths = () => ['a', 'b', 'c'].map(key => width(refs.get(key) ?? {current: null}));
+    const widths = () =>
+      ['a', 'b', 'c'].map(key => width(refs.get(key) ?? {current: null}));
     Fantom.runTask(() => root.render(<List order={['a', 'b', 'c']} />));
     expect(widths()).toEqual([1, 3, 2]);
     Fantom.runTask(() => root.render(<List order={['c', 'a', 'b']} />));
@@ -1058,14 +1172,19 @@ describe('inherited values', () => {
     },
     light: {colorScheme: 'light'},
     dark: {colorScheme: 'dark'},
-    painted: {backgroundColor: 'light-dark(rgb(255, 0, 0), rgb(0, 0, 255))', height: 1},
+    painted: {
+      backgroundColor: 'light-dark(rgb(255, 0, 0), rgb(0, 0, 255))',
+      height: 1,
+    },
   });
 
   test("em lengths below follow a parent's hover font size", () => {
     const root = Fantom.createRoot();
     const parent = React.createRef<ViewRef>();
     const child = React.createRef<ViewRef>();
-    const childElement = <View ref={child} {...stylex.props(styles.inheritsEm)} />;
+    const childElement = (
+      <View ref={child} {...stylex.props(styles.inheritsEm)} />
+    );
     Fantom.runTask(() =>
       root.render(
         <View ref={parent} {...stylex.props(styles.hoverFont)}>
@@ -1084,7 +1203,9 @@ describe('inherited values', () => {
   test('em lengths take the font size a variant sets', () => {
     const root = Fantom.createRoot();
     const ref = React.createRef<ViewRef>();
-    Fantom.runTask(() => root.render(<View ref={ref} {...stylex.props(styles.sized)} />));
+    Fantom.runTask(() =>
+      root.render(<View ref={ref} {...stylex.props(styles.sized)} />),
+    );
     expect(width(ref)).toBe(20);
     Fantom.dispatchNativeEvent(ref, 'pointerEnter', mouse);
     expect(width(ref)).toBe(40);
@@ -1104,18 +1225,28 @@ describe('inherited values', () => {
         </View>,
       ),
     );
-    expect(renderedProp(root, 'backgroundColor')).toEqual(['rgba(255, 0, 0, 1)']);
+    expect(renderedProp(root, 'backgroundColor')).toEqual([
+      'rgba(255, 0, 0, 1)',
+    ]);
     Fantom.dispatchNativeEvent(ref, 'pointerEnter', mouse);
-    expect(renderedProp(root, 'backgroundColor')).toEqual(['rgba(0, 0, 255, 1)']);
+    expect(renderedProp(root, 'backgroundColor')).toEqual([
+      'rgba(0, 0, 255, 1)',
+    ]);
     Fantom.dispatchNativeEvent(ref, 'pointerLeave', mouse);
-    expect(renderedProp(root, 'backgroundColor')).toEqual(['rgba(255, 0, 0, 1)']);
+    expect(renderedProp(root, 'backgroundColor')).toEqual([
+      'rgba(255, 0, 0, 1)',
+    ]);
     root.destroy();
   });
 
   test('currentcolor through a custom property', () => {
     const root = Fantom.createRoot();
-    Fantom.runTask(() => root.render(<View {...stylex.props(styles.tinted)} />));
-    expect(renderedProp(root, 'backgroundColor')).toEqual(['rgba(0, 0, 255, 1)']);
+    Fantom.runTask(() =>
+      root.render(<View {...stylex.props(styles.tinted)} />),
+    );
+    expect(renderedProp(root, 'backgroundColor')).toEqual([
+      'rgba(0, 0, 255, 1)',
+    ]);
     root.destroy();
   });
 
@@ -1123,12 +1254,20 @@ describe('inherited values', () => {
     const root = Fantom.createRoot();
     const child = <View {...stylex.props(styles.painted)} />;
     function Tree({dark}: {dark: boolean}): React.Node {
-      return <View {...stylex.props(dark ? styles.dark : styles.light)}>{child}</View>;
+      return (
+        <View {...stylex.props(dark ? styles.dark : styles.light)}>
+          {child}
+        </View>
+      );
     }
     Fantom.runTask(() => root.render(<Tree dark={false} />));
-    expect(renderedProp(root, 'backgroundColor')).toEqual(['rgba(255, 0, 0, 1)']);
+    expect(renderedProp(root, 'backgroundColor')).toEqual([
+      'rgba(255, 0, 0, 1)',
+    ]);
     Fantom.runTask(() => root.render(<Tree dark={true} />));
-    expect(renderedProp(root, 'backgroundColor')).toEqual(['rgba(0, 0, 255, 1)']);
+    expect(renderedProp(root, 'backgroundColor')).toEqual([
+      'rgba(0, 0, 255, 1)',
+    ]);
     root.destroy();
   });
 });
@@ -1139,11 +1278,21 @@ describe('container queries', () => {
     card: {container: 'card / inline-size', width: 200},
     // A plain View sizes its border box: 90 and 100 inside the padding
     padded: {container: 'card / inline-size', width: 110, paddingInline: 10},
-    paddedWide: {container: 'card / inline-size', width: 120, paddingInline: 10},
-    reader: {width: {default: 10, '@container card (min-width: 100px)': 50}, height: 1},
+    paddedWide: {
+      container: 'card / inline-size',
+      width: 120,
+      paddingInline: 10,
+    },
+    reader: {
+      width: {default: 10, '@container card (min-width: 100px)': 50},
+      height: 1,
+    },
     outerSize: {container: 'card / size', width: 200, height: 150},
     innerInline: {container: 'card / inline-size', width: 200, height: 30},
-    tallReader: {width: {default: 10, '@container card (min-height: 100px)': 50}, height: 1},
+    tallReader: {
+      width: {default: 10, '@container card (min-height: 100px)': 50},
+      height: 1,
+    },
     narrowInline: {container: 'card / inline-size', width: 60, height: 30},
     nestedReader: {
       width: {
@@ -1174,7 +1323,9 @@ describe('container queries', () => {
     const reader = React.createRef<ViewRef>();
     const child = <View ref={reader} {...stylex.props(styles.reader)} />;
     function Tree({named}: {named: boolean}): React.Node {
-      return <View {...stylex.props(named ? styles.card : styles.old)}>{child}</View>;
+      return (
+        <View {...stylex.props(named ? styles.card : styles.old)}>{child}</View>
+      );
     }
     Fantom.runTask(() => root.render(<Tree named={false} />));
     expect(width(reader)).toBe(10);
@@ -1188,7 +1339,9 @@ describe('container queries', () => {
     const reader = React.createRef<ViewRef>();
     Fantom.runTask(() =>
       root.render(
-        <View style={{width: 200}} nativeStyle={{c: {t: 'inline-size', n: ['card']}}}>
+        <View
+          style={{width: 200}}
+          nativeStyle={{c: {t: 'inline-size', n: ['card']}}}>
           <View ref={reader} {...stylex.props(styles.reader)} />
         </View>,
       ),
@@ -1288,7 +1441,11 @@ describe('container queries', () => {
     const root = Fantom.createRoot({viewportWidth: 200, viewportHeight: 400});
     const payloads = [
       // A container test in an older, four-part encoding
-      {v: [[[0, 0, null, null, null, [['card', 'width', '>=', 0]]], {width: 50}]]},
+      {
+        v: [
+          [[0, 0, null, null, null, [['card', 'width', '>=', 0]]], {width: 50}],
+        ],
+      },
       // A part that is neither null nor a list
       {v: [[[0, 0, null, null, null, {}], {width: 50}]]},
       // A media test whose operand is neither a number nor a keyword
@@ -1303,7 +1460,12 @@ describe('container queries', () => {
       root.render(
         <View>
           {payloads.map((payload, i) => (
-            <View key={i} ref={refs[i]} nativeStyle={payload} style={{width: 10, height: 1}} />
+            <View
+              key={i}
+              ref={refs[i]}
+              nativeStyle={payload}
+              style={{width: 10, height: 1}}
+            />
           ))}
         </View>,
       ),
@@ -1315,17 +1477,22 @@ describe('container queries', () => {
   test('a chain of containers that each size the next settles', () => {
     const root = Fantom.createRoot();
     const depth = 11;
-    const levels = Array.from({length: depth}, (_, i) =>
-      stylex.create({
-        level: {
-          container: `level${i} / inline-size`,
-          height: 1,
-          width:
-            i === 0
-              ? 150
-              : {default: 50, [`@container level${i - 1} (min-width: 100px)`]: 150},
-        },
-      }).level,
+    const levels = Array.from(
+      {length: depth},
+      (_, i) =>
+        stylex.create({
+          level: {
+            container: `level${i} / inline-size`,
+            height: 1,
+            width:
+              i === 0
+                ? 150
+                : {
+                    default: 50,
+                    [`@container level${i - 1} (min-width: 100px)`]: 150,
+                  },
+          },
+        }).level,
     );
     const refs = levels.map(() => React.createRef<ViewRef>());
     let tree: React.MixedElement = (
@@ -1386,13 +1553,19 @@ describe('media and the environment', () => {
   test('the color scheme restyles natively', () => {
     const root = Fantom.createRoot();
     const ref = React.createRef<ViewRef>();
-    Fantom.runTask(() => root.render(<View ref={ref} {...stylex.props(styles.scheme)} />));
+    Fantom.runTask(() =>
+      root.render(<View ref={ref} {...stylex.props(styles.scheme)} />),
+    );
     expect(width(ref)).toBe(10);
-    expect(renderedProp(root, 'backgroundColor')).toEqual(['rgba(255, 255, 255, 1)']);
+    expect(renderedProp(root, 'backgroundColor')).toEqual([
+      'rgba(255, 255, 255, 1)',
+    ]);
     Fantom.runTask(() => stylex.unstable_setEnvironment({colorScheme: 'dark'}));
     expect(width(ref)).toBe(20);
     expect(renderedProp(root, 'backgroundColor')).toEqual(['rgba(0, 0, 0, 1)']);
-    Fantom.runTask(() => stylex.unstable_setEnvironment({colorScheme: 'light'}));
+    Fantom.runTask(() =>
+      stylex.unstable_setEnvironment({colorScheme: 'light'}),
+    );
     expect(width(ref)).toBe(10);
     root.destroy();
   });
@@ -1400,7 +1573,9 @@ describe('media and the environment', () => {
   test('the viewport size', () => {
     const root = Fantom.createRoot({viewportWidth: 800, viewportHeight: 500});
     const ref = React.createRef<ViewRef>();
-    Fantom.runTask(() => root.render(<View ref={ref} {...stylex.props(styles.viewport)} />));
+    Fantom.runTask(() =>
+      root.render(<View ref={ref} {...stylex.props(styles.viewport)} />),
+    );
     expect(width(ref)).toBe(25);
     expect(ref.current?.getBoundingClientRect().height).toBe(50);
     root.destroy();

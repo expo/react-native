@@ -92,14 +92,14 @@ class AutoFocusCandidateTest {
   }
 
   @Test
-  fun `the candidate is dropped, so showing the field later does not focus it`() = forEachField {
-      field ->
-    val mounted = mount(field(), View.INVISIBLE)
-    draw(mounted)
-    mounted.container.visibility = View.VISIBLE
-    draw(mounted)
-    assertThat(mounted.field.isFocused).isFalse()
-  }
+  fun `the candidate is dropped, so showing the field later does not focus it`() =
+      forEachField { field ->
+        val mounted = mount(field(), View.INVISIBLE)
+        draw(mounted)
+        mounted.container.visibility = View.VISIBLE
+        draw(mounted)
+        assertThat(mounted.field.isFocused).isFalse()
+      }
 
   @Test
   fun `a field shown before the first draw is focused`() = forEachField { field ->

@@ -3034,8 +3034,8 @@ internal object TextLayoutManager {
   }
 
   /**
-   * A measurement's layout with the spannable it was built from, which `layout.text` is not once the
-   * layout ellipsizes; see [RunLayoutHandoff.Entry.spannable]
+   * A measurement's layout with the spannable it was built from, which `layout.text` is not once
+   * the layout ellipsizes; see [RunLayoutHandoff.Entry.spannable]
    */
   private data class MeasuredLayout(val spannable: Spannable, val layout: Layout)
 

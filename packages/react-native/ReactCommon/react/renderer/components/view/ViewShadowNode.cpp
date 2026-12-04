@@ -76,7 +76,9 @@ bool hasHighDynamicRangeColor(const ViewProps& viewProps) {
     // are as it draws them
     const auto* stops = std::visit(
         [](const auto& layer) -> const std::vector<ColorStop>* {
-          if constexpr (std::is_same_v<std::decay_t<decltype(layer)>, UrlImage>) {
+          if constexpr (std::is_same_v<
+                            std::decay_t<decltype(layer)>,
+                            UrlImage>) {
             return nullptr;
           } else {
             return &layer.colorStops;
@@ -1018,7 +1020,8 @@ void AbstractViewShadowNode<
             .attributedString = std::move(contentString),
             .accessibilityContent = std::move(accessibilityContent),
             .frame = contentFrame,
-            .paragraphAttributes = contentAccessor->getContentParagraphAttributes(),
+            .paragraphAttributes =
+                contentAccessor->getContentParagraphAttributes(),
             .documentOrder = documentOrder,
             // Leave the marker run above untagged: it shares this box's tag
             // and would collide in the run-layout handoff registry
@@ -1180,11 +1183,11 @@ void AbstractViewShadowNode<
           "an inline box cannot both flow its contents and be an atomic inline");
       return flows;
     };
-    auto collectCandidates = [&](auto& self,
-                                 const ShadowNode& parent,
-                                 Point parentOrigin,
-                                 const std::shared_ptr<const TextAttributes>&
-                                     cascade) -> void {
+    auto collectCandidates =
+        [&](auto& self,
+            const ShadowNode& parent,
+            Point parentOrigin,
+            const std::shared_ptr<const TextAttributes>& cascade) -> void {
       for (const auto& child : parent.getChildren()) {
         if (flowsIntoThisRun(*child)) {
           auto childOrigin = parentOrigin;
@@ -1321,8 +1324,9 @@ void AbstractViewShadowNode<
         runFamilies.insert(&child->getFamily());
       }
     }
-    auto children = std::make_shared<std::vector<std::shared_ptr<const ShadowNode>>>(
-        this->getChildren());
+    auto children =
+        std::make_shared<std::vector<std::shared_ptr<const ShadowNode>>>(
+            this->getChildren());
     const auto& placedChildren = current->getChildren();
     react_native_assert(children->size() == placedChildren.size());
     for (size_t index = 0; index < children->size(); index++) {

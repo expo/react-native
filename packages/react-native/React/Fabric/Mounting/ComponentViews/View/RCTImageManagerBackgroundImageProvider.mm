@@ -60,8 +60,7 @@ using namespace facebook::react;
   void (^_completion)(id<RCTBackgroundImage> _Nullable);
 }
 
-- (instancetype)initWithRequest:(ImageRequest)request
-                     completion:(void (^)(id<RCTBackgroundImage> _Nullable))completion
+- (instancetype)initWithRequest:(ImageRequest)request completion:(void (^)(id<RCTBackgroundImage> _Nullable))completion
 {
   if (self = [super init]) {
     _request = std::make_unique<ImageRequest>(std::move(request));

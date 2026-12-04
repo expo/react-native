@@ -8,6 +8,8 @@
  * @format
  */
 
+/* eslint-disable no-bitwise -- combinations of conditions are enumerated as bit masks */
+
 'use strict';
 
 /**
@@ -110,7 +112,9 @@ module.exports = function styleXReactNative(babel) {
             const declarations = [
               ...prologue,
               ...context.hoisted.map(([id, init]) =>
-                t.variableDeclaration('const', [t.variableDeclarator(id, init)]),
+                t.variableDeclaration('const', [
+                  t.variableDeclarator(id, init),
+                ]),
               ),
             ];
             if (lastImport != null) {
@@ -259,13 +263,17 @@ function transformCall(callPath, context, propsPass) {
       const value = evaluate(callPath.get('arguments.0'), context);
       replaceWithRuntimeCall(callPath, context, '__defineConstsAt', [
         context.t.stringLiteral(definitionScope(callPath, context)),
-        value !== NOT_CONFIDENT ? context.t.valueToNode(value) : callPath.node.arguments[0],
+        value !== NOT_CONFIDENT
+          ? context.t.valueToNode(value)
+          : callPath.node.arguments[0],
       ]);
       return;
     }
     case 'defineMarker':
       replaceWithRuntimeCall(callPath, context, '__marker', [
-        context.t.stringLiteral(markerId(context.filename, exportNameOf(callPath))),
+        context.t.stringLiteral(
+          markerId(context.filename, exportNameOf(callPath)),
+        ),
       ]);
       return;
     case 'keyframes':
@@ -339,7 +347,11 @@ function transformCreate(callPath, context) {
       valuePath.isArrowFunctionExpression() ||
       valuePath.isFunctionExpression()
     ) {
-      const template = dynamicTemplate(valuePath, context, `${createIndex}.${name}`);
+      const template = dynamicTemplate(
+        valuePath,
+        context,
+        `${createIndex}.${name}`,
+      );
       if (template != null) {
         // A template the module registers, whose dynamic values custom
         // properties carry: the function computes only the values
@@ -366,7 +378,9 @@ function transformCreate(callPath, context) {
       properties.push(
         t.objectProperty(
           t.stringLiteral(name),
-          t.callExpression(runtimeMember(context, '__dynamic'), [valuePath.node]),
+          t.callExpression(runtimeMember(context, '__dynamic'), [
+            valuePath.node,
+          ]),
         ),
       );
       continue;
@@ -392,7 +406,8 @@ function transformCreate(callPath, context) {
     const where = location(property);
     const namespace = compile.compileNamespace(value, {
       report: message => context.warnings.push(`${where}: ${name}.${message}`),
-      supportsDeclaration: (prop, declared) => supportsDeclaration(prop, declared),
+      supportsDeclaration: (prop, declared) =>
+        supportsDeclaration(prop, declared),
     });
     anyCompiled = true;
     if (hidesImportedValue(value, null, context.importedNames)) {
@@ -423,7 +438,9 @@ function transformCreate(callPath, context) {
     properties.push(
       t.objectProperty(
         t.stringLiteral(name),
-        t.callExpression(runtimeMember(context, '__ns'), [t.numericLiteral(namespace.id)]),
+        t.callExpression(runtimeMember(context, '__ns'), [
+          t.numericLiteral(namespace.id),
+        ]),
       ),
     );
   }
@@ -521,7 +538,10 @@ function dynamicTemplate(functionPath, context, name) {
   let placeholder = SLOT;
   let authored = [source];
   let raw = build(body, null);
-  while (raw != null && authored.some(text => text.includes(`--d${placeholder}_`))) {
+  while (
+    raw != null &&
+    authored.some(text => text.includes(`--d${placeholder}_`))
+  ) {
     placeholder += 'X';
     authored = [source];
     slots.length = 0;
@@ -542,7 +562,9 @@ function dynamicTemplate(functionPath, context, name) {
   // and the slot names it gives
   const content = JSON.stringify([namespace.keys, compact(namespace.entries)]);
   const id = hash52(`dyn:${fileKey(context.filename)}#${name}:${content}`);
-  const [keys, entries] = JSON.parse(content.replaceAll(`--d${placeholder}_`, `--d${id}_`));
+  const [keys, entries] = JSON.parse(
+    content.replaceAll(`--d${placeholder}_`, `--d${id}_`),
+  );
   // A fourth field: how many values the template's slots take
   context.table.push([id, keys, entries, slots.length]);
   const values = t.arrowFunctionExpression(
@@ -613,7 +635,12 @@ function transformProps(callPath, context) {
     const list = [];
     for (const part of parts) {
       const index = choices.indexOf(part);
-      const pick = index < 0 ? part.whenTrue : (mask >> index) & 1 ? part.whenTrue : part.whenFalse;
+      const pick =
+        index < 0
+          ? part.whenTrue
+          : (mask >> index) & 1
+            ? part.whenTrue
+            : part.whenFalse;
       if (pick != null) {
         list.push(pick);
       }
@@ -621,7 +648,7 @@ function transformProps(callPath, context) {
     const ids = list.map(namespace => namespace.id);
     // The combination's handle, as the native registry hashes it
     const handle = ids.length > 0 ? hash52(`c:${ids.join(',')}`) : 0;
-    const args = [t.numericLiteral(handle), t.valueToNode(ids)];
+    const callArgs = [t.numericLiteral(handle), t.valueToNode(ids)];
     if (ids.length > 0) {
       if (!context.combinationHandles.has(handle)) {
         context.combinationHandles.add(handle);
@@ -629,7 +656,7 @@ function transformProps(callPath, context) {
       }
       const extras = staticExtras(handle, compile.mergeEntries(list, null));
       if (extras != null) {
-        args.push(t.valueToNode(extras));
+        callArgs.push(t.valueToNode(extras));
         handlesOnly = false;
       }
     }
@@ -640,7 +667,10 @@ function transformProps(callPath, context) {
     }
     handles.push(t.numericLiteral(handle));
     const id = callPath.scope.generateUidIdentifier('stylexProps');
-    context.hoisted.push([id, t.callExpression(runtimeMember(context, '__static'), args)]);
+    context.hoisted.push([
+      id,
+      t.callExpression(runtimeMember(context, '__static'), callArgs),
+    ]);
     results.push(id);
   }
   // A choice tree over the conditions, each evaluated once per branch taken
@@ -669,7 +699,10 @@ function transformProps(callPath, context) {
             choose(index + 1, mask),
           );
     spread.replaceWith(
-      t.jsxAttribute(t.jsxIdentifier('nativeStyle'), t.jsxExpressionContainer(choose(0, 0))),
+      t.jsxAttribute(
+        t.jsxIdentifier('nativeStyle'),
+        t.jsxExpressionContainer(choose(0, 0)),
+      ),
     );
     // The attribute needs none of the results this call hoisted
     context.hoisted.length = hoistedBefore;
@@ -683,7 +716,10 @@ function transformProps(callPath, context) {
 // whether its styles answer a press (NativeStyleRegistry.cpp)
 function staticExtras(handle, merged) {
   const extras = {};
-  for (const [key, which] of [['$$before', 'before'], ['$$after', 'after']]) {
+  for (const [key, which] of [
+    ['$$before', 'before'],
+    ['$$after', 'after'],
+  ]) {
     if (merged[key] != null) {
       extras[key] = {
         nativeStyle: hash52(`p:${handle},${which}`),
@@ -727,10 +763,16 @@ function staticArgument(argPath, context) {
     ) {
       return null;
     }
-    return {whenTrue: consequent.whenTrue, whenFalse: alternate.whenTrue, test: node.test};
+    return {
+      whenTrue: consequent.whenTrue,
+      whenFalse: alternate.whenTrue,
+      test: node.test,
+    };
   }
   const namespace = namespaceOf(argPath, context);
-  return namespace == null ? null : {whenTrue: namespace, whenFalse: null, test: null};
+  return namespace == null
+    ? null
+    : {whenTrue: namespace, whenFalse: null, test: null};
 }
 
 function isPureTest(node) {
@@ -745,8 +787,25 @@ function isPureTest(node) {
     case 'UnaryExpression':
       return node.operator === '!' && isPureTest(node.argument);
     case 'BinaryExpression':
-      return ['===', '!==', '==', '!=', '<', '>', '<=', '>=', '+', '-', '*', '/', '%'].includes(node.operator) &&
-        isPureTest(node.left) && isPureTest(node.right);
+      return (
+        [
+          '===',
+          '!==',
+          '==',
+          '!=',
+          '<',
+          '>',
+          '<=',
+          '>=',
+          '+',
+          '-',
+          '*',
+          '/',
+          '%',
+        ].includes(node.operator) &&
+        isPureTest(node.left) &&
+        isPureTest(node.right)
+      );
     default:
       return false;
   }
@@ -797,7 +856,8 @@ function transformDefineVars(callPath, context) {
     const compiled = compile.compileNamespace(
       {[name]: value[key]},
       {
-        report: message => context.warnings.push(`${where}: defineVars: ${message}`),
+        report: message =>
+          context.warnings.push(`${where}: defineVars: ${message}`),
         supportsDeclaration,
       },
     );
@@ -812,7 +872,10 @@ function transformDefineVars(callPath, context) {
 
 function exportNameOf(callPath) {
   const declarator = callPath.parentPath;
-  if (declarator.isVariableDeclarator() && declarator.node.id.type === 'Identifier') {
+  if (
+    declarator.isVariableDeclarator() &&
+    declarator.node.id.type === 'Identifier'
+  ) {
     return declarator.node.id.name;
   }
   return 'default';
@@ -886,7 +949,10 @@ function fileKey(filename) {
   for (const entry of visited) {
     packageRoots.set(entry, root);
   }
-  const relative = path.relative(root.directory, filename).split(path.sep).join('/');
+  const relative = path
+    .relative(root.directory, filename)
+    .split(path.sep)
+    .join('/');
   // Platform files share the names of the file they stand in for, as Metro
   // resolves an import of `tokens.stylex` to `tokens.stylex.ios.js`
   return `${root.name}:${relative
@@ -920,7 +986,10 @@ function evaluate(nodePath, context, seen = new Set()) {
         result += node.quasis[i].value.cooked;
         if (i < expressions.length) {
           const value = evaluate(expressions[i], context, seen);
-          if (value === NOT_CONFIDENT || (typeof value === 'object' && value != null)) {
+          if (
+            value === NOT_CONFIDENT ||
+            (typeof value === 'object' && value != null)
+          ) {
             return NOT_CONFIDENT;
           }
           result += String(value);
@@ -974,7 +1043,11 @@ function evaluate(nodePath, context, seen = new Set()) {
       for (const property of nodePath.get('properties')) {
         if (property.isSpreadElement()) {
           const spread = evaluate(property.get('argument'), context, seen);
-          if (spread === NOT_CONFIDENT || spread == null || typeof spread !== 'object') {
+          if (
+            spread === NOT_CONFIDENT ||
+            spread == null ||
+            typeof spread !== 'object'
+          ) {
             return NOT_CONFIDENT;
           }
           Object.assign(result, spread);
@@ -988,7 +1061,10 @@ function evaluate(nodePath, context, seen = new Set()) {
           key = evaluate(property.get('key'), context, seen);
           // A reference is no key: a constant used as a condition (an
           // imported media query) is left to the runtime, which has its value
-          if (key === NOT_CONFIDENT || (typeof key === 'string' && key.startsWith('var('))) {
+          if (
+            key === NOT_CONFIDENT ||
+            (typeof key === 'string' && key.startsWith('var('))
+          ) {
             return NOT_CONFIDENT;
           }
         } else {
@@ -1026,13 +1102,17 @@ function evaluate(nodePath, context, seen = new Set()) {
       if (
         node.object.type === 'Identifier' &&
         !node.computed &&
-        (context.imports.namespaces.has(node.object.name)) &&
+        context.imports.namespaces.has(node.object.name) &&
         node.property.name === 'env'
       ) {
         return context.env;
       }
       const object = evaluate(nodePath.get('object'), context, seen);
-      if (object === NOT_CONFIDENT || object == null || typeof object !== 'object') {
+      if (
+        object === NOT_CONFIDENT ||
+        object == null ||
+        typeof object !== 'object'
+      ) {
         return NOT_CONFIDENT;
       }
       const key = node.computed
@@ -1070,7 +1150,10 @@ function evaluateIdentifier(nodePath, context, seen) {
     return NOT_CONFIDENT;
   }
   const init = binding.path.get('init');
-  if ((init.isObjectExpression() || init.isArrayExpression()) && !onlyRead(binding)) {
+  if (
+    (init.isObjectExpression() || init.isArrayExpression()) &&
+    !onlyRead(binding)
+  ) {
     return NOT_CONFIDENT;
   }
   seen.add(binding);
@@ -1088,7 +1171,10 @@ function evaluateIdentifier(nodePath, context, seen) {
 function onlyRead(binding) {
   for (const reference of binding.referencePaths) {
     let outer = reference;
-    while (outer.parentPath.isMemberExpression() && outer.parentPath.node.object === outer.node) {
+    while (
+      outer.parentPath.isMemberExpression() &&
+      outer.parentPath.node.object === outer.node
+    ) {
       outer = outer.parentPath;
     }
     const parent = outer.parentPath;
@@ -1179,7 +1265,9 @@ function evaluateCall(callPath, context, seen) {
   const args = callPath
     .get('arguments')
     .map((arg, i) =>
-      isWhen && i === 1 ? evaluateMarker(arg, context, seen) : evaluate(arg, context, seen),
+      isWhen && i === 1
+        ? evaluateMarker(arg, context, seen)
+        : evaluate(arg, context, seen),
     );
   if (args.some(arg => arg === NOT_CONFIDENT)) {
     return NOT_CONFIDENT;
@@ -1187,10 +1275,15 @@ function evaluateCall(callPath, context, seen) {
   const where = location(callPath);
   switch (name) {
     case 'keyframes':
-      return compile.compileKeyframes(args[0] ?? {}, {
-        report: message => context.warnings.push(`${where}: keyframes: ${message}`),
-        supportsDeclaration,
-      }, null);
+      return compile.compileKeyframes(
+        args[0] ?? {},
+        {
+          report: message =>
+            context.warnings.push(`${where}: keyframes: ${message}`),
+          supportsDeclaration,
+        },
+        null,
+      );
     case 'firstThatWorks':
       return args;
     case 'defineConsts':
@@ -1237,7 +1330,9 @@ function hidesImportedValue(value, property, importedNames) {
     return false;
   }
   if (Array.isArray(value)) {
-    return value.some(item => hidesImportedValue(item, property, importedNames));
+    return value.some(item =>
+      hidesImportedValue(item, property, importedNames),
+    );
   }
   for (const key of Object.keys(value)) {
     // A condition keeps the property; a pseudo-element or a property key
@@ -1258,7 +1353,11 @@ function hidesImportedValue(value, property, importedNames) {
  */
 function evaluateMarker(markerPath, context, seen) {
   if (markerPath.isIdentifier()) {
-    const imported = importedBinding(markerPath, markerPath.node.name, context.filename);
+    const imported = importedBinding(
+      markerPath,
+      markerPath.node.name,
+      context.filename,
+    );
     if (imported !== undefined) {
       return imported === NOT_CONFIDENT
         ? NOT_CONFIDENT
@@ -1278,7 +1377,11 @@ function importedMember(memberPath, context) {
   if (node.object.type !== 'Identifier') {
     return undefined;
   }
-  const imported = importedBinding(memberPath, node.object.name, context.filename);
+  const imported = importedBinding(
+    memberPath,
+    node.object.name,
+    context.filename,
+  );
   if (imported === undefined || imported === NOT_CONFIDENT) {
     return imported;
   }
@@ -1324,7 +1427,9 @@ function importedBinding(nodePath, name, filename) {
   return {
     file,
     exportName:
-      specifier.imported.type === 'Identifier' ? specifier.imported.name : specifier.imported.value,
+      specifier.imported.type === 'Identifier'
+        ? specifier.imported.name
+        : specifier.imported.value,
   };
 }
 

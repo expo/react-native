@@ -123,7 +123,8 @@ std::optional<std::string> substituteVars(
       return result;
     }
     result.append(expression.substr(cursor, call->start - cursor));
-    auto inside = expression.substr(call->open + 1, call->close - call->open - 1);
+    auto inside =
+        expression.substr(call->open + 1, call->close - call->open - 1);
     auto comma = std::string_view::npos;
     int nesting = 0;
     for (size_t i = 0; i < inside.size(); ++i) {
@@ -156,8 +157,9 @@ std::optional<std::string> substituteVars(
 std::string substituteLightDark(std::string_view expression, bool dark) {
   std::string result{expression};
   while (auto call = findCall(result, "light-dark", 0)) {
-    auto args = splitArguments(std::string_view{result}.substr(
-        call->open + 1, call->close - call->open - 1));
+    auto args = splitArguments(
+        std::string_view{result}.substr(
+            call->open + 1, call->close - call->open - 1));
     std::string picked{
         args.size() == 2 ? (dark ? args[1] : args[0]) : std::string_view{}};
     result.replace(call->start, call->close + 1 - call->start, picked);
@@ -341,7 +343,9 @@ Triple rgbToHsl(const Triple& rgb) {
 }
 
 Triple hslToRgb(const Triple& hsl) {
-  double hue = std::isnan(hsl[0]) ? 0 : std::fmod(std::fmod(hsl[0], 360) + 360, 360) / 360;
+  double hue = std::isnan(hsl[0])
+      ? 0
+      : std::fmod(std::fmod(hsl[0], 360) + 360, 360) / 360;
   double s = hsl[1];
   double l = hsl[2];
   double q = l < 0.5 ? l * (1 + s) : l + s - l * s;
@@ -373,7 +377,9 @@ double clamp01(double value) {
 
 std::optional<Rgba> parseColor(std::string_view text);
 
-std::optional<Rgba> parseWideColor(std::string_view name, std::string_view body) {
+std::optional<Rgba> parseWideColor(
+    std::string_view name,
+    std::string_view body) {
   auto slash = body.find('/');
   auto channelsText = trim(body.substr(0, slash));
   double alpha = 1;
@@ -443,7 +449,8 @@ std::optional<Rgba> parseWideColor(std::string_view name, std::string_view body)
   } else {
     return std::nullopt;
   }
-  return Rgba{clamp01(rgb[0]), clamp01(rgb[1]), clamp01(rgb[2]), clamp01(alpha)};
+  return Rgba{
+      clamp01(rgb[0]), clamp01(rgb[1]), clamp01(rgb[2]), clamp01(alpha)};
 }
 
 // `color-mix()` (css-color-5 §2): premultiplied, with percentages that sum
@@ -470,7 +477,8 @@ std::optional<Rgba> colorMix(std::string_view body) {
     if (!value.empty() && value.back() == '%') {
       auto space = value.rfind(' ');
       if (space != std::string_view::npos) {
-        percentage = std::strtod(std::string{value.substr(space + 1)}.c_str(), nullptr);
+        percentage =
+            std::strtod(std::string{value.substr(space + 1)}.c_str(), nullptr);
         value = trim(value.substr(0, space));
       }
     }
@@ -511,14 +519,20 @@ std::optional<Rgba> colorMix(std::string_view body) {
     to = toLinear;
     from = toGamma;
   } else if (space == "xyz" || space == "xyz-d65") {
-    to = [](const Triple& rgb) { return multiply(kLinearSrgbToXyz65, toLinear(rgb)); };
-    from = [](const Triple& xyz) { return toGamma(multiply(kXyz65ToLinearSrgb, xyz)); };
-  } else if (space == "xyz-d50") {
     to = [](const Triple& rgb) {
-      return multiply(kXyz65ToXyz50, multiply(kLinearSrgbToXyz65, toLinear(rgb)));
+      return multiply(kLinearSrgbToXyz65, toLinear(rgb));
     };
     from = [](const Triple& xyz) {
-      return toGamma(multiply(kXyz65ToLinearSrgb, multiply(kXyz50ToXyz65, xyz)));
+      return toGamma(multiply(kXyz65ToLinearSrgb, xyz));
+    };
+  } else if (space == "xyz-d50") {
+    to = [](const Triple& rgb) {
+      return multiply(
+          kXyz65ToXyz50, multiply(kLinearSrgbToXyz65, toLinear(rgb)));
+    };
+    from = [](const Triple& xyz) {
+      return toGamma(
+          multiply(kXyz65ToLinearSrgb, multiply(kXyz50ToXyz65, xyz)));
     };
   } else if (space == "lab" || space == "lch") {
     bool polar = space == "lch";
@@ -530,7 +544,8 @@ std::optional<Rgba> colorMix(std::string_view body) {
     from = [polar](const Triple& value) {
       return toGamma(multiply(
           kXyz65ToLinearSrgb,
-          multiply(kXyz50ToXyz65, labToXyz50(polar ? polarToRect(value) : value))));
+          multiply(
+              kXyz50ToXyz65, labToXyz50(polar ? polarToRect(value) : value))));
     };
     hueIndex = polar ? 2 : -1;
   } else if (space == "oklab" || space == "oklch") {
@@ -607,8 +622,8 @@ std::optional<Rgba> colorMix(std::string_view body) {
     if (i == hueIndex) {
       mixed[i] = a[i] * (1 - weight) + b[i] * weight;
     } else {
-      double premultiplied =
-          a[i] * first->color.a * (1 - weight) + b[i] * second->color.a * weight;
+      double premultiplied = a[i] * first->color.a * (1 - weight) +
+          b[i] * second->color.a * weight;
       mixed[i] = alpha == 0 ? 0 : premultiplied / alpha;
     }
   }
@@ -629,7 +644,8 @@ std::optional<Rgba> parseColor(std::string_view text) {
   if (paren != std::string_view::npos && value.back() == ')') {
     std::string name;
     for (char ch : value.substr(0, paren)) {
-      name.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(ch))));
+      name.push_back(
+          static_cast<char>(std::tolower(static_cast<unsigned char>(ch))));
     }
     auto body = value.substr(paren + 1, value.size() - paren - 2);
     if (name == "color-mix") {
@@ -641,7 +657,8 @@ std::optional<Rgba> parseColor(std::string_view text) {
   }
   auto parsed = parseCSSProperty<CSSColor>(std::string{value});
   if (const auto* color = std::get_if<CSSColor>(&parsed)) {
-    return Rgba{color->r / 255.0, color->g / 255.0, color->b / 255.0, color->a / 255.0};
+    return Rgba{
+        color->r / 255.0, color->g / 255.0, color->b / 255.0, color->a / 255.0};
   }
   return std::nullopt;
 }
@@ -671,7 +688,8 @@ std::string foldColorFunctions(std::string_view value) {
     size_t cursor = 0;
     while (auto call = findCall(result, name, cursor)) {
       auto color = parseColor(
-          std::string_view{result}.substr(call->start, call->close + 1 - call->start));
+          std::string_view{result}.substr(
+              call->start, call->close + 1 - call->start));
       if (!color) {
         cursor = call->close + 1;
         continue;
@@ -715,7 +733,8 @@ struct MathParser {
   }
 
   void skipSpace() {
-    while (position < source.size() && std::isspace(static_cast<unsigned char>(source[position]))) {
+    while (position < source.size() &&
+           std::isspace(static_cast<unsigned char>(source[position]))) {
       ++position;
     }
   }
@@ -724,13 +743,14 @@ struct MathParser {
     auto left = product();
     while (left) {
       skipSpace();
-      if (position >= source.size() || (source[position] != '+' && source[position] != '-')) {
+      if (position >= source.size() ||
+          (source[position] != '+' && source[position] != '-')) {
         break;
       }
       char op = source[position++];
       auto right = product();
-      if (!right || (right->kind == Term::Number) !=
-              (left->kind == Term::Number)) {
+      if (!right ||
+          (right->kind == Term::Number) != (left->kind == Term::Number)) {
         return std::nullopt;
       }
       if (left->kind != right->kind) {
@@ -745,7 +765,8 @@ struct MathParser {
     auto left = term();
     while (left) {
       skipSpace();
-      if (position >= source.size() || (source[position] != '*' && source[position] != '/')) {
+      if (position >= source.size() ||
+          (source[position] != '*' && source[position] != '/')) {
         break;
       }
       char op = source[position++];
@@ -757,7 +778,8 @@ struct MathParser {
         if (left->kind != Term::Number && right->kind != Term::Number) {
           return std::nullopt;
         }
-        left = Term{left->value * right->value, std::max(left->kind, right->kind)};
+        left =
+            Term{left->value * right->value, std::max(left->kind, right->kind)};
       } else {
         if (right->kind != Term::Number || right->value == 0) {
           return std::nullopt;
@@ -812,13 +834,21 @@ struct MathParser {
           return Term{0, kind};
         }
         if (fn == "min(") {
-          return *std::min_element(args.begin(), args.end(), [](auto& x, auto& y) { return x.value < y.value; });
+          return *std::min_element(
+              args.begin(), args.end(), [](auto& x, auto& y) {
+                return x.value < y.value;
+              });
         }
         if (fn == "max(") {
-          return *std::max_element(args.begin(), args.end(), [](auto& x, auto& y) { return x.value < y.value; });
+          return *std::max_element(
+              args.begin(), args.end(), [](auto& x, auto& y) {
+                return x.value < y.value;
+              });
         }
         if (fn == "clamp(") {
-          return Term{std::max(args[0].value, std::min(args[1].value, args[2].value)), kind};
+          return Term{
+              std::max(args[0].value, std::min(args[1].value, args[2].value)),
+              kind};
         }
         return args.size() == 1 ? std::optional<Term>{args[0]} : std::nullopt;
       }
@@ -832,7 +862,8 @@ struct MathParser {
     size_t consumed = end - number.c_str();
     size_t unitLength = 0;
     while (consumed + unitLength < number.size() &&
-           (std::isalpha(static_cast<unsigned char>(number[consumed + unitLength])) ||
+           (std::isalpha(
+                static_cast<unsigned char>(number[consumed + unitLength])) ||
             number[consumed + unitLength] == '%')) {
       ++unitLength;
     }
@@ -865,24 +896,30 @@ struct MathParser {
       return axis == 'w' ? context.viewportWidth : context.viewportHeight;
     };
     if (unit.size() >= 2 && unit.size() <= 4) {
-      auto base = unit.size() == 3 && (unit[0] == 's' || unit[0] == 'l' || unit[0] == 'd')
+      auto base = unit.size() == 3 &&
+              (unit[0] == 's' || unit[0] == 'l' || unit[0] == 'd')
           ? unit.substr(1)
           : unit;
       if (base == "vw" || base == "vh") {
         return Term{value * viewport(base[1]) / 100, Term::Pixels};
       }
       if (unit == "vmin") {
-        return Term{value * std::min(context.viewportWidth, context.viewportHeight) / 100, Term::Pixels};
+        return Term{
+            value * std::min(context.viewportWidth, context.viewportHeight) /
+                100,
+            Term::Pixels};
       }
       if (unit == "vmax") {
-        return Term{value * std::max(context.viewportWidth, context.viewportHeight) / 100, Term::Pixels};
+        return Term{
+            value * std::max(context.viewportWidth, context.viewportHeight) /
+                100,
+            Term::Pixels};
       }
     }
     if (unit.starts_with("cq")) {
       auto size = [&](bool blockAxis) {
-        return context.containerSize
-            ? context.containerSize(blockAxis)
-            : viewport(blockAxis ? 'h' : 'w');
+        return context.containerSize ? context.containerSize(blockAxis)
+                                     : viewport(blockAxis ? 'h' : 'w');
       };
       if (unit == "cqw" || unit == "cqi") {
         return Term{value * size(false) / 100, Term::Pixels};
@@ -907,35 +944,104 @@ struct MathParser {
 
 const std::unordered_set<std::string_view>& lengthProperties() {
   static const std::unordered_set<std::string_view> properties{
-      "width", "height", "minWidth", "minHeight", "maxWidth", "maxHeight",
-      "top", "right", "bottom", "left", "start", "end", "inset", "insetBlock",
-      "insetInline", "insetInlineStart", "insetInlineEnd", "insetBlockStart",
-      "insetBlockEnd", "margin", "marginTop", "marginRight", "marginBottom",
-      "marginLeft", "marginBlock", "marginInline", "marginInlineStart",
-      "marginInlineEnd", "marginBlockStart", "marginBlockEnd", "marginStart",
-      "marginEnd", "marginHorizontal", "marginVertical", "padding",
-      "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
-      "paddingBlock", "paddingInline", "paddingInlineStart", "paddingInlineEnd",
-      "paddingBlockStart", "paddingBlockEnd", "paddingStart", "paddingEnd",
-      "paddingHorizontal", "paddingVertical", "gap", "rowGap", "columnGap",
-      "flexBasis", "borderWidth", "borderTopWidth", "borderRightWidth",
-      "borderBottomWidth", "borderLeftWidth", "borderStartWidth",
-      "borderEndWidth", "borderBlockWidth", "borderInlineWidth",
-      "borderInlineStartWidth", "borderInlineEndWidth", "borderBlockStartWidth",
-      "borderBlockEndWidth", "borderRadius", "borderTopLeftRadius",
-      "borderTopRightRadius", "borderBottomLeftRadius",
-      "borderBottomRightRadius", "borderTopStartRadius", "borderTopEndRadius",
-      "borderBottomStartRadius", "borderBottomEndRadius",
-      "borderStartStartRadius", "borderStartEndRadius", "borderEndStartRadius",
-      "borderEndEndRadius", "fontSize", "letterSpacing", "lineHeight",
-      "outlineWidth", "outlineOffset"};
+      "width",
+      "height",
+      "minWidth",
+      "minHeight",
+      "maxWidth",
+      "maxHeight",
+      "top",
+      "right",
+      "bottom",
+      "left",
+      "start",
+      "end",
+      "inset",
+      "insetBlock",
+      "insetInline",
+      "insetInlineStart",
+      "insetInlineEnd",
+      "insetBlockStart",
+      "insetBlockEnd",
+      "margin",
+      "marginTop",
+      "marginRight",
+      "marginBottom",
+      "marginLeft",
+      "marginBlock",
+      "marginInline",
+      "marginInlineStart",
+      "marginInlineEnd",
+      "marginBlockStart",
+      "marginBlockEnd",
+      "marginStart",
+      "marginEnd",
+      "marginHorizontal",
+      "marginVertical",
+      "padding",
+      "paddingTop",
+      "paddingRight",
+      "paddingBottom",
+      "paddingLeft",
+      "paddingBlock",
+      "paddingInline",
+      "paddingInlineStart",
+      "paddingInlineEnd",
+      "paddingBlockStart",
+      "paddingBlockEnd",
+      "paddingStart",
+      "paddingEnd",
+      "paddingHorizontal",
+      "paddingVertical",
+      "gap",
+      "rowGap",
+      "columnGap",
+      "flexBasis",
+      "borderWidth",
+      "borderTopWidth",
+      "borderRightWidth",
+      "borderBottomWidth",
+      "borderLeftWidth",
+      "borderStartWidth",
+      "borderEndWidth",
+      "borderBlockWidth",
+      "borderInlineWidth",
+      "borderInlineStartWidth",
+      "borderInlineEndWidth",
+      "borderBlockStartWidth",
+      "borderBlockEndWidth",
+      "borderRadius",
+      "borderTopLeftRadius",
+      "borderTopRightRadius",
+      "borderBottomLeftRadius",
+      "borderBottomRightRadius",
+      "borderTopStartRadius",
+      "borderTopEndRadius",
+      "borderBottomStartRadius",
+      "borderBottomEndRadius",
+      "borderStartStartRadius",
+      "borderStartEndRadius",
+      "borderEndStartRadius",
+      "borderEndEndRadius",
+      "fontSize",
+      "letterSpacing",
+      "lineHeight",
+      "outlineWidth",
+      "outlineOffset"};
   return properties;
 }
 
 const std::unordered_set<std::string_view>& numberProperties() {
   static const std::unordered_set<std::string_view> properties{
-      "opacity", "flex", "flexGrow", "flexShrink", "zIndex", "aspectRatio",
-      "shadowOpacity", "shadowRadius", "elevation"};
+      "opacity",
+      "flex",
+      "flexGrow",
+      "flexShrink",
+      "zIndex",
+      "aspectRatio",
+      "shadowOpacity",
+      "shadowRadius",
+      "elevation"};
   return properties;
 }
 
@@ -966,9 +1072,12 @@ bool needsResolution(std::string_view expression) {
   for (size_t i = 1; i + 1 < expression.size(); ++i) {
     if (std::isdigit(static_cast<unsigned char>(expression[i - 1])) &&
         ((expression[i] == 'e' && expression[i + 1] == 'm') ||
-         (expression[i] == 'v' && (expression[i + 1] == 'w' || expression[i + 1] == 'h' || expression[i + 1] == 'm')) ||
+         (expression[i] == 'v' &&
+          (expression[i + 1] == 'w' || expression[i + 1] == 'h' ||
+           expression[i + 1] == 'm')) ||
          (expression[i] == 'c' && expression[i + 1] == 'q') ||
-         ((expression[i] == 's' || expression[i] == 'l' || expression[i] == 'd') &&
+         ((expression[i] == 's' || expression[i] == 'l' ||
+           expression[i] == 'd') &&
           expression[i + 1] == 'v'))) {
       return true;
     }
@@ -1010,8 +1119,14 @@ static std::optional<folly::dynamic> lengthKeyword(
   }
   if (property == "fontSize") {
     static const std::unordered_map<std::string_view, double> sizes{
-        {"xx-small", 9}, {"x-small", 10}, {"small", 13}, {"medium", 16},
-        {"large", 18}, {"x-large", 24}, {"xx-large", 32}, {"xxx-large", 48}};
+        {"xx-small", 9},
+        {"x-small", 10},
+        {"small", 13},
+        {"medium", 16},
+        {"large", 18},
+        {"x-large", 24},
+        {"xx-large", 32},
+        {"xxx-large", 48}};
     if (auto found = sizes.find(value); found != sizes.end()) {
       return folly::dynamic{found->second};
     }

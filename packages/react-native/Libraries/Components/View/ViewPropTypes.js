@@ -490,9 +490,7 @@ export type ViewPropsIOS = Readonly<{
  * native style primitives read whole.
  */
 export type NativeStylePayload =
-  | number
-  | ReadonlyArray<unknown>
-  | Readonly<{[key: string]: unknown}>;
+  number | ReadonlyArray<unknown> | Readonly<{[key: string]: unknown}>;
 
 type ViewBaseProps = Readonly<{
   children?: React.Node,

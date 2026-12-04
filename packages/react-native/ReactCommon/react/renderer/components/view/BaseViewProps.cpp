@@ -460,7 +460,11 @@ BaseViewProps::BaseViewProps(
           sourceProps.textOverflow,
           {})),
       lineClamp(convertRawProp(
-          context, rawProps, "lineClamp", sourceProps.lineClamp, {})),
+          context,
+          rawProps,
+          "lineClamp",
+          sourceProps.lineClamp,
+          {})),
       boxShadow(convertRawProp(
           context,
           rawProps,
@@ -1459,9 +1463,7 @@ SharedDebugStringConvertibleList BaseViewProps::getDebugProps() const {
               pointerEvents,
               defaultBaseViewProps.pointerEvents),
           debugStringConvertibleItem(
-              "textOverflow",
-              textOverflow,
-              defaultBaseViewProps.textOverflow),
+              "textOverflow", textOverflow, defaultBaseViewProps.textOverflow),
           debugStringConvertibleItem(
               "lineClamp", lineClamp, defaultBaseViewProps.lineClamp),
           debugStringConvertibleItem(

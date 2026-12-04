@@ -14,6 +14,8 @@
 import type {ConfigT, InputConfigT} from 'metro-config';
 */
 
+// $FlowFixMe[untyped-import] Metro loads the StyleX config in Node.
+const {withStyleX} = require('../../../packages/react-native-stylex/metro');
 const {getDefaultConfig} = require('@react-native/metro-config');
 const {mergeConfig} = require('metro-config');
 const path = require('node:path');
@@ -21,13 +23,11 @@ const path = require('node:path');
 const rnTesterConfig = getDefaultConfig(
   path.resolve('../../../packages/rn-tester'),
 );
-
 const cwd = process.cwd();
 const astryx = path.resolve(__dirname, '../../../packages/rn-tester/js/astryx');
 const JS_DIR =
   process.env.JS_DIR != null ? path.resolve(cwd, process.env.JS_DIR) : null;
 const NODE_MODULES = path.sep + 'node_modules' + path.sep;
-
 const config /*: InputConfigT */ = {
   projectRoot: path.resolve(__dirname, '../../..'),
   reporter: {
@@ -75,11 +75,7 @@ const config /*: InputConfigT */ = {
         ]
       : [],
 };
-
 const mergedConfig /*: ConfigT */ = mergeConfig(rnTesterConfig, config);
-
-// $FlowFixMe[untyped-import] Metro loads the StyleX config in Node.
-const {withStyleX} = require('../../../packages/react-native-stylex/metro');
 const stylexConfig /*: ConfigT */ = withStyleX(mergedConfig);
 const resolveStyleX = stylexConfig.resolver.resolveRequest;
 const resolvedConfig /*: ConfigT */ = {

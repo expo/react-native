@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<e2b8e1e4580e6978d51aa74bbf2be90c>>
+ * @generated SignedSource<<c831b2f050600672be78def856afea4a>>
  */
 
 /**
@@ -375,15 +375,15 @@ class ReactNativeFeatureFlagsJavaProvider
     return method(javaProvider_);
   }
 
-  bool enableStringChildren() override {
-    static const auto method =
-        getReactNativeFeatureFlagsProviderJavaClass()->getMethod<jboolean()>("enableStringChildren");
-    return method(javaProvider_);
-  }
-
   bool enableSharedIdenticalProps() override {
     static const auto method =
         getReactNativeFeatureFlagsProviderJavaClass()->getMethod<jboolean()>("enableSharedIdenticalProps");
+    return method(javaProvider_);
+  }
+
+  bool enableStringChildren() override {
+    static const auto method =
+        getReactNativeFeatureFlagsProviderJavaClass()->getMethod<jboolean()>("enableStringChildren");
     return method(javaProvider_);
   }
 
@@ -983,14 +983,14 @@ bool JReactNativeFeatureFlagsCxxInterop::enableResizeObserverByDefault(
   return ReactNativeFeatureFlags::enableResizeObserverByDefault();
 }
 
-bool JReactNativeFeatureFlagsCxxInterop::enableStringChildren(
-    facebook::jni::alias_ref<JReactNativeFeatureFlagsCxxInterop> /*unused*/) {
-  return ReactNativeFeatureFlags::enableStringChildren();
-}
-
 bool JReactNativeFeatureFlagsCxxInterop::enableSharedIdenticalProps(
     facebook::jni::alias_ref<JReactNativeFeatureFlagsCxxInterop> /*unused*/) {
   return ReactNativeFeatureFlags::enableSharedIdenticalProps();
+}
+
+bool JReactNativeFeatureFlagsCxxInterop::enableStringChildren(
+    facebook::jni::alias_ref<JReactNativeFeatureFlagsCxxInterop> /*unused*/) {
+  return ReactNativeFeatureFlags::enableStringChildren();
 }
 
 bool JReactNativeFeatureFlagsCxxInterop::enableSwiftUIBasedFilters(
@@ -1453,11 +1453,11 @@ void JReactNativeFeatureFlagsCxxInterop::registerNatives() {
         "enableResizeObserverByDefault",
         JReactNativeFeatureFlagsCxxInterop::enableResizeObserverByDefault),
       makeNativeMethod(
-        "enableStringChildren",
-        JReactNativeFeatureFlagsCxxInterop::enableStringChildren),
-      makeNativeMethod(
         "enableSharedIdenticalProps",
         JReactNativeFeatureFlagsCxxInterop::enableSharedIdenticalProps),
+      makeNativeMethod(
+        "enableStringChildren",
+        JReactNativeFeatureFlagsCxxInterop::enableStringChildren),
       makeNativeMethod(
         "enableSwiftUIBasedFilters",
         JReactNativeFeatureFlagsCxxInterop::enableSwiftUIBasedFilters),

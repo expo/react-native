@@ -8,6 +8,7 @@
  * compiler changes.
  *
  * @format
+ * @noflow
  */
 
 'use strict';

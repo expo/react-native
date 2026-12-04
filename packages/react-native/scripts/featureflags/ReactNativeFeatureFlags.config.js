@@ -651,17 +651,6 @@ const definitions: FeatureFlagDefinitions = {
       },
       ossReleaseStage: 'canary',
     },
-    enableStringChildren: {
-      defaultValue: true,
-      metadata: {
-        dateAdded: '2026-07-21',
-        description:
-          'Enables rendering bare string children of Views without an explicit <Text> wrapper, following CSS/DOM semantics (anonymous inline formatting contexts at the layout level).',
-        expectedReleaseValue: true,
-        purpose: 'experimentation',
-      },
-      ossReleaseStage: 'none',
-    },
     enableSharedIdenticalProps: {
       dangerouslyExposeInPublicCppHeaders: true,
       defaultValue: false,
@@ -670,6 +659,17 @@ const definitions: FeatureFlagDefinitions = {
         description:
           'Share Props on new Fabric nodes with identical primitive props.',
         expectedReleaseValue: false,
+        purpose: 'experimentation',
+      },
+      ossReleaseStage: 'none',
+    },
+    enableStringChildren: {
+      defaultValue: true,
+      metadata: {
+        dateAdded: '2026-07-21',
+        description:
+          'Enables rendering bare string children of Views without an explicit <Text> wrapper, following CSS/DOM semantics (anonymous inline formatting contexts at the layout level).',
+        expectedReleaseValue: true,
         purpose: 'experimentation',
       },
       ossReleaseStage: 'none',

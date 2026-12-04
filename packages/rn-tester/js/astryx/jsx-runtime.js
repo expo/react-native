@@ -27,10 +27,10 @@
  * intrinsics are wrapped, and only they pay for the extra component.
  */
 
-import type {ScrollViewInstance} from 'react-native';
 import type {BoxSize, ElementDescriptor} from './css';
 import type {VarScope} from './stylex-rn';
 import type {MarkerState} from './stylex-rn';
+import type {ScrollViewInstance} from 'react-native';
 
 import {
   cssVersion,
@@ -52,10 +52,10 @@ import {
   scopeSize,
 } from './css/match';
 import {registerElement} from './elementRegistry';
-import ScrollSafeAreaContext from './ScrollSafeArea';
 import Input from './elements/Input';
 import TextArea from './elements/TextArea';
 import TopLayerElement from './overlay/TopLayerElement';
+import ScrollSafeAreaContext from './ScrollSafeArea';
 import {
   EMPTY_MARKER_STATE,
   hasDescendantConditions,
@@ -1253,8 +1253,8 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
 
   let element;
   let stylexPriority: ?Array<string>;
-  const jsx = hostProps.nativeStyle != null ? nativeJSX.jsx : reactJsx;
-  const jsxs = hostProps.nativeStyle != null ? nativeJSX.jsxs : reactJsxs;
+  const hostJsx = hostProps.nativeStyle != null ? nativeJSX.jsx : reactJsx;
+  const hostJsxs = hostProps.nativeStyle != null ? nativeJSX.jsxs : reactJsxs;
   if (hostProps.nativeStyle != null) {
     const higherPriority = {
       ...css.strongStyle,
@@ -1367,7 +1367,7 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
           marginRight: -right,
         }
       : viewportStyle;
-    const viewport = reactJsx(ScrollView, {
+    const scrollViewport = reactJsx(ScrollView, {
       ref: scrollViewRef,
       horizontal,
       onScroll: dispatchScroll,
@@ -1388,10 +1388,10 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
       alwaysBounceVertical: false,
       children: scrollContent,
     });
-    element = jsx(__astryxTag, {
+    element = hostJsx(__astryxTag, {
       ...hostProps,
       style: scrollHostStyle,
-      children: viewport,
+      children: scrollViewport,
     });
   } else {
     const backgroundImage = backgroundImageLayer(hostProps.style);
@@ -1401,15 +1401,15 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
       const laid = Array.isArray(hostProps.children)
         ? hostProps.children
         : [hostProps.children];
-      element = jsxs(__astryxTag, {
+      element = hostJsxs(__astryxTag, {
         ...hostProps,
         style: backgroundImage.style,
         children: [backgroundImage.layer, ...laid],
       });
     } else {
       element = Array.isArray(children)
-        ? jsxs(__astryxTag, hostProps)
-        : jsx(__astryxTag, hostProps);
+        ? hostJsxs(__astryxTag, hostProps)
+        : hostJsx(__astryxTag, hostProps);
     }
   }
   if ((isPopover || isDialog) && TOP_LAYER_IS_NATIVE) {

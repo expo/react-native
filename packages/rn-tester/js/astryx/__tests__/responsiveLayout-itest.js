@@ -22,19 +22,19 @@ import {Badge} from '../vendor/Badge';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {Button} from '../vendor/Button';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
+import {InternationalizationContext} from '../vendor/i18n/InternationalizationContext';
+// $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {HStack, VStack} from '../vendor/Layout';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {SelectableCard} from '../vendor/SelectableCard';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {Step, Stepper} from '../vendor/Stepper';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
-import {Tab, TabList} from '../vendor/TabList';
-// $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {Table, pixel, proportional} from '../vendor/Table';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
-import {InternationalizationContext} from '../vendor/i18n/InternationalizationContext';
-import * as stylex from '@stylexjs/stylex';
+import {Tab, TabList} from '../vendor/TabList';
 import * as Fantom from '@react-native/fantom';
+import * as stylex from '@stylexjs/stylex';
 import invariant from 'invariant';
 import * as React from 'react';
 

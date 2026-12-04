@@ -1701,7 +1701,9 @@ function resolveInlineElementComponent(
     const baseDisplay = props?.$$baseDisplay;
     const style = props?.style;
     if (style == null && typeof nativeDisplay === 'string') {
-      return BOX_DISPLAYS.has(nativeDisplay) ? boxComponentName : uiViewClassName;
+      return BOX_DISPLAYS.has(nativeDisplay)
+        ? boxComponentName
+        : uiViewClassName;
     }
     if (style == null && typeof baseDisplay === 'string') {
       return BOX_DISPLAYS.has(baseDisplay) ? boxComponentName : uiViewClassName;

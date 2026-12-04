@@ -19,7 +19,10 @@ const path = require('node:path');
 // A throwaway package, so names that hash the file's path within its package
 // do not depend on this checkout
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stylex-plugin-'));
-fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({name: 'fixture'}));
+fs.writeFileSync(
+  path.join(root, 'package.json'),
+  JSON.stringify({name: 'fixture'}),
+);
 
 // `options.caller` names the bundler, as Metro does; the rest are the plugin's
 function transform(file, source, options = {}) {
@@ -27,7 +30,9 @@ function transform(file, source, options = {}) {
   const filename = path.join(root, file);
   fs.writeFileSync(filename, source);
   const warnings = [];
-  const warn = jest.spyOn(console, 'warn').mockImplementation(message => warnings.push(message));
+  const warn = jest
+    .spyOn(console, 'warn')
+    .mockImplementation(message => warnings.push(message));
   try {
     const {code} = babel.transformSync(source, {
       filename,
@@ -60,14 +65,21 @@ test('static namespaces compile, and the rest compile at runtime', () => {
   expect(code).toContain('import * as _stylex$rn from "@stylexjs/stylex"');
   // A compiled namespace is its ID; the module registers its entries in one call
   const id = /"box": _stylex\$rn\.__ns\((\d+)\)/.exec(code)[1];
-  const table = JSON.parse(JSON.parse(/_stylex\$rn\.__module\(("(?:[^"\\]|\\.)*")\)/.exec(code)[1]));
+  const table = JSON.parse(
+    JSON.parse(/_stylex\$rn\.__module\(("(?:[^"\\]|\\.)*")\)/.exec(code)[1]),
+  );
   const box = table.n.find(([namespaceId]) => namespaceId === Number(id));
   expect(box[1]).toEqual(['width', 'color']);
   expect(box[2].width.f.s).toEqual({width: 20});
   // A dynamic style is a template whose slot a custom property fills: the
   // function computes only the value
-  const template = /"dynamic": _stylex\$rn\.__dynamicStyle\((\d+), width => \[width\]/.exec(code)[1];
-  const slots = table.n.find(([namespaceId]) => namespaceId === Number(template));
+  const template =
+    /"dynamic": _stylex\$rn\.__dynamicStyle\((\d+), width => \[width\]/.exec(
+      code,
+    )[1];
+  const slots = table.n.find(
+    ([namespaceId]) => namespaceId === Number(template),
+  );
   expect(slots[3]).toBe(1);
   expect(slots[2].width.f.r).toEqual({width: `var(--d${template}_0)`});
   expect(code).toMatch(/"runtime": _stylex\$rn\.create\(\{\s*"runtime": \{/);
@@ -93,10 +105,14 @@ test('props() of compiled namespaces is merged at build time', () => {
   // One result for the plain call and four for the two conditions, each the
   // handle of its combination, which the module registers
   expect(code.match(/[=] _stylex\$rn\.__static\(/g)).toHaveLength(5);
-  const table = JSON.parse(JSON.parse(/_stylex\$rn\.__module\(("(?:[^"\\]|\\.)*")\)/.exec(code)[1]));
+  const table = JSON.parse(
+    JSON.parse(/_stylex\$rn\.__module\(("(?:[^"\\]|\\.)*")\)/.exec(code)[1]),
+  );
   // Base alone is one combination, for the plain call and both conditions false
   expect(table.c).toHaveLength(4);
-  expect(code).toMatch(/active \? wide \? _stylexProps\d+ : _stylexProps\d+ : wide \?/);
+  expect(code).toMatch(
+    /active \? wide \? _stylexProps\d+ : _stylexProps\d+ : wide \?/,
+  );
   // An argument it cannot see through stays a runtime merge
   expect(code).toContain('stylex.props(styles.base, pick())');
 });
@@ -114,7 +130,9 @@ test("a Metro bundle passes a static result's handle as the attribute, unless a 
   );
   expect(code).toMatch(/<View nativeStyle=\{on \? \d+ : \d+\} \/>/);
   // The empty branch spreads nothing, so the earlier handle stands
-  expect(code).toMatch(/<View nativeStyle=\{\d+\} \{\.\.\.on \? _stylexProps\w* : _stylexProps\w*\} \/>/);
+  expect(code).toMatch(
+    /<View nativeStyle=\{\d+\} \{\.\.\.on \? _stylexProps\w* : _stylexProps\w*\} \/>/,
+  );
 });
 
 test('an edited style gets a new ID, so Fast Refresh updates its views', () => {
@@ -149,7 +167,9 @@ test("a template's slot names leave an authored custom property alone", () => {
      export const styles = stylex.create({sized: width => ({width, height: 'var(--dSLOT_0)'})});`,
   );
   const id = /__dynamicStyle\((\d+),/.exec(code)[1];
-  const table = JSON.parse(JSON.parse(/_stylex\$rn\.__module\(("(?:[^"\\]|\\.)*")\)/.exec(code)[1]));
+  const table = JSON.parse(
+    JSON.parse(/_stylex\$rn\.__module\(("(?:[^"\\]|\\.)*")\)/.exec(code)[1]),
+  );
   const template = table.n.find(([namespaceId]) => namespaceId === Number(id));
   expect(template[2].width.f.r).toEqual({width: `var(--d${id}_0)`});
   expect(template[2].height.f.r).toEqual({height: 'var(--dSLOT_0)'});
@@ -166,10 +186,16 @@ test("a template's slot names leave authored keys alone, and an explicit undefin
        escaped: width => ({width, '--d\\u0053LOT_0': '7px'}),
      });`,
   );
-  const table = JSON.parse(JSON.parse(/_stylex\$rn\.__module\(("(?:[^"\\]|\\.)*")\)/.exec(code)[1]));
-  const ids = [...code.matchAll(/__dynamicStyle\((\d+),/g)].map(match => Number(match[1]));
+  const table = JSON.parse(
+    JSON.parse(/_stylex\$rn\.__module\(("(?:[^"\\]|\\.)*")\)/.exec(code)[1]),
+  );
+  const ids = [...code.matchAll(/__dynamicStyle\((\d+),/g)].map(match =>
+    Number(match[1]),
+  );
   expect(ids).toHaveLength(3);
-  const [declared, queried, escaped] = ids.map(id => table.n.find(([namespaceId]) => namespaceId === id));
+  const [declared, queried, escaped] = ids.map(id =>
+    table.n.find(([namespaceId]) => namespaceId === id),
+  );
   expect(declared[1]).toContain('--dSLOT_0');
   expect(JSON.stringify(queried[2])).toContain('card--dSLOT_0');
   // The key the source spells with an escape, decoded
@@ -216,8 +242,14 @@ test('an importer names members without reading the defining file', () => {
      export const sizes = stylex.defineConsts({gap: 8});`,
   );
   const accent = /accent: "var\((--x[a-z0-9]+)\)"/.exec(ios)[1];
-  expect(ios).toMatch(/__defineConstsAt\("fixture:theme\.stylex#sizes", \{\s*gap: 8\s*\}\)/);
-  const gap = plugin.varName(path.join(root, 'theme.stylex.js'), 'sizes', 'gap');
+  expect(ios).toMatch(
+    /__defineConstsAt\("fixture:theme\.stylex#sizes", \{\s*gap: 8\s*\}\)/,
+  );
+  const gap = plugin.varName(
+    path.join(root, 'theme.stylex.js'),
+    'sizes',
+    'gap',
+  );
 
   // No generic file exists: the importer reads none
   const {code: user} = transform(
@@ -243,7 +275,9 @@ test('an importer names members without reading the defining file', () => {
      const styles = stylex.create({box: {flex: sizes.gap}});
      export const props = stylex.props(styles.box);`,
   );
-  expect(shorthand).toMatch(/__namespace\(\["flex"\], \{[\s\S]*\}, \{\s*flex: "var\(--x[a-z0-9]+\)"\s*\}\)/);
+  expect(shorthand).toMatch(
+    /__namespace\(\["flex"\], \{[\s\S]*\}, \{\s*flex: "var\(--x[a-z0-9]+\)"\s*\}\)/,
+  );
   expect(shorthand).toContain('stylex.props(styles.box)');
 });
 
@@ -284,7 +318,7 @@ test('a dynamic style keeps the bindings of its free names', () => {
   expect(code).toMatch(/__dynamicStyle\(\d+, x => \[x \+ args\.offset\]/);
 });
 
-test("the runtime import takes a name no binding in the file has", () => {
+test('the runtime import takes a name no binding in the file has', () => {
   const {code} = transform(
     'shadow.js',
     `import * as stylex from '@stylexjs/stylex';
@@ -305,7 +339,9 @@ test('what React Native cannot express is a build warning with its location', ()
      });`,
   );
   expect(warnings).toHaveLength(1);
-  expect(warnings[0]).toMatch(/warn\.js:3:\d+: box\.clipPath: clipPath is not supported/);
+  expect(warnings[0]).toMatch(
+    /warn\.js:3:\d+: box\.clipPath: clipPath is not supported/,
+  );
 });
 
 test('a file that does not import StyleX is left alone', () => {

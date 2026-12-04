@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<c199cd7e6880a1aaadb1d01e6022b1e6>>
+ * @generated SignedSource<<f5108b1fad0fa8fd6a171526f3e1534e>>
  */
 
 /**
@@ -90,8 +90,8 @@ class ReactNativeFeatureFlagsAccessor {
   bool enablePreparedTextLayout();
   bool enablePropsUpdateReconciliationAndroid();
   bool enableResizeObserverByDefault();
-  bool enableStringChildren();
   bool enableSharedIdenticalProps();
+  bool enableStringChildren();
   bool enableSwiftUIBasedFilters();
   bool enableViewCulling();
   bool enableViewRecycling();
@@ -213,8 +213,8 @@ class ReactNativeFeatureFlagsAccessor {
   std::atomic<std::optional<bool>> enablePreparedTextLayout_;
   std::atomic<std::optional<bool>> enablePropsUpdateReconciliationAndroid_;
   std::atomic<std::optional<bool>> enableResizeObserverByDefault_;
-  std::atomic<std::optional<bool>> enableStringChildren_;
   std::atomic<std::optional<bool>> enableSharedIdenticalProps_;
+  std::atomic<std::optional<bool>> enableStringChildren_;
   std::atomic<std::optional<bool>> enableSwiftUIBasedFilters_;
   std::atomic<std::optional<bool>> enableViewCulling_;
   std::atomic<std::optional<bool>> enableViewRecycling_;

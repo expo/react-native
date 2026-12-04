@@ -94,8 +94,7 @@ class RawProps final {
 
   bool hasLayers() const noexcept
   {
-    return overlay_.isObject() || underlay_.isObject() ||
-        style_.isObject() || defaults_.isObject();
+    return overlay_.isObject() || underlay_.isObject() || style_.isObject() || defaults_.isObject();
   }
 
   jsi::Runtime *getRuntime() const noexcept
@@ -127,10 +126,7 @@ class RawProps final {
    * they replace go into `shadowed` (an object), by name. The overlay's values
    * win over them. Only an unparsed `RawProps` takes them.
    */
-  void style(
-      folly::dynamic values,
-      bool add,
-      std::shared_ptr<folly::dynamic> shadowed) noexcept;
+  void style(folly::dynamic values, bool add, std::shared_ptr<folly::dynamic> shadowed) noexcept;
 
   /*
    * Sets values (an object) that parsing reads where neither the source nor

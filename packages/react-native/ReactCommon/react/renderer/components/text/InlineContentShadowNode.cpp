@@ -1279,8 +1279,7 @@ Size InlineContentShadowNode::measureContent(
         built,
         attachments,
         *defaultCascadeTextAttributes());
-    measureAtomicInlines(
-        built, attachments, layoutContext, layoutConstraints);
+    measureAtomicInlines(built, attachments, layoutContext, layoutConstraints);
     collapseWhitespace(built);
     built.setBaseTextAttributes(textAttributes);
     rebuiltAttachments = !attachments.empty();

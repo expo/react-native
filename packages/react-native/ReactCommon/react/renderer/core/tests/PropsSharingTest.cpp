@@ -119,7 +119,8 @@ TEST_F(PropsSharingTest, RTLLayoutKeepsTheOtherViewsPhysicalBorder) {
 
   first->layoutTree(
       {.swapLeftAndRightInRTL = true},
-      {.maximumSize = {100, 100}, .layoutDirection = LayoutDirection::RightToLeft});
+      {.maximumSize = {100, 100},
+       .layoutDirection = LayoutDirection::RightToLeft});
 
   EXPECT_NE(first->getProps(), second->getProps());
   EXPECT_TRUE(first->getConcreteProps().borderRadii.topStart.has_value());

@@ -521,8 +521,7 @@ static std::shared_ptr<PropsLayered> parseLayered(RawProps& raw) {
 // the source's values they replace; the overlay wins over both; the underlay
 // stands where no layer has a value or the source's is null
 TEST(RawPropsTest, layersParseWithTheSource) {
-  auto raw =
-      RawProps(folly::dynamic::object("a", 1.0)("b", nullptr)("c", 3.0));
+  auto raw = RawProps(folly::dynamic::object("a", 1.0)("b", nullptr)("c", 3.0));
   auto shadowed = std::make_shared<folly::dynamic>(nullptr);
   raw.style(folly::dynamic::object("c", 30.0), true, shadowed);
   raw.overlay(folly::dynamic::object("a", 10.0));
@@ -560,8 +559,8 @@ TEST(RawPropsTest, styleWithoutAddAndDefaults) {
 }
 
 TEST(RawPropsTest, hasOnly) {
-  EXPECT_TRUE(
-      RawProps(folly::dynamic::object("nativeStyle", 1)).hasOnly("nativeStyle"));
+  EXPECT_TRUE(RawProps(folly::dynamic::object("nativeStyle", 1))
+                  .hasOnly("nativeStyle"));
   EXPECT_FALSE(RawProps(folly::dynamic::object("nativeStyle", 1)("a", 1))
                    .hasOnly("nativeStyle"));
   EXPECT_FALSE(RawProps(folly::dynamic::object("a", 1)).hasOnly("nativeStyle"));

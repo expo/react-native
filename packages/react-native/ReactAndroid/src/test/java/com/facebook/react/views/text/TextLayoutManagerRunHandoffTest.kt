@@ -14,6 +14,7 @@ import com.facebook.react.common.mapbuffer.WritableMapBuffer
 import com.facebook.react.internal.featureflags.ReactNativeFeatureFlagsForTests
 import com.facebook.react.uimanager.DisplayMetricsHolder
 import com.facebook.yoga.YogaMeasureMode
+import kotlin.math.ceil
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.After
 import org.junit.Before
@@ -22,13 +23,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
-import kotlin.math.ceil
 
 /**
  * The measure pass parks a run's layout for the mounting layer along with the spannable it was
- * built from. A run under a line limit (`line-clamp`, `text-overflow`) is laid out with an ellipsis,
- * and such a layout's `text` is the platform's ellipsizer over the spannable rather than the
- * spannable itself, so the spannable has to be handed off as well as the layout: read back from
+ * built from. A run under a line limit (`line-clamp`, `text-overflow`) is laid out with an
+ * ellipsis, and such a layout's `text` is the platform's ellipsizer over the spannable rather than
+ * the spannable itself, so the spannable has to be handed off as well as the layout: read back from
  * the layout, it crashed the mount of every truncated run.
  */
 @OptIn(UnstableReactNativeAPI::class)
@@ -67,11 +67,9 @@ class TextLayoutManagerRunHandoffTest {
     assertThat(entry.layout.lineCount).isEqualTo(1)
     assertThat(entry.notSoftWrapped).isTrue()
     val fits = ceil(entry.longestLine).toInt()
-    assertThat(entry.paintsAsRebuiltAt(fits / 2, Layout.Alignment.ALIGN_NORMAL, 0, false))
-        .isFalse()
+    assertThat(entry.paintsAsRebuiltAt(fits / 2, Layout.Alignment.ALIGN_NORMAL, 0, false)).isFalse()
     assertThat(entry.paintsAsRebuiltAt(fits, Layout.Alignment.ALIGN_NORMAL, 0, false)).isTrue()
-    assertThat(entry.paintsAsRebuiltAt(fits * 2, Layout.Alignment.ALIGN_NORMAL, 0, false))
-        .isTrue()
+    assertThat(entry.paintsAsRebuiltAt(fits * 2, Layout.Alignment.ALIGN_NORMAL, 0, false)).isTrue()
   }
 
   @Test

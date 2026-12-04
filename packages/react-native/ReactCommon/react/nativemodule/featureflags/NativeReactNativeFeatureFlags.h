@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<af1aed66ef9fb58ad6f938e60b913689>>
+ * @generated SignedSource<<98eaaf4000a544e0385ad4560829282e>>
  */
 
 /**
@@ -150,9 +150,9 @@ class NativeReactNativeFeatureFlags
 
   bool enableResizeObserverByDefault(jsi::Runtime& runtime);
 
-  bool enableStringChildren(jsi::Runtime& runtime);
-
   bool enableSharedIdenticalProps(jsi::Runtime& runtime);
+
+  bool enableStringChildren(jsi::Runtime& runtime);
 
   bool enableSwiftUIBasedFilters(jsi::Runtime& runtime);
 

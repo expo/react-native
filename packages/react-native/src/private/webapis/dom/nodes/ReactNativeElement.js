@@ -293,8 +293,9 @@ class ReactNativeElement extends ReadOnlyElement {
     isCapture: boolean,
     preResolvedPropName?: string | null | void,
   ): ((event: Event) => void) | null {
-    // $FlowExpectedError[incompatible-use] instanceHandle is opaque
-    const currentProps = this.__internalInstanceHandle?.stateNode?.canonical?.currentProps;
+    const currentProps =
+      // $FlowExpectedError[incompatible-use] instanceHandle is opaque
+      this.__internalInstanceHandle?.stateNode?.canonical?.currentProps;
     if (currentProps == null) {
       return null;
     }

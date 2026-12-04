@@ -97,7 +97,6 @@ final class ReserveCheck: DemoCase {
   }
 }
 
-
 /**
  Opening the `+` panel with the keyboard up doesn't move the transcript: the
  card (`<native:popover>`) stands the keys down

@@ -97,12 +97,10 @@ class AndroidTextInputComponentDescriptor final : public ConcreteComponentDescri
       const bool needEnd = !textInputProps.hasPadding && !textInputProps.hasPaddingEnd &&
           !textInputProps.hasPaddingRight && !textInputProps.hasPaddingHorizontal &&
           textInputProps.yogaStyle.padding(yoga::Edge::End) != end;
-      const bool needTop =
-          !textInputProps.hasPadding && !textInputProps.hasPaddingTop && !textInputProps.hasPaddingVertical &&
-          textInputProps.yogaStyle.padding(yoga::Edge::Top) != top;
-      const bool needBottom =
-          !textInputProps.hasPadding && !textInputProps.hasPaddingBottom && !textInputProps.hasPaddingVertical &&
-          textInputProps.yogaStyle.padding(yoga::Edge::Bottom) != bottom;
+      const bool needTop = !textInputProps.hasPadding && !textInputProps.hasPaddingTop &&
+          !textInputProps.hasPaddingVertical && textInputProps.yogaStyle.padding(yoga::Edge::Top) != top;
+      const bool needBottom = !textInputProps.hasPadding && !textInputProps.hasPaddingBottom &&
+          !textInputProps.hasPaddingVertical && textInputProps.yogaStyle.padding(yoga::Edge::Bottom) != bottom;
 
       // If the TextInput initially does not have paddingLeft or paddingStart, a
       // paddingStart may be set from the theme. If that happens, when there's a
