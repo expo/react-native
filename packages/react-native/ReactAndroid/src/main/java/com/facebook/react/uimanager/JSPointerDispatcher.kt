@@ -8,6 +8,7 @@
 package com.facebook.react.uimanager
 
 import android.graphics.Rect
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -17,6 +18,7 @@ import com.facebook.react.common.ReactConstants
 import com.facebook.react.internal.featureflags.ReactNativeFeatureFlags
 import com.facebook.react.uimanager.TouchTargetHelper.ViewTarget
 import com.facebook.react.uimanager.events.EventDispatcher
+import com.facebook.react.uimanager.events.FabricEventDispatcher
 import com.facebook.react.uimanager.events.PointerEvent
 import com.facebook.react.uimanager.events.PointerEvent.PointerEventState
 import com.facebook.react.uimanager.events.PointerEventHelper
@@ -362,6 +364,37 @@ public class JSPointerDispatcher(private val rootViewGroup: ViewGroup) {
       val activeTarget = currentHitPath[0]
       activeTargetTag = activeTarget.getViewId()
       activeTargetView = activeTarget.getView()
+    }
+
+    if (eventDispatcher is FabricEventDispatcher) {
+      val type =
+          when (action) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> "topPointerDown"
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> "topPointerUp"
+            MotionEvent.ACTION_MOVE,
+            MotionEvent.ACTION_HOVER_ENTER,
+            MotionEvent.ACTION_HOVER_MOVE -> "topPointerMove"
+            MotionEvent.ACTION_CANCEL -> "topPointerCancel"
+            MotionEvent.ACTION_HOVER_EXIT -> if (isExitFromRoot) "topPointerLeave" else null
+            else -> null
+          }
+      if (type != null) {
+        val path = eventState.hitPathForActivePointer
+        val tool = motionEvent.getToolType(motionEvent.actionIndex)
+        val hoverCapable =
+            motionEvent.isFromSource(InputDevice.SOURCE_MOUSE) ||
+                motionEvent.isFromSource(InputDevice.SOURCE_STYLUS) ||
+                tool == MotionEvent.TOOL_TYPE_MOUSE ||
+                tool == MotionEvent.TOOL_TYPE_STYLUS ||
+                tool == MotionEvent.TOOL_TYPE_ERASER
+        eventDispatcher.dispatchNativePointer(
+            eventState.getSurfaceId(),
+            type,
+            activePointerId,
+            !hoverCapable,
+            IntArray(path.size) { path[it].getViewId() },
+        )
+      }
     }
 
     handleHitStateDivergence(activeTargetTag, eventState, motionEvent, eventDispatcher)
