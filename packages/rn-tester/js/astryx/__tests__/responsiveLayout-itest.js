@@ -393,3 +393,26 @@ test('a product thumbnail fills its square frame', () => {
   expect(image?.y).toBe(frame.current?.getBoundingClientRect().y);
   root.destroy();
 });
+
+test('an image receives the fit declared by native StyleX', () => {
+  const styles = stylex.create({image: {objectFit: 'cover'}});
+  const root = Fantom.createRoot();
+  const image = React.createRef<$FlowFixMe>();
+  Fantom.runTask(() =>
+    root.render(
+      jsx('img', {
+        ref: image,
+        src: '/template-assets/light-product-1.png',
+        width: 64,
+        height: 64,
+        ...stylex.props(styles.image),
+      }) as $FlowFixMe,
+    ),
+  );
+  const element = image.current;
+  invariant(element != null, 'The image did not mount.');
+  expect(getComputedStyle(element).getPropertyValue('object-fit')).toBe(
+    'cover',
+  );
+  root.destroy();
+});
