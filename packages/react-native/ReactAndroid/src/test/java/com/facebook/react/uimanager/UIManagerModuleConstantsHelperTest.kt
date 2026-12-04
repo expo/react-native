@@ -45,15 +45,16 @@ class UIManagerModuleConstantsHelperTest {
   }
 
   @Test
-  fun nativeProps_withCoreGenericDelegateAndFlagDisabled_areGenerated() {
+  fun nativeProps_withCoreDelegateAndFlagDisabled_areGenerated() {
     assertThat(ReactViewManager().nativeProps).containsEntry("opacity", "number")
   }
 
   @Test
-  fun nativeProps_withCoreGenericDelegateAndFlagEnabled_areGenerated() {
+  fun nativeProps_withCoreDelegateAndFlagEnabled_areSkippedExceptForSubclasses() {
     enableSkippingNativeProps()
 
-    assertThat(ReactViewManager().nativeProps).containsEntry("opacity", "number")
+    assertThat(ReactViewManager().nativeProps).isEmpty()
+    assertThat(object : ReactViewManager() {}.nativeProps).containsEntry("opacity", "number")
   }
 
   @Test
