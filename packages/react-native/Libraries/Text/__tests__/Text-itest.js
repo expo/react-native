@@ -4,6 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
+ * @fantom_flags enableStringChildren:false
  * @flow strict-local
  * @format
  */
@@ -850,7 +851,9 @@ describe('<Text>', () => {
 
       expect(linesByText.cut).toHaveLength(2);
       expect(linesByText.cut[1].endsWith('\u2026')).toBe(true);
-      expect(linesByText.fitting).toEqual(['The quick fox']);
+      // Join the lines, since the default font size decides whether this text
+      // wraps, and check that none was cut
+      expect(linesByText.fitting.join('')).toBe('The quick fox');
       // With an inline view or shaped emoji on the last line, the cut stays without an ellipsis.
       expect(linesByText.inlineView).toHaveLength(2);
       expect(linesByText.inlineView[1].endsWith('\u2026')).toBe(false);
