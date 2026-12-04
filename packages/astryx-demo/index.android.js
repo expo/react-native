@@ -20,7 +20,7 @@ import './src/templateAssets';
 
 import {registerFrameworkComponent} from '../expo-intrinsics/src/ElementRegistry';
 import {
-  EngineSvg,
+  Svg,
   SvgCircle,
   SvgLine,
   SvgPath,
@@ -29,7 +29,7 @@ import {
 import AndroidDetail, {AndroidCatalog} from './src/AndroidApp';
 import {AppRegistry} from 'react-native';
 
-registerFrameworkComponent('svg', EngineSvg);
+registerFrameworkComponent('svg', Svg);
 registerFrameworkComponent('path', SvgPath);
 registerFrameworkComponent('circle', SvgCircle);
 registerFrameworkComponent('rect', SvgRect);
