@@ -14,7 +14,6 @@ import type {RNTesterModule} from '../../types/RNTesterTypes';
 
 import {jsx as astryxJsx} from '../../astryx/jsx-runtime';
 import {resolveAnchorPosition} from '../../astryx/overlay/anchorPosition';
-import {useInteractionState} from '../../astryx/useInteractionState';
 // $FlowFixMe[cannot-resolve-module]
 import {AspectRatio} from '../../astryx/vendor/AspectRatio/AspectRatio';
 // A second vendored slice: components whose whole dependency closure is
@@ -85,7 +84,11 @@ const consumerStyles = stylex.create({
 const buttonStyles = stylex.create({
   base: {
     // Astryx tokens, resolved by the RN StyleX runtime.
-    backgroundColor: 'var(--color-accent)',
+    backgroundColor: {
+      default: 'var(--color-accent)',
+      ':active': 'var(--color-text-blue)',
+      '@media (hover: hover)': {':hover': 'var(--color-text-accent)'},
+    },
     color: 'var(--color-on-accent)',
     borderRadius: 'var(--radius-element)',
     paddingInlineStart: 'var(--spacing-4)',
@@ -95,7 +98,7 @@ const buttonStyles = stylex.create({
     alignSelf: 'flex-start',
     fontWeight: '600',
     borderWidth: 2,
-    borderColor: 'transparent',
+    borderColor: {default: 'transparent', ':focus-visible': 'var(--color-icon-blue)'},
     // The declarations Astryx's own Button writes (background-image aside).
     // They pass through the runtime to the renderer, so the :active swap
     // below ANIMATES natively — press and hold to see the fade in, release
@@ -103,19 +106,13 @@ const buttonStyles = stylex.create({
     transitionProperty: 'background-color, color, opacity, transform',
     transitionDuration: 'var(--duration-fast, 150ms)',
     transitionTimingFunction: 'var(--ease-standard, ease)',
-    // Interaction states — the browser's pseudo-classes, resolved from the
-    // element's own pointer events.
-    ':active': {backgroundColor: 'var(--color-text-blue)'},
-    ':focus-visible': {borderColor: 'var(--color-icon-blue)'},
-    // Hover is guarded exactly as Astryx guards it; inert on touch.
-    '@media (hover: hover)': {
-      ':hover': {backgroundColor: 'var(--color-text-accent)'},
-    },
   },
   secondary: {
-    backgroundColor: 'var(--color-background-muted)',
+    backgroundColor: {
+      default: 'var(--color-background-muted)',
+      ':active': 'var(--color-overlay-pressed)',
+    },
     color: 'var(--color-text-primary)',
-    ':active': {backgroundColor: 'var(--color-overlay-pressed)'},
   },
 });
 
@@ -132,15 +129,12 @@ function AstryxButton({
   buttonRef?: {current: React.ElementRef<typeof View> | null},
   labelRef?: {current: React.ElementRef<typeof View> | null},
 }): React.Node {
-  const {state, handlers} = useInteractionState();
   return (
     // $FlowFixMe[not-a-component] <button> intrinsic (block container alias)
     <button
       ref={buttonRef}
-      {...handlers}
       onClick={onClick}
-      {...stylex.propsWithState(
-        state,
+      {...stylex.props(
         buttonStyles.base,
         secondary === true && buttonStyles.secondary,
       )}>
@@ -770,11 +764,9 @@ const gridStyles = stylex.create({
 });
 
 function GridCell({children, extra}: {children: React.Node, extra?: unknown}) {
-  const {state, handlers} = useInteractionState();
   return (
     <div
-      {...handlers}
-      {...stylex.propsWithState(state, gridStyles.cell, extra)}>
+      {...stylex.props(gridStyles.cell, extra)}>
       {children}
     </div>
   );
@@ -1000,7 +992,7 @@ const selectableStyles = stylex.create({
     transitionDuration: 'var(--duration-fast, 150ms)',
 
     transitionTimingFunction: 'var(--ease-standard, ease)',
-    ':active': {transform: 'scale(0.97)'},
+    transform: {default: 'scale(1)', ':active': 'scale(0.97)'},
   },
   selected: {
     borderColor: 'var(--color-accent)',
@@ -1017,14 +1009,11 @@ function SelectableCardDemo({
   selected: boolean,
   onSelect: () => void,
 }): React.Node {
-  const {state, handlers} = useInteractionState();
   return (
     // $FlowFixMe[not-a-component] intrinsic <button> tag
     <button
-      {...handlers}
       onClick={onSelect}
-      {...stylex.propsWithState(
-        state,
+      {...stylex.props(
         selectableStyles.card,
         selected && selectableStyles.selected,
       )}>
@@ -1363,17 +1352,15 @@ export default {
       description:
         'The <button> intrinsic with token styles and :active/:focus-visible/' +
         '@media(hover:hover) branches, resolved from the element\u2019s own W3C ' +
-        'pointer events via useInteractionState() — no Pressable, gesture ' +
+        'pointer events natively using Fabric without a Pressable, gesture ' +
         'responder, or JS gesture recognizer anywhere.',
       render: (): React.Node => (
         <DemoContent
           code={
-            'const {state, handlers} = useInteractionState();\n' +
-            '\n' +
+                        '\n' +
             '<button\n' +
-            '  {...handlers}\n' +
             '  onClick={onClick}\n' +
-            '  {...stylex.propsWithState(state, buttonStyles.base)}>\n' +
+            '  {...stylex.props(buttonStyles.base)}>\n' +
             '  {children}\n' +
             '</button>\n' +
             '\n' +

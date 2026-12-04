@@ -11,6 +11,7 @@
 'use strict';
 
 import type {ElementDescriptor} from './css';
+import type {ScrollViewInstance} from 'react-native';
 
 /**
  * What the JSX runtime knows about a mounted intrinsic element, kept by host

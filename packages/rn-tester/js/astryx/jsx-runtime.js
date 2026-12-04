@@ -27,6 +27,7 @@
  * intrinsics are wrapped, and only they pay for the extra component.
  */
 
+import type {ScrollViewInstance} from 'react-native';
 import type {BoxSize, ElementDescriptor} from './css';
 import type {VarScope} from './stylex-rn';
 import type {MarkerState} from './stylex-rn';
@@ -50,6 +51,7 @@ import {
   scopeSize,
 } from './css/match';
 import {registerElement} from './elementRegistry';
+import ScrollSafeAreaContext from './ScrollSafeArea';
 import Input from './elements/Input';
 import TextArea from './elements/TextArea';
 import TopLayerElement from './overlay/TopLayerElement';
@@ -65,6 +67,7 @@ import {CurrentColorContext} from './svg/CurrentColor';
 import {Svg, SvgCircle, SvgLine, SvgPath, SvgRect} from './svg/Svg';
 import {useInteractionState} from './useInteractionState';
 import {resolveRootRelativeSource} from '@react-native/expo-intrinsics-poc/src/rootRelativeSources';
+import {create, createJSXRuntime, props as stylexProps} from '@stylexjs/stylex';
 import * as React from 'react';
 import {Image, Platform, ScrollView, StyleSheet} from 'react-native';
 import {
@@ -72,6 +75,36 @@ import {
   jsx as reactJsx,
   jsxs as reactJsxs,
 } from 'react/jsx-runtime';
+
+const nativeReset = create({
+  all: {boxSizing: 'border-box', borderWidth: 0, borderStyle: 'solid'},
+  margin: {margin: 0},
+  list: {margin: 0, padding: 0},
+  heading: {margin: 0, fontSize: 'inherit', fontWeight: 'inherit'},
+});
+const withoutMargin = stylexProps(nativeReset.margin);
+const headingReset = stylexProps(nativeReset.heading);
+const listReset = stylexProps(nativeReset.list);
+const nativeJSX = createJSXRuntime({
+  defaults: {
+    '*': stylexProps(nativeReset.all),
+    p: withoutMargin,
+    blockquote: withoutMargin,
+    figure: withoutMargin,
+    pre: withoutMargin,
+    dl: withoutMargin,
+    dd: withoutMargin,
+    ol: listReset,
+    ul: listReset,
+    menu: listReset,
+    h1: headingReset,
+    h2: headingReset,
+    h3: headingReset,
+    h4: headingReset,
+    h5: headingReset,
+    h6: headingReset,
+  },
+});
 
 // The custom properties in scope for a subtree. `null` is the root scope
 // (only global design tokens apply).
@@ -729,6 +762,12 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
 
   const recordHolder = React.useRef<$FlowFixMe>(null);
   const instanceRef = React.useRef<$FlowFixMe>(null);
+  const scrollViewRef = React.useRef<?ScrollViewInstance>(null);
+  const horizontalScrollViewRef = React.useRef<?ScrollViewInstance>(null);
+  const scrollSafeArea = React.useContext(ScrollSafeAreaContext);
+  const dispatchScroll = React.useCallback(() => {
+    instanceRef.current?.dispatchEvent?.(new Event('scroll'));
+  }, []);
   const authorRef = rest.ref;
   const authorRefRef = React.useRef<$FlowFixMe>(authorRef);
   authorRefRef.current = authorRef;
@@ -1118,6 +1157,12 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
     dialogMode,
     setDialogMode,
     returnValue: recordHolder.current?.returnValue ?? '',
+    get scrollView() {
+      return scrollViewRef.current;
+    },
+    get horizontalScrollView() {
+      return horizontalScrollViewRef.current;
+    },
   };
   hostProps.ref = registeringRef;
   if (descriptor.container != null) {
@@ -1173,6 +1218,8 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
   }
 
   let element;
+  const jsx = hostProps.nativeStyle != null ? nativeJSX.jsx : reactJsx;
+  const jsxs = hostProps.nativeStyle != null ? nativeJSX.jsxs : reactJsxs;
   const scrollSplit = scrollContainerStyles(
     __astryxTag,
     styleGrown,
@@ -1200,25 +1247,46 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
     // See DOM-CSS-LIMITATION(no-nested-vertical-scroll).
     const contentProps = {...hostProps, style: scrollSplit.content};
     const content = Array.isArray(children)
-      ? reactJsxs(__astryxTag, contentProps)
-      : reactJsx(__astryxTag, contentProps);
-    // The platform's own horizontal scroll view, which needs none of the
-    // keyboard and safe-area work `native:scroll` does for the block axis.
-    // The content container is at least the viewport wide. It does not
-    // rubber-band when its content fits, so a drag that begins on a strip
-    // with nothing to scroll reaches the page.
+      ? jsxs(__astryxTag, contentProps)
+      : jsx(__astryxTag, contentProps);
+    const twoAxes = scrollSplit.horizontal && scrollSplit.vertical;
+    const horizontal = scrollSplit.horizontal && !twoAxes;
+    const scrollContent = twoAxes
+      ? reactJsx(ScrollView, {
+          ref: horizontalScrollViewRef,
+          horizontal: true,
+          expandCrossAxisToContent: true,
+          style: {flexGrow: 1, flexShrink: 0, minHeight: '100%'},
+          contentContainerStyle: {...horizontalScrollContentContainerStyle, height: '100%'},
+          contentSizeIncludesOverflow: true,
+          contentInsetAdjustmentBehavior: 'never',
+          nestedScrollEnabled: true,
+          onScroll: dispatchScroll,
+          alwaysBounceHorizontal: false,
+          alwaysBounceVertical: false,
+          children: content,
+        })
+      : content;
+    const {left, right} = scrollSafeArea;
+    const reserveSafeArea = horizontal && (left !== 0 || right !== 0);
     element = reactJsx(ScrollView, {
-      horizontal: scrollSplit.horizontal,
-      // A kept scroll view whose box no longer scrolls holds still
+      ref: scrollViewRef,
+      horizontal,
+      onScroll: dispatchScroll,
       scrollEnabled: scrollSplit.scrolls,
       style: scrollSplit.viewport,
-      contentContainerStyle: scrollSplit.horizontal
+      contentContainerStyle: horizontal
         ? horizontalScrollContentContainerStyle
         : verticalScrollContentContainerStyle,
+      contentSizeIncludesOverflow: true,
+      contentInset: reserveSafeArea ? {left, right, top: 0, bottom: 0} : undefined,
+      contentOffset: reserveSafeArea ? {x: -left, y: 0} : undefined,
+      contentInsetAdjustmentBehavior: 'never',
+      nestedScrollEnabled: scrollSplit.vertical,
       showsHorizontalScrollIndicator: false,
       alwaysBounceHorizontal: false,
       alwaysBounceVertical: false,
-      children: content,
+      children: scrollContent,
     });
   } else {
     const backgroundImage = backgroundImageLayer(hostProps.style);
@@ -1228,15 +1296,15 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
       const laid = Array.isArray(hostProps.children)
         ? hostProps.children
         : [hostProps.children];
-      element = reactJsxs(__astryxTag, {
+      element = jsxs(__astryxTag, {
         ...hostProps,
         style: backgroundImage.style,
         children: [backgroundImage.layer, ...laid],
       });
     } else {
       element = Array.isArray(children)
-        ? reactJsxs(__astryxTag, hostProps)
-        : reactJsx(__astryxTag, hostProps);
+        ? jsxs(__astryxTag, hostProps)
+        : jsx(__astryxTag, hostProps);
     }
   }
   if ((isPopover || isDialog) && TOP_LAYER_IS_NATIVE) {
@@ -1602,7 +1670,7 @@ const SCROLL_VIEWPORT_PROPS: Set<string> = new Set([
   'display',
 ]);
 
-const horizontalScrollContentContainerStyle = {minWidth: '100%'};
+const horizontalScrollContentContainerStyle = {width: '100%', flexShrink: 0};
 const verticalScrollContentContainerStyle = {minHeight: '100%'};
 
 // The custom property an element in the top layer declares for its subtree,
@@ -1654,6 +1722,7 @@ function scrollContainerStyles(
   viewport: {[key: string]: unknown},
   content: {[key: string]: unknown},
   horizontal: boolean,
+  vertical: boolean,
   scrolls: boolean,
 } {
   if (!SCROLL_CONTAINER_TAGS.has(tag) || style == null) {
@@ -1683,9 +1752,9 @@ function scrollContainerStyles(
     (flat.flexWrap == null || flat.flexWrap === 'nowrap');
   const scrollsSideways =
     overflowX === 'scroll' || overflowX === 'auto' || shorthandOnRow;
-  const scrolls =
-    scrollsSideways ||
-    (scrollsVertically && (overflowY === 'scroll' || overflowY === 'auto'));
+  const vertical =
+    scrollsVertically && (overflowY === 'scroll' || overflowY === 'auto');
+  const scrolls = scrollsSideways || vertical;
   if (!scrolls && kept == null) {
     return null;
   }
@@ -1725,7 +1794,7 @@ function scrollContainerStyles(
   // One axis scrolls: the inline one where the element names it, and in the
   // page a block that also overflows in the block axis grows downward
   // (growingOverflowStyle)
-  return {viewport, content, horizontal, scrolls};
+  return {viewport, content, horizontal, vertical, scrolls};
 }
 
 /**

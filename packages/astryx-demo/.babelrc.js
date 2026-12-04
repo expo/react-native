@@ -21,6 +21,7 @@ module.exports = {
     // Astryx's dependency `intl-messageformat` ships static class blocks, which
     // React Native's preset does not transform
     '@babel/plugin-transform-class-static-block',
+    '@react-native/stylex/babel',
   ],
   overrides: [
     {
