@@ -494,6 +494,33 @@ YogaLayoutableShadowNode::YogaLayoutableShadowNode(
     } else {
       updateYogaChildren();
     }
+  } else if (!fragment.props &&
+             !static_cast<const YogaLayoutableShadowNode&>(sourceShadowNode)
+                  .anonymousTextContentChildren_.empty()) {
+    const auto& source =
+        static_cast<const YogaLayoutableShadowNode&>(sourceShadowNode);
+    // An exact clone may be created during absolute layout, after Yoga laid
+    // out the in-flow runs. Give it its own boxes with the same measurements.
+    measuresOwnInlineRun_ = source.measuresOwnInlineRun_;
+    anonymousTextContentChildIndices_ =
+        source.anonymousTextContentChildIndices_;
+    anonymousTextContentChildren_.reserve(
+        source.anonymousTextContentChildren_.size());
+    size_t childIndex = 0;
+    for (const auto& box : source.anonymousTextContentChildren_) {
+      auto clone = std::static_pointer_cast<YogaLayoutableShadowNode>(
+          box->clone({.state = box->getState()}));
+      clone->yogaNode_.setDirty(box->yogaNode_.isDirty());
+      if (!measuresOwnInlineRun_) {
+        while (yogaLayoutableChildren_[childIndex].get() != box.get()) {
+          childIndex++;
+        }
+        clone->yogaNode_.setOwner(&yogaNode_);
+        yogaNode_.replaceChild(&clone->yogaNode_, childIndex);
+        yogaLayoutableChildren_[childIndex++] = clone;
+      }
+      anonymousTextContentChildren_.push_back(std::move(clone));
+    }
   } else if (!static_cast<const YogaLayoutableShadowNode&>(sourceShadowNode)
                   .anonymousTextContentChildren_.empty()) {
     // Anonymous boxes are owned exclusively by one shadow-node revision:
@@ -2022,6 +2049,23 @@ YogaLayoutableShadowNode& YogaLayoutableShadowNode::cloneChildInPlace(
       {.props = ShadowNodeFragment::propsPlaceholder(),
        .children = ShadowNodeFragment::childrenPlaceholder(),
        .state = childNode.getState()});
+
+  if (childNode.getTraits().check(ShadowNodeTraits::Trait::AnonymousBox)) {
+    auto box = std::static_pointer_cast<YogaLayoutableShadowNode>(
+        std::move(clonedChildNode));
+    // The run is in the Yoga tree only. Keep the two lists of boxes in sync.
+    auto run = std::find_if(
+        anonymousTextContentChildren_.begin(),
+        anonymousTextContentChildren_.end(),
+        [&](const auto& candidate) { return candidate.get() == &childNode; });
+    react_native_assert(run != anonymousTextContentChildren_.end());
+    box->yogaNode_.setDirty(childNode.yogaNode_.isDirty());
+    box->yogaNode_.setOwner(&yogaNode_);
+    yogaNode_.replaceChild(&box->yogaNode_, layoutableChildIndex);
+    yogaLayoutableChildren_[layoutableChildIndex] = box;
+    *run = std::move(box);
+    return **run;
+  }
 
   replaceChild(childNode, clonedChildNode, layoutableChildIndex);
   return static_cast<YogaLayoutableShadowNode&>(*clonedChildNode);

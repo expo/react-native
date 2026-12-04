@@ -26,6 +26,7 @@
 #include <optional>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 // Included for its `extern` declaration, not just for the type: a `const` at
 // namespace scope has internal linkage unless a prior `extern` declaration is
@@ -1282,6 +1283,9 @@ void AbstractViewShadowNode<
                     std::numeric_limits<Float>::infinity(),
                     std::numeric_limits<Float>::infinity()}});
       }
+      // Text layout can report a negative extent for a clipped attachment.
+      attachmentSize.width = std::max(Float{0}, attachmentSize.width);
+      attachmentSize.height = std::max(Float{0}, attachmentSize.height);
 
       auto attachmentOrigin = Point{
           boxFrame.origin.x - parentOrigin.x,
@@ -1318,7 +1322,25 @@ void AbstractViewShadowNode<
   }
 
   if (current != this) {
-    this->children_ = current->children_;
+    // Keep the in-flow children Yoga already laid out. Cloning a path to an
+    // attachment can also clone unrelated siblings while it adopts Yoga
+    // children. Only the run children carry geometry from this pass.
+    std::unordered_set<const ShadowNodeFamily*> runFamilies;
+    for (const auto& box : boxes) {
+      for (const auto& child : box->getChildren()) {
+        runFamilies.insert(&child->getFamily());
+      }
+    }
+    auto children = std::make_shared<std::vector<std::shared_ptr<const ShadowNode>>>(
+        this->getChildren());
+    const auto& placedChildren = current->getChildren();
+    react_native_assert(children->size() == placedChildren.size());
+    for (size_t index = 0; index < children->size(); index++) {
+      if (runFamilies.contains(&(*children)[index]->getFamily())) {
+        (*children)[index] = placedChildren[index];
+      }
+    }
+    this->children_ = std::move(children);
   }
 }
 
