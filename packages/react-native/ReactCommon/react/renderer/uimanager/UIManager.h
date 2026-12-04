@@ -28,6 +28,8 @@
 #include <react/renderer/uimanager/primitives.h>
 #include <functional>
 #include <memory>
+#include <atomic>
+#include <mutex>
 #include <shared_mutex>
 #include <string>
 #include <unordered_map>
@@ -43,11 +45,23 @@ class UIManagerBinding;
 class UIManagerCommitHook;
 class UIManagerMountHook;
 
-class UIManager final : public ShadowTreeDelegate {
+class UIManagerPropsHook;
+
+class UIManager final : public ShadowTreeDelegate,
+                        public std::enable_shared_from_this<UIManager> {
  public:
   UIManager(const RuntimeExecutor &runtimeExecutor, std::shared_ptr<const ContextContainer> contextContainer);
 
   ~UIManager() override;
+
+  /*
+   * Sets the hook that takes part in making nodes' props from React's
+   * (`UIManagerPropsHook`). A UIManager has at most one, set once: it keeps
+   * the hook as long as it lives. Returns false, keeping the hook it has, when
+   * one is set already.
+   */
+  bool setPropsHook(std::shared_ptr<UIManagerPropsHook> hook);
+  std::shared_ptr<UIManagerPropsHook> getPropsHook() const;
 
   void setComponentDescriptorRegistry(const SharedComponentDescriptorRegistry &componentDescriptorRegistry);
 
@@ -242,6 +256,12 @@ class UIManager final : public ShadowTreeDelegate {
   void addOnSurfaceStartCallback(UIManagerDelegate::OnSurfaceStartCallback &&callback);
 
  private:
+  // Read on every node a React update makes, so read without a lock;
+  // `propsHookOwner_` keeps it alive
+  std::atomic<UIManagerPropsHook *> propsHook_{nullptr};
+  std::shared_ptr<UIManagerPropsHook> propsHookOwner_;
+  mutable std::mutex propsHookMutex_;
+
   friend class UIManagerBinding;
   friend class Scheduler;
   friend class SurfaceHandler;
