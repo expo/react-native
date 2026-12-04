@@ -29,6 +29,8 @@ export interface LayoutSlots {
   hasStart: boolean;
   /** Whether an end panel is rendered */
   hasEnd: boolean;
+  /** Whether the layout aligns content to an explicit internal width */
+  usesInternalContentWidth: boolean;
 }
 
 /**
@@ -39,6 +41,7 @@ const defaultSlots: LayoutSlots = {
   hasFooter: false,
   hasStart: false,
   hasEnd: false,
+  usesInternalContentWidth: false,
 };
 
 /**
