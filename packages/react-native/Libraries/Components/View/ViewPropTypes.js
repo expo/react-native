@@ -480,9 +480,29 @@ export type ViewPropsIOS = Readonly<{
   shouldRasterizeIOS?: ?boolean,
 }>;
 
+/**
+ * The payload of the native style primitives (NativeStyle.cpp): variants,
+ * custom property references and declarations, markers and a query container,
+ * as StyleX's `props()` produces it.
+ */
+/**
+ * A StyleX handle, a handle with its dynamic styles' values, or a payload the
+ * native style primitives read whole.
+ */
+export type NativeStylePayload =
+  | number
+  | ReadonlyArray<unknown>
+  | Readonly<{[key: string]: unknown}>;
+
 type ViewBaseProps = Readonly<{
   children?: React.Node,
   style?: ?ViewStyleProp,
+
+  /**
+   * Styles the native style primitives resolve without a React render. Set by
+   * StyleX's `props()`.
+   */
+  nativeStyle?: ?NativeStylePayload,
 
   /**
    * Views that are only used to layout their children or otherwise don't draw

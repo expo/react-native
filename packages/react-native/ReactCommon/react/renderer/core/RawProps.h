@@ -10,6 +10,7 @@
 #include <react/cxxstableapi/UmbrellaGuard.h>
 
 #include <limits>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -96,6 +97,49 @@ class RawProps final {
    */
   bool isEmpty() const noexcept;
 
+  // Reads one property as parsing would, through the layers, without a
+  // component's parser
+  std::optional<RawValue> findUnparsed(const char *name) const;
+
+  /*
+   * Sets values (an object) that parsing reads after the source's, each
+   * replacing the source's value of the same name. The source object is not
+   * changed. Only an unparsed `RawProps` takes them.
+   */
+  void overlay(folly::dynamic values) noexcept;
+
+  /*
+   * Sets a style's props (an object), which parsing reads over the source's:
+   * each replaces the source's value of the same name and, when `add`, stands
+   * where the source has none. When the props are parsed, the source's values
+   * they replace go into `shadowed` (an object), by name. The overlay's values
+   * win over them. Only an unparsed `RawProps` takes them.
+   */
+  void style(
+      folly::dynamic values,
+      bool add,
+      std::shared_ptr<folly::dynamic> shadowed) noexcept;
+
+  /*
+   * Sets values (an object) that parsing reads where neither the source nor
+   * the style has one of the same name, or the source's is null. The source
+   * object is not changed. Only an unparsed `RawProps` takes them.
+   */
+  void underlay(folly::dynamic values) noexcept;
+
+  /*
+   * Sets values (an object) that parsing reads where the source's is null:
+   * what a prop the source stops setting returns to. Only an unparsed
+   * `RawProps` takes them.
+   */
+  void defaults(folly::dynamic values) noexcept;
+
+  // Whether any of the layers has a value, `null` included, for `name`
+  bool has(const char *name) const;
+
+  // Whether `name` is the source's only prop, without parsing it
+  bool hasOnly(const char *name) const;
+
   /*
    * Returns a const unowning pointer to `RawValue` of a prop with a given name.
    * Returns `nullptr` if a prop with the given name does not exist.
@@ -121,9 +165,42 @@ class RawProps final {
   template <typename Fn>
   void forEachItem(Fn fn) const
   {
+    // The underlay first, so the other layers' values of the same name win
+    if (underlay_.isObject()) {
+      for (const auto &pair : underlay_.items()) {
+        fn(std::string_view{pair.first.getString()}, RawValue{pair.second});
+      }
+    }
+    // The style's value in place of the source's, recording the source's;
+    // a lower layer's in place of a source null
+    auto find = [](const folly::dynamic &layer, std::string_view name) -> const folly::dynamic * {
+      if (!layer.isObject()) {
+        return nullptr;
+      }
+      auto found = layer.find(name);
+      return found != layer.items().end() ? &found->second : nullptr;
+    };
+    auto replace = [&](std::string_view name, const RawValue &source, bool isNull) -> const folly::dynamic * {
+      if (const auto *value = find(style_, name)) {
+        if (shadowed_ != nullptr) {
+          if (!shadowed_->isObject()) {
+            *shadowed_ = folly::dynamic::object();
+          }
+          (*shadowed_)[name] = static_cast<folly::dynamic>(source);
+        }
+        return value;
+      }
+      if (isNull) {
+        if (const auto *value = find(underlay_, name)) {
+          return value;
+        }
+        return find(defaults_, name);
+      }
+      return nullptr;
+    };
     switch (mode_) {
       case Mode::Empty:
-        return;
+        break;
       case Mode::JSI: {
         auto object = value_.asObject(*runtime_);
         auto names = object.getPropertyNames(*runtime_);
@@ -132,22 +209,43 @@ class RawProps final {
           auto name = names.getValueAtIndex(*runtime_, i).getString(*runtime_);
           auto propValue = object.getProperty(*runtime_, name);
           auto nameUtf8 = name.utf8(*runtime_);
-          fn(std::string_view{nameUtf8}, RawValue{*runtime_, std::move(propValue)});
+          RawValue source{*runtime_, std::move(propValue)};
+          if (const auto *value = replace(nameUtf8, source, !source.hasValue())) {
+            fn(std::string_view{nameUtf8}, RawValue{*value});
+            continue;
+          }
+          fn(std::string_view{nameUtf8}, source);
         }
-        return;
+        break;
       }
       case Mode::Dynamic:
         for (const auto &pair : dynamic_.items()) {
+          const auto *value = replace(pair.first.getString(), RawValue{pair.second}, pair.second.isNull());
+          fn(std::string_view{pair.first.getString()}, RawValue{value != nullptr ? *value : pair.second});
+        }
+        break;
+      default:
+        break;
+    }
+    if (style_.isObject() && styleAdds_) {
+      for (const auto &pair : style_.items()) {
+        if (!sourceHas(pair.first.getString().c_str())) {
           fn(std::string_view{pair.first.getString()}, RawValue{pair.second});
         }
-        return;
-      default:
-        return;
+      }
+    }
+    if (overlay_.isObject()) {
+      for (const auto &pair : overlay_.items()) {
+        fn(std::string_view{pair.first.getString()}, RawValue{pair.second});
+      }
     }
   }
 
  private:
   friend class RawPropsParser;
+
+  folly::dynamic toSourceDynamic(const std::function<bool(const std::string &)> &filterObjectKeys) const;
+  bool sourceHas(const char *name) const;
 
   mutable const RawPropsParser *parser_{nullptr};
 
@@ -164,6 +262,19 @@ class RawProps final {
 
   // Case 2: Source data is represented as `folly::dynamic`.
   folly::dynamic dynamic_;
+
+  // Values parsed after the source's, an object or null
+  folly::dynamic overlay_;
+  // A style's props parsed over the source's, an object or null; whether they
+  // also stand where the source has none; and where the source's values they
+  // replace go
+  folly::dynamic style_;
+  bool styleAdds_{false};
+  std::shared_ptr<folly::dynamic> shadowed_;
+  // Values parsed where no other layer has one or the source's is null, and
+  // values parsed only where the source's is null; objects or null
+  folly::dynamic underlay_;
+  folly::dynamic defaults_;
 
   /*
    * The index of a prop value that was evaluated on the previous iterations of
