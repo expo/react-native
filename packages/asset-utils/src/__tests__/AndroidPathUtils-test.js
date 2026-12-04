@@ -81,6 +81,16 @@ describe('getAndroidResourceFolderName', () => {
 });
 
 describe('getAndroidResourceIdentifier', () => {
+  test('distinguishes raw assets with the same basename and different formats', () => {
+    const asset = {httpServerLocation: '/assets/color', name: 'pq'};
+    expect(getAndroidResourceIdentifier({...asset, type: 'heic'})).toBe(
+      'color_pq_heic',
+    );
+    expect(getAndroidResourceIdentifier({...asset, type: 'avif'})).toBe(
+      'color_pq_avif',
+    );
+  });
+
   test('encodes folder structure in the resource name', () => {
     expect(
       getAndroidResourceIdentifier({
