@@ -659,25 +659,34 @@ TEST_F(
   EXPECT_EQ(delegate_->shouldRenderTransactionsCount(), 1);
 }
 
-// A surface's stop tells the UIManager's stop listeners which tree the
-// registry let go, once the handler has released its lock: a listener can
-// read the handler's status
-TEST_F(SchedulerDelegateInvalidationTest, SurfaceStopListenersHearTheStoppedTree) {
+TEST_F(SchedulerDelegateInvalidationTest, EmptySurfaceListenersSeeTreeLifetime) {
   setUp();
-  std::vector<SurfaceId> heard;
-  std::optional<SurfaceHandler::Status> status;
+  std::vector<uint64_t> started;
+  std::vector<uint64_t> stopped;
+  scheduler_->getUIManager()->addOnSurfaceStartCallback(
+      [&](const ShadowTree& shadowTree) {
+        EXPECT_EQ(shadowTree.getSurfaceId(), 11);
+        EXPECT_FALSE(shadowTree.isDetached());
+        started.push_back(shadowTree.getInstanceId());
+      });
   scheduler_->getUIManager()->addSurfaceStopListener(
       [&](const ShadowTree& shadowTree) {
-        heard.push_back(shadowTree.getSurfaceId());
-        status = surfaceHandler_->getStatus();
+        EXPECT_EQ(shadowTree.getSurfaceId(), 11);
+        EXPECT_TRUE(shadowTree.isDetached());
+        EXPECT_EQ(
+            surfaceHandler_->getStatus(), SurfaceHandler::Status::Registered);
+        stopped.push_back(shadowTree.getInstanceId());
       });
   surfaceHandler_->constraintLayout(
       LayoutConstraints{.layoutDirection = LayoutDirection::LeftToRight},
       LayoutContext{});
   surfaceHandler_->start();
   surfaceHandler_->stop();
-  EXPECT_EQ(heard, std::vector<SurfaceId>{11});
-  EXPECT_EQ(status, SurfaceHandler::Status::Registered);
+  surfaceHandler_->start();
+  surfaceHandler_->stop();
+  ASSERT_EQ(started.size(), 2);
+  EXPECT_NE(started[0], started[1]);
+  EXPECT_EQ(started, stopped);
 }
 
 TEST(SchedulerDelegateTest, animatedPropsUseExistingViewUpdatesByDefault) {

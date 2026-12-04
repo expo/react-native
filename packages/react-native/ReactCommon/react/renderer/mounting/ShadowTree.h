@@ -9,6 +9,8 @@
 
 #include <react/cxxstableapi/FrameworksGuard.h>
 
+#include <atomic>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <shared_mutex>
@@ -99,6 +101,16 @@ class ShadowTree final {
    */
   SurfaceId getSurfaceId() const;
 
+  /** Identifies this tree across reuse of a surface ID. */
+  uint64_t getInstanceId() const noexcept {
+    return instanceId_;
+  }
+
+  /** Reports whether the registry removed this tree, even during teardown commits. */
+  bool isDetached() const noexcept {
+    return detached_.load(std::memory_order_acquire);
+  }
+
   /*
    * Sets and gets the commit mode.
    * Changing commit mode from `Suspended` to `Normal` will flush all suspended
@@ -157,6 +169,8 @@ class ShadowTree final {
   void mergeReactRevision() const;
 
  private:
+  friend class ShadowTreeRegistry;
+
   constexpr static ShadowTreeRevision::Number INITIAL_REVISION{0};
 
   void mount(ShadowTreeRevision revision, bool mountSynchronously) const;
@@ -164,6 +178,8 @@ class ShadowTree final {
   void scheduleReactRevisionPromotion() const;
 
   const SurfaceId surfaceId_;
+  std::atomic<bool> detached_{false};
+  const uint64_t instanceId_;
   const ShadowTreeDelegate &delegate_;
   mutable std::shared_mutex revisionMutex_;
   mutable std::recursive_mutex revisionMutexRecursive_;

@@ -25,6 +25,7 @@ namespace facebook::react {
 
 namespace {
 const int MAX_COMMIT_ATTEMPTS_BEFORE_LOCKING = 3;
+std::atomic<uint64_t> nextShadowTreeInstanceId{1};
 
 std::string getShadowTreeCommitSourceName(ShadowTreeCommitSource source) {
   switch (source) {
@@ -229,7 +230,9 @@ ShadowTree::ShadowTree(
     const LayoutContext& layoutContext,
     const ShadowTreeDelegate& delegate,
     const ContextContainer& contextContainer)
-    : surfaceId_(surfaceId), delegate_(delegate) {
+    : surfaceId_(surfaceId),
+      instanceId_(nextShadowTreeInstanceId.fetch_add(1, std::memory_order_relaxed)),
+      delegate_(delegate) {
   static RootComponentDescriptor globalRootComponentDescriptor(
       ComponentDescriptorParameters{
           .eventDispatcher = EventDispatcher::Shared{},
