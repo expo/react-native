@@ -9,6 +9,7 @@
 #include <react/renderer/components/text/RawTextShadowNode.h>
 #include <react/renderer/components/text/TextLayoutLinesProvider.h>
 #include <react/renderer/core/LayoutMetrics.h>
+#include <react/renderer/dom/NodeNameProvider.h>
 #include <react/renderer/graphics/Point.h>
 #include <react/renderer/graphics/Rect.h>
 #include <react/renderer/graphics/Size.h>
@@ -493,6 +494,14 @@ std::string getTagName(const ShadowNode& shadowNode) {
     canonicalComponentName = "TextInput";
   } else if (canonicalComponentName == "AndroidSwitch") {
     canonicalComponentName = "Switch";
+  }
+
+  if (const auto* nameProvider =
+          dynamic_cast<const NodeNameProvider*>(shadowNode.getProps().get())) {
+    auto name = nameProvider->domNodeName();
+    if (!name.empty()) {
+      canonicalComponentName = std::move(name);
+    }
   }
 
   // Prefix with RN:
