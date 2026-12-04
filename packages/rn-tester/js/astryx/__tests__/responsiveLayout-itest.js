@@ -194,6 +194,24 @@ test('the selected tab has a two-point underline below its label', () => {
   root.destroy();
 });
 
+test('checkbox and radio inputs use native checkable controls', () => {
+  const root = Fantom.createRoot();
+  Fantom.runTask(() =>
+    root.render(
+      jsx('div', {
+        children: [
+          jsx('input', {type: 'checkbox', defaultChecked: true}, 'checkbox'),
+          jsx('input', {type: 'radio', defaultChecked: true}, 'radio'),
+        ],
+      }) as $FlowFixMe,
+    ),
+  );
+  const output = JSON.stringify(root.getRenderedOutput().toJSON());
+  expect(output).toContain('element-checkbox');
+  expect(output).toContain('element-radio');
+  root.destroy();
+});
+
 test('a horizontally scrolling table distributes widths across its authored minimum', () => {
   const root = Fantom.createRoot({viewportWidth: 402, viewportHeight: 800});
   const table = React.createRef<$FlowFixMe>();
