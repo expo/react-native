@@ -1226,11 +1226,10 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
   const jsxs = hostProps.nativeStyle != null ? nativeJSX.jsxs : reactJsxs;
   const scrollSplit = scrollContainerStyles(
     __astryxTag,
-    hostProps.nativeStyle != null && rest['data-astryx-layout-scroll'] != null
-      ? [{overflowY: 'auto'}, styleGrown]
-      : styleGrown,
+    styleGrown,
     inTopLayer || scrollWithinClip,
     keptScroll.current,
+    hostProps.nativeStyle != null && rest['data-astryx-layout-scroll'] != null,
   );
   if (scrollSplit != null) {
     keptScroll.current = {horizontal: scrollSplit.horizontal};
@@ -1768,6 +1767,7 @@ function scrollContainerStyles(
   style: unknown,
   scrollsVertically: boolean,
   kept: ?{horizontal: boolean},
+  scrollLayoutByDefault: boolean,
 ): ?{
   viewport: {[key: string]: unknown},
   content: {[key: string]: unknown},
@@ -1775,12 +1775,12 @@ function scrollContainerStyles(
   vertical: boolean,
   scrolls: boolean,
 } {
-  if (!SCROLL_CONTAINER_TAGS.has(tag) || style == null) {
+  if (!SCROLL_CONTAINER_TAGS.has(tag)) {
     return null;
   }
-  const flat: ?{[key: string]: unknown} = StyleSheet.flatten(
-    style as $FlowFixMe,
-  );
+  const flat: ?{[key: string]: unknown} =
+    StyleSheet.flatten(style as $FlowFixMe) ??
+    (scrollLayoutByDefault ? {} : null);
   if (flat == null) {
     return null;
   }
@@ -1792,7 +1792,8 @@ function scrollContainerStyles(
   // sideways too: its items sit side by side with their own widths, and the
   // block axis has nothing to grow.
   const overflowX = flat.overflowX;
-  const overflowY = flat.overflowY ?? flat.overflow;
+  const overflowY =
+    flat.overflowY ?? flat.overflow ?? (scrollLayoutByDefault ? 'auto' : null);
   const shorthandOnRow =
     (flat.overflow === 'scroll' || flat.overflow === 'auto') &&
     flat.overflowX == null &&
