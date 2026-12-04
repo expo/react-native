@@ -1162,11 +1162,18 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
       ? styleWithWhen
       : (growingOverflowStyle(__astryxTag, styleWithWhen) ?? styleWithWhen);
 
+  // The image adapter reads the fit before it creates the native view
+  const objectFit =
+    __astryxTag === 'img' && rest.nativeStyle != null
+      ? unstable_staticStyle(rest)?.objectFit
+      : null;
+  const hostStyle =
+    typeof objectFit === 'string' ? [{objectFit}, styleGrown] : styleGrown;
   const hostProps =
-    styleWithWhen != null
+    hostStyle != null
       ? {
           ...pressProps,
-          style: styleGrown,
+          style: hostStyle,
           children: markedChildren(children),
         }
       : {...pressProps, children: markedChildren(children)};
@@ -1177,7 +1184,7 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
   recordHolder.current = {
     descriptor,
     props: rest,
-    style: styleGrown,
+    style: hostStyle,
     overrides: recordHolder.current?.overrides ?? new Map(),
     popoverOpen,
     setPopoverOpen,
