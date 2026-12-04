@@ -207,6 +207,7 @@ export function LayoutContent({
       ref={ref}
       role={role}
       aria-label={label}
+      data-astryx-layout-scroll={isScrollable ? '' : undefined}
       {...mergeProps(
         themeProps('layout-content'),
         stylex.props(
