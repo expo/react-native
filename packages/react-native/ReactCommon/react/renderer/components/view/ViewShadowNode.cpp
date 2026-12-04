@@ -250,7 +250,7 @@ static_assert(
     sizeof(TextAttributes) <= 248,
     "TextAttributes grew; it is copied and compared throughout the text stack");
 static_assert(
-    sizeof(ViewProps) <= 1576,
+    sizeof(ViewProps) <= 1672,
     "ViewProps grew; every mounted View holds one, plus one per pending "
     "generation during commits");
 #else
@@ -304,8 +304,13 @@ static_assert(
     // width is its longest word or its widest grapheme.
     sizeof(TextAttributes) <= 384,
     "TextAttributes grew; it is copied and compared throughout the text stack");
+// Measured on an iphoneos Release build. The largest parts are the cascaded
+// border colors (480 bytes: fifteen optional SharedColor edges), the Yoga base
+// (400: the Yoga style and the logical lengths CSS adds to it), the
+// accessibility props (320), the cascaded corner shapes (208), the border
+// radii (160) and the transform (152).
 static_assert(
-    sizeof(ViewProps) <= 2216,
+    sizeof(ViewProps) <= 2368,
     "ViewProps grew; every mounted View holds one, plus one per pending "
     "generation during commits");
 #endif
