@@ -39,7 +39,6 @@
  */
 
 import {useLayoutEffect, type ReactNode} from 'react';
-import {createPortal} from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
 
 import {
@@ -1014,7 +1013,7 @@ export function Step({
     indicatorPosition,
     registerStep,
     isCompact,
-    summarySlot,
+    setCompactSummary,
   } = ctx;
 
   // Register this step index with the parent Stepper, which uses the tally to
@@ -1375,31 +1374,24 @@ export function Step({
     status: status ?? undefined,
   });
 
-  // ======= SUMMARY: this step, drawn below a collapsed track =======
-  //
-  // Only the current step draws one, into a row the stepper owns and keeps
-  // outside the `<ol>` — so the list is left with exactly the children it was
-  // given, and the on-track connectors go on reading their own
-  // `:first-child`/`:last-child` position to decide which caps to hide.
-  //
-  // Rendered here rather than handed up as data because it reuses
-  // `iconLabelNode`: indicator resolution, status glyphs, completed checks,
-  // disabled tints, and the compact on-track rule above stay in one place. The
-  // description is re-wrapped, though — the row version indents itself under
-  // an indicator, and centred under a track there is nothing to line it up with.
+  // Publish the current step's summary below the track so the ordered list
+  // contains only steps and its connectors can use first/last-child.
   const summaryNode =
-    isCompact && isActive && summarySlot != null
-      ? createPortal(
-          <div
-            {...mergeProps(stepThemeProps, stylex.props(styles.summaryRoot))}>
-            {iconLabelNode}
-            {isRenderable(description) ? (
-              <span {...stylex.props(styles.description)}>{description}</span>
-            ) : null}
-          </div>,
-          summarySlot,
-        )
-      : null;
+    isActive && setCompactSummary != null ? (
+      <div {...mergeProps(stepThemeProps, stylex.props(styles.summaryRoot))}>
+        {iconLabelNode}
+        {isRenderable(description) ? (
+          <span {...stylex.props(styles.description)}>{description}</span>
+        ) : null}
+      </div>
+    ) : null;
+  useLayoutEffect(() => {
+    if (summaryNode == null || setCompactSummary == null) {
+      return;
+    }
+    setCompactSummary(summaryNode);
+    return () => setCompactSummary(null);
+  }, [setCompactSummary, summaryNode]);
 
   // Every compact step is presentational, including on-track indicators, so
   // each item restores its label and status as hidden text. The list stays a
@@ -1712,7 +1704,6 @@ export function Step({
         )}
         {compactNameNode}
         {otContentNode}
-        {summaryNode}
       </li>
     );
   }
@@ -1844,7 +1835,6 @@ export function Step({
         </div>
       )}
       {contentNode}
-      {summaryNode}
     </li>
   );
 }
