@@ -146,7 +146,6 @@ const styles = stylex.create({
     position: 'relative',
     containerType: 'inline-size',
     minHeight: 0,
-    flex: 1,
     // Flex column so the sticky dock's natural height is part of the 100%:
     // messageArea flexes to fill the leftover space instead of forcing
     // minHeight: 100% on its own. Without this, the in-flow sticky dock
@@ -155,17 +154,6 @@ const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
   },
-  rootScrollable: {
-    overflowY: 'auto',
-    overflowX: 'hidden',
-    // Hide scrollbar during programmatic scroll animation
-    // to prevent flash. Restored when animation settles.
-    scrollbarWidth: {
-      default: null,
-      ':is([data-astryx-scrolling])': 'none',
-    },
-  },
-
   messageArea: {
     display: 'flex',
     flexDirection: 'column',
@@ -450,12 +438,11 @@ export function ChatLayout({
         data-testid={testId}
         {...mergeProps(
           themeProps('chat-layout', {density}),
-          // `overflow-y: auto` as on the web: here a block-axis scroll
-          // container grows to its content and the screen's scroll view
-          // scrolls it (DOM-CSS-LIMITATION(no-nested-vertical-scroll))
-          stylex.props(styles.root, styles.rootScrollable, xstyle),
+          stylex.props(styles.root, xstyle),
           className,
-          style,
+          // The intrinsic adapter reads authored overflow before StyleX
+          // resolves. Let it grow the transcript for the screen's scroll view.
+          {flex: 1, overflowY: 'auto', overflowX: 'hidden', ...style},
         )}>
         {/* Message area */}
         <div {...stylex.props(styles.messageArea, currentDensity.messageArea)}>
