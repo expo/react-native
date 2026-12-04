@@ -77,4 +77,12 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: '5.0'
         OTHER_LDFLAGS: '$(inherited) -ObjC -lc++'
+        # React Native's pods include Swift, but this target has no Swift source, so Xcode
+        # does not add the Swift runtime libraries to the search path. Name the default
+        # toolchain: `$(TOOLCHAIN_DIR)` can resolve to the Metal toolchain, which has no
+        # Swift compatibility libraries.
+        LIBRARY_SEARCH_PATHS:
+          - '$(inherited)'
+          - '$(SDKROOT)/usr/lib/swift'
+          - '$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME)'
         CLANG_CXX_LANGUAGE_STANDARD: c++20
