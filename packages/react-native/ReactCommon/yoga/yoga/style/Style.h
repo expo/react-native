@@ -263,10 +263,14 @@ class YG_EXPORT Style {
     return grid_.get().templateColumns;
   }
   void setGridTemplateColumns(GridTrackList value) {
-    grid_.ensure().templateColumns = std::move(value);
+    if (value != grid_.get().templateColumns) {
+      grid_.ensure().templateColumns = std::move(value);
+    }
   }
   void resizeGridTemplateColumns(size_t count) {
-    grid_.ensure().templateColumns.resize(count);
+    if (count != grid_.get().templateColumns.size()) {
+      grid_.ensure().templateColumns.resize(count);
+    }
   }
   void setGridTemplateColumnAt(size_t index, GridTrackSize value) {
     grid_.ensure().templateColumns[index] = value;
@@ -276,10 +280,14 @@ class YG_EXPORT Style {
     return grid_.get().templateRows;
   }
   void setGridTemplateRows(GridTrackList value) {
-    grid_.ensure().templateRows = std::move(value);
+    if (value != grid_.get().templateRows) {
+      grid_.ensure().templateRows = std::move(value);
+    }
   }
   void resizeGridTemplateRows(size_t count) {
-    grid_.ensure().templateRows.resize(count);
+    if (count != grid_.get().templateRows.size()) {
+      grid_.ensure().templateRows.resize(count);
+    }
   }
   void setGridTemplateRowAt(size_t index, GridTrackSize value) {
     grid_.ensure().templateRows[index] = value;
@@ -289,10 +297,14 @@ class YG_EXPORT Style {
     return grid_.get().autoColumns;
   }
   void setGridAutoColumns(GridTrackList value) {
-    grid_.ensure().autoColumns = std::move(value);
+    if (value != grid_.get().autoColumns) {
+      grid_.ensure().autoColumns = std::move(value);
+    }
   }
   void resizeGridAutoColumns(size_t count) {
-    grid_.ensure().autoColumns.resize(count);
+    if (count != grid_.get().autoColumns.size()) {
+      grid_.ensure().autoColumns.resize(count);
+    }
   }
   void setGridAutoColumnAt(size_t index, GridTrackSize value) {
     grid_.ensure().autoColumns[index] = value;
@@ -302,10 +314,14 @@ class YG_EXPORT Style {
     return grid_.get().autoRows;
   }
   void setGridAutoRows(GridTrackList value) {
-    grid_.ensure().autoRows = std::move(value);
+    if (value != grid_.get().autoRows) {
+      grid_.ensure().autoRows = std::move(value);
+    }
   }
   void resizeGridAutoRows(size_t count) {
-    grid_.ensure().autoRows.resize(count);
+    if (count != grid_.get().autoRows.size()) {
+      grid_.ensure().autoRows.resize(count);
+    }
   }
   void setGridAutoRowAt(size_t index, GridTrackSize value) {
     grid_.ensure().autoRows[index] = value;
@@ -315,28 +331,36 @@ class YG_EXPORT Style {
     return grid_.get().templateAreas;
   }
   void setGridTemplateAreas(GridTemplateAreas value) {
-    grid_.ensure().templateAreas = std::move(value);
+    if (value != grid_.get().templateAreas) {
+      grid_.ensure().templateAreas = std::move(value);
+    }
   }
 
   const std::string& gridArea() const {
     return grid_.get().area;
   }
   void setGridArea(std::string value) {
-    grid_.ensure().area = std::move(value);
+    if (value != grid_.get().area) {
+      grid_.ensure().area = std::move(value);
+    }
   }
 
   const FlowTolerance& flowTolerance() const {
     return grid_.get().flowTolerance;
   }
   void setFlowTolerance(FlowTolerance value) {
-    grid_.ensure().flowTolerance = value;
+    if (value != grid_.get().flowTolerance) {
+      grid_.ensure().flowTolerance = value;
+    }
   }
 
   GridAutoFlow gridAutoFlow() const {
     return grid_.get().autoFlow;
   }
   void setGridAutoFlow(GridAutoFlow value) {
-    grid_.ensure().autoFlow = value;
+    if (value != grid_.get().autoFlow) {
+      grid_.ensure().autoFlow = value;
+    }
   }
 
   // https://www.w3.org/TR/css-grid-2/#auto-repeat — where the single
@@ -346,14 +370,18 @@ class YG_EXPORT Style {
     return grid_.get().templateColumnsAutoRepeat;
   }
   void setGridTemplateColumnsAutoRepeat(GridAutoRepeat value) {
-    grid_.ensure().templateColumnsAutoRepeat = value;
+    if (value != grid_.get().templateColumnsAutoRepeat) {
+      grid_.ensure().templateColumnsAutoRepeat = value;
+    }
   }
 
   const GridAutoRepeat& gridTemplateRowsAutoRepeat() const {
     return grid_.get().templateRowsAutoRepeat;
   }
   void setGridTemplateRowsAutoRepeat(GridAutoRepeat value) {
-    grid_.ensure().templateRowsAutoRepeat = value;
+    if (value != grid_.get().templateRowsAutoRepeat) {
+      grid_.ensure().templateRowsAutoRepeat = value;
+    }
   }
 
   // Grid Item Properties
@@ -361,28 +389,36 @@ class YG_EXPORT Style {
     return grid_.get().columnStart;
   }
   void setGridColumnStart(GridLine value) {
-    grid_.ensure().columnStart = value;
+    if (value != grid_.get().columnStart) {
+      grid_.ensure().columnStart = value;
+    }
   }
 
   const GridLine& gridColumnEnd() const {
     return grid_.get().columnEnd;
   }
   void setGridColumnEnd(GridLine value) {
-    grid_.ensure().columnEnd = value;
+    if (value != grid_.get().columnEnd) {
+      grid_.ensure().columnEnd = value;
+    }
   }
 
   const GridLine& gridRowStart() const {
     return grid_.get().rowStart;
   }
   void setGridRowStart(GridLine value) {
-    grid_.ensure().rowStart = value;
+    if (value != grid_.get().rowStart) {
+      grid_.ensure().rowStart = value;
+    }
   }
 
   const GridLine& gridRowEnd() const {
     return grid_.get().rowEnd;
   }
   void setGridRowEnd(GridLine value) {
-    grid_.ensure().rowEnd = value;
+    if (value != grid_.get().rowEnd) {
+      grid_.ensure().rowEnd = value;
+    }
   }
 
   FloatOptional resolvedMinDimension(
