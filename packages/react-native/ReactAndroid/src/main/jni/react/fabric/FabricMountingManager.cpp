@@ -18,8 +18,10 @@
 #include <react/jni/ReadableNativeArray.h>
 #include <react/jni/ReadableNativeMap.h>
 #include <react/renderer/components/scrollview/ScrollViewProps.h>
+#include <react/renderer/components/view/ViewProps.h>
 #include <react/renderer/core/DynamicPropsUtilities.h>
 #include <react/renderer/core/conversions.h>
+#include <react/renderer/core/propsConversions.h>
 #include <react/renderer/mounting/MountingTransaction.h>
 #include <react/renderer/mounting/ShadowView.h>
 #include <react/renderer/mounting/ShadowViewMutation.h>
@@ -348,15 +350,25 @@ jni::local_ref<jobject> getProps(
 
     return ReadableNativeMap::newObjectCxxArgs(std::move(diff));
   }
-  if (ReactNativeFeatureFlags::enableAccumulatedUpdatesInRawPropsAndroid()) {
-    if (oldProps == nullptr) {
-      return ReadableNativeMap::newObjectCxxArgs(newProps->rawProps);
-    } else {
-      return ReadableNativeMap::newObjectCxxArgs(
-          diffDynamicProps(oldProps->rawProps, newProps->rawProps));
+  const bool diffRawProps =
+      ReactNativeFeatureFlags::enableAccumulatedUpdatesInRawPropsAndroid() &&
+      oldProps != nullptr;
+  auto props = diffRawProps
+      ? diffDynamicProps(oldProps->rawProps, newProps->rawProps)
+      : newProps->rawProps;
+  // View managers consume arrays even when native StyleX supplies CSS strings
+  const auto serializeCSSString = [&props, newProps](
+                                      const char* name, auto member) {
+    if (auto* raw = props.get_ptr(name); raw != nullptr && raw->isString()) {
+      if (const auto* view = dynamic_cast<const ViewProps*>(newProps)) {
+        *raw = toDynamic(view->*member);
+      }
     }
-  }
-  return ReadableNativeMap::newObjectCxxArgs(newProps->rawProps);
+  };
+  serializeCSSString("boxShadow", &ViewProps::boxShadow);
+  serializeCSSString("filter", &ViewProps::filter);
+  serializeCSSString("backgroundImage", &ViewProps::backgroundImage);
+  return ReadableNativeMap::newObjectCxxArgs(std::move(props));
 }
 
 struct InstructionBuffer {
