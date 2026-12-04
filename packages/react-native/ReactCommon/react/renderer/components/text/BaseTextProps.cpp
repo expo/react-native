@@ -274,7 +274,7 @@ static TextAttributes convertRawProp(
       context,
       rawProps,
       "href",
-      defaultTextAttributes.href,
+      sourceTextAttributes.href,
       defaultTextAttributes.href);
 
   // Color (accessed in this order by ViewProps)
@@ -333,8 +333,17 @@ BaseTextProps::BaseTextProps(
 void BaseTextProps::setProp(
     const PropsParserContext& context,
     RawPropsPropNameHash hash,
-    const char* /*propName*/,
+    const char* propName,
     const RawValue& value) {
+  setTextProp(context, hash, propName, value, /*parseInlineBox*/ true);
+}
+
+void BaseTextProps::setTextProp(
+    const PropsParserContext& context,
+    RawPropsPropNameHash hash,
+    const char* /*propName*/,
+    const RawValue& value,
+    bool parseInlineBox) {
   static auto defaults = TextAttributes{};
 
   switch (hash) {
@@ -345,94 +354,136 @@ void BaseTextProps::setProp(
     REBUILD_FIELD_SWITCH_CASE(
         defaults, value, textAttributes, fontSize, "fontSize");
     REBUILD_FIELD_SWITCH_CASE(
-        defaults,
-        value,
-        textAttributes,
-        fontSizeMultiplier,
-        "fontSizeMultiplier");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, fontWeight, "fontWeight");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, fontStyle, "fontStyle");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, fontVariant, "fontVariant");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults,
-        value,
-        textAttributes,
-        fontVariationSettings,
-        "fontVariationSettings");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, allowFontScaling, "allowFontScaling");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults,
-        value,
-        textAttributes,
-        maxFontSizeMultiplier,
-        "maxFontSizeMultiplier");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, dynamicTypeRamp, "dynamicTypeRamp");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, letterSpacing, "letterSpacing");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, textTransform, "textTransform");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, lineHeight, "lineHeight");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, alignment, "textAlign");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults,
-        value,
-        textAttributes,
-        baseWritingDirection,
-        "writingDirection");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults,
-        value,
-        textAttributes,
-        lineBreakStrategy,
-        "lineBreakStrategyIOS");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, lineBreakMode, "lineBreakModeIOS");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults,
-        value,
-        textAttributes,
-        textDecorationColor,
-        "textDecorationColor");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults,
-        value,
-        textAttributes,
-        textDecorationLineType,
-        "textDecorationLine");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults,
-        value,
-        textAttributes,
-        textDecorationStyle,
-        "textDecorationStyle");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, textShadowOffset, "textShadowOffset");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, textShadowRadius, "textShadowRadius");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, textShadowColor, "textShadowColor");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, isHighlighted, "isHighlighted");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, isPressable, "isPressable");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults,
-        value,
-        textAttributes,
-        accessibilityRole,
-        "accessibilityRole");
-    REBUILD_FIELD_SWITCH_CASE(defaults, value, textAttributes, role, "role");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, opacity, "opacity");
-    REBUILD_FIELD_SWITCH_CASE(
-        defaults, value, textAttributes, backgroundColor, "backgroundColor");
+        defaults, value, textAttributes, fontSizeEm, "fontSizeEm");
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("fontSizeRem"):
+      if (ReactNativeFeatureFlags::enableStringChildren()) {
+        fromRawValue(
+            context, value, textAttributes.fontSizeRem, defaults.fontSizeRem);
+      }
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("uaFontSizeEm"):
+      if (ReactNativeFeatureFlags::enableStringChildren()) {
+        fromRawValue(
+            context, value, textAttributes.uaFontSizeEm, defaults.uaFontSizeEm);
+      }
+      return;
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults,
+          value,
+          textAttributes,
+          fontSizeMultiplier,
+          "fontSizeMultiplier");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults, value, textAttributes, fontWeight, "fontWeight");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults, value, textAttributes, fontStyle, "fontStyle");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults, value, textAttributes, fontVariant, "fontVariant");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults,
+          value,
+          textAttributes,
+          fontVariationSettings,
+          "fontVariationSettings");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults,
+          value,
+          textAttributes,
+          allowFontScaling,
+          "allowFontScaling");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults,
+          value,
+          textAttributes,
+          maxFontSizeMultiplier,
+          "maxFontSizeMultiplier");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults, value, textAttributes, dynamicTypeRamp, "dynamicTypeRamp");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults, value, textAttributes, letterSpacing, "letterSpacing");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults, value, textAttributes, verticalAlign, "verticalAlign");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults, value, textAttributes, textTransform, "textTransform");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults, value, textAttributes, lineHeight, "lineHeight");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults, value, textAttributes, alignment, "textAlign");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults,
+          value,
+          textAttributes,
+          baseWritingDirection,
+          "writingDirection");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults,
+          value,
+          textAttributes,
+          lineBreakStrategy,
+          "lineBreakStrategyIOS");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults, value, textAttributes, lineBreakMode, "lineBreakModeIOS");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults,
+          value,
+          textAttributes,
+          textDecorationColor,
+          "textDecorationColor");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults,
+          value,
+          textAttributes,
+          textDecorationLineType,
+          "textDecorationLine");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults,
+          value,
+          textAttributes,
+          textDecorationStyle,
+          "textDecorationStyle");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults,
+          value,
+          textAttributes,
+          textShadowOffset,
+          "textShadowOffset");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults,
+          value,
+          textAttributes,
+          textShadowRadius,
+          "textShadowRadius");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults, value, textAttributes, textShadowColor, "textShadowColor");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults, value, textAttributes, isHighlighted, "isHighlighted");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults, value, textAttributes, isPressable, "isPressable");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults,
+          value,
+          textAttributes,
+          accessibilityRole,
+          "accessibilityRole");
+      REBUILD_FIELD_SWITCH_CASE(defaults, value, textAttributes, role, "role");
+      REBUILD_FIELD_SWITCH_CASE(defaults, value, textAttributes, href, "href");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults, value, textAttributes, opacity, "opacity");
+      REBUILD_FIELD_SWITCH_CASE(
+          defaults, value, textAttributes, backgroundColor, "backgroundColor");
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("all"):
+      if (ReactNativeFeatureFlags::enableStringChildren()) {
+        if (value.hasValue() && value.hasType<std::string>()) {
+          cascadeResetAll = (std::string)value == "initial";
+        } else {
+          cascadeResetAll = false;
+        }
+      }
+      return;
+  }
+
+  if (parseInlineBox && ReactNativeFeatureFlags::enableStringChildren()) {
+    inlineBox.setProp(context, hash, value);
   }
 }
 

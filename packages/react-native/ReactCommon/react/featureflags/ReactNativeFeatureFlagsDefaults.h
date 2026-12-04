@@ -102,7 +102,7 @@ class ReactNativeFeatureFlagsDefaults : public ReactNativeFeatureFlagsProvider {
   }
 
   bool enableCppPropsIteratorSetter() override {
-    return false;
+    return true;
   }
 
   bool enableCustomFocusSearchOnClippedElementsAndroid() override {

@@ -142,6 +142,14 @@ class YogaStylableProps : public Props {
    */
   AtomicInlineVerticalAlign verticalAlign{AtomicInlineVerticalAlign::Baseline};
 
+  /*
+   * Whether `justifyContent` / `alignContent` were explicitly authored, so
+   * `display: 'grid'` and `'grid-lanes'` apply CSS's default `stretch` only
+   * when the author omitted them regardless of property order or updates.
+   */
+  bool hasExplicitJustifyContent{false};
+  bool hasExplicitAlignContent{false};
+
 #if RN_DEBUG_STRING_CONVERTIBLE
 
 #pragma mark - DebugStringConvertible (Partial)

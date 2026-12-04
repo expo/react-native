@@ -44,15 +44,23 @@
 // the same as the string identifier
 #define RAW_SET_PROP_SWITCH_CASE_BASIC(field) RAW_SET_PROP_SWITCH_CASE(field, #field)
 
-#define CASE_STATEMENT_SET_FIELD_VALUE_INDEXED(struct, field, fieldNameString, value) \
-  case CONSTEXPR_RAW_PROPS_KEY_HASH(fieldNameString): {                               \
-    if (!value.hasValue()) {                                                          \
-      decltype(struct) defaultValues{};                                               \
-      struct.field = defaultValues.field;                                             \
-      return;                                                                         \
-    }                                                                                 \
-    fromRawValue(context, value, struct.field);                                       \
-    return;                                                                           \
+#define CASE_STATEMENT_SET_FIELD_VALUE_INDEXED(struct, field, fieldNameString, value)        \
+  case CONSTEXPR_RAW_PROPS_KEY_HASH(fieldNameString): {                                      \
+    if (!value.hasValue()) {                                                                 \
+      decltype(struct) defaultValues{};                                                      \
+      struct.field = defaultValues.field;                                                    \
+      return;                                                                                \
+    }                                                                                        \
+    try {                                                                                    \
+      decltype(struct.field) parsed{};                                                       \
+      fromRawValue(context, value, parsed);                                                  \
+      struct.field = std::move(parsed);                                                      \
+    } catch (const std::exception &e) {                                                      \
+      LOG(ERROR) << "Error while converting prop '" << fieldNameString << "': " << e.what(); \
+      decltype(struct) defaultValues{};                                                      \
+      struct.field = defaultValues.field;                                                    \
+    }                                                                                        \
+    return;                                                                                  \
   }
 
 #define SET_CASCADED_RECTANGLE_CORNERS(struct, prefix, suffix, rawValue)                             \
