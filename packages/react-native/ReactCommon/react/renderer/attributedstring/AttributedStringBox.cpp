@@ -28,6 +28,15 @@ AttributedStringBox::AttributedStringBox(AttributedString&& value)
       value_(std::make_shared<const AttributedString>(std::move(value))),
       opaquePointer_({}) {};
 
+AttributedStringBox::AttributedStringBox(
+    std::shared_ptr<const AttributedString> value)
+    : mode_(Mode::Value),
+      value_(
+          value != nullptr
+              ? std::move(value)
+              : std::make_shared<const AttributedString>(AttributedString{})),
+      opaquePointer_({}) {};
+
 AttributedStringBox::AttributedStringBox(std::shared_ptr<void> opaquePointer)
     : mode_(Mode::OpaquePointer),
       value_({}),

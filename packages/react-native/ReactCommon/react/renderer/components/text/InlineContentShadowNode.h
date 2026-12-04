@@ -169,6 +169,7 @@ class InlineContentShadowNode final
      */
     std::optional<LayoutDirection> layoutDirection;
     bool hasAttachments;
+    bool hasStampableInlineElements;
     /*
      * The per-fragment rects this string measured to, so stamping inline
      * elements does not lay the run out a second time. They live here rather
@@ -180,7 +181,7 @@ class InlineContentShadowNode final
      */
     Float rectsAvailableWidth;
     std::vector<Rect> fragmentRects;
-    AttributedString attributedString; // valid only when !hasAttachments
+    std::shared_ptr<const AttributedString> attributedString; // non-null only when !hasAttachments
   };
 
   /*
@@ -189,9 +190,10 @@ class InlineContentShadowNode final
    */
   void memoize(
       const TextAttributes &textAttributes,
-      const AttributedString &attributedString,
+      std::shared_ptr<const AttributedString> attributedString,
       bool hasAttachments,
-      const std::vector<Rect> &fragmentRects,
+      bool hasStampableInlineElements,
+      std::vector<Rect> fragmentRects,
       Float rectsAvailableWidth) const;
 
   /*
