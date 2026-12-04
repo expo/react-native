@@ -27,6 +27,7 @@
     }
   },
   "dependencies": {
+    "@react-native/stylex": "0.1.0",
     "@heroicons/react": "^2.2.0",
     "intl-messageformat": "^11.2.9",
     "lucide-react": "^1.57.0",

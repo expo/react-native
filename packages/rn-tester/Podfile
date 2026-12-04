@@ -86,6 +86,8 @@ def pods(target_name, options = {})
   pod 'MyNativeView', :path => "NativeComponentExample"
   pod 'RNTesterTabsIOS', :path => "RNTesterTabsIOS"
   pod 'NativeCxxModuleExample', :path => "NativeCxxModuleExample"
+  pod 'ReactNativeStyleX', :path => '../react-native-stylex'
+
   pod 'RNTesterFeatureFlags', :path => "FeatureFlags"
 
   # A real native navigator, for the screens that show one.

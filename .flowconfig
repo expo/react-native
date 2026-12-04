@@ -142,6 +142,7 @@ module.name_mapper='^react-native$' -> '<PROJECT_ROOT>/packages/react-native/ind
 module.name_mapper='^react-native/asset-registry$' -> '<PROJECT_ROOT>/packages/react-native/src/asset-registry.js'
 module.name_mapper='^react-native/package.json$' -> '<PROJECT_ROOT>/packages/react-native/package.json'
 module.name_mapper='^react-native/react-private-interface$' -> '<PROJECT_ROOT>/packages/react-native/src/react-private-interface.js'
+module.name_mapper='^@stylexjs/stylex$' -> '<PROJECT_ROOT>/packages/react-native-stylex/src/index.js'
 module.name_mapper='^react-native/setup-env$' -> '<PROJECT_ROOT>/packages/react-native/src/setup-env.js'
 module.name_mapper='^react-native/unstable-internals-do-not-use$' -> '<PROJECT_ROOT>/packages/react-native/src/unstable-internals-do-not-use.js'
 module.name_mapper='^react-native/scripts/\(.*\)$' -> '<PROJECT_ROOT>/packages/react-native/scripts/\1'
