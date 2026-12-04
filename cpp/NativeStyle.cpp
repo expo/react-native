@@ -982,7 +982,8 @@ std::shared_ptr<const NativeStyleInput> NativeStyle::parse(
         token.alternatives.emplace_back(std::nullopt, value.asString());
       } else if (value.isArray()) {
         for (const auto& alternative : value) {
-          if (!alternative.isArray() || alternative.size() != 2) {
+          if (!alternative.isArray() || alternative.size() != 2 ||
+              alternative[1].isNull()) {
             continue;
           }
           auto text = alternative[1].isString() ? alternative[1].getString()
@@ -1864,7 +1865,8 @@ class Resolver {
         continue;
       }
       for (const auto& [key, value] : variant.patch.items()) {
-        if (key.isString() && key.getString().starts_with("--")) {
+        if (key.isString() && key.getString().starts_with("--") &&
+            !value.isNull()) {
           raw[key.getString()] = value.isString() ? value.getString() : value.asString();
         }
       }

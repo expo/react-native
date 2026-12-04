@@ -212,6 +212,31 @@ class NativeStyleHooksTest : public ::testing::Test {
   std::vector<SurfaceId> surfaces_;
 };
 
+TEST_F(NativeStyleHooksTest, NullConditionalTokensPreserveApplicableValues) {
+  auto& tree = startSurface(15);
+  auto payload = folly::parseJson(R"json({
+    "r": {"opacity": "var(--fixture-opacity)"},
+    "t": {"--fixture-opacity": [
+      [null, "0.75"],
+      [[0, 0, null, [["prefers-color-scheme", "=", "light"]]], null],
+      [[0, 0, null, [["prefers-color-scheme", "=", "dark"]]], "0.5"]
+    ]},
+    "v": [[[0, 0, null, [["prefers-color-scheme", "=", "light"]]],
+      {"--fixture-opacity": null}]]
+  })json");
+  auto view = uiManager_->createNode(
+      151,
+      "View",
+      15,
+      RawProps(folly::dynamic::object("nativeStyle", std::move(payload))),
+      nullptr);
+  ASSERT_EQ(commitChildren(tree, {view}), ShadowTree::CommitStatus::Succeeded);
+  EXPECT_FLOAT_EQ(committedOpacity(tree), 0.75f);
+
+  nativeStyle_->setEnvironment(folly::dynamic::object("colorScheme", "dark"));
+  EXPECT_FLOAT_EQ(committedOpacity(tree), 0.5f);
+}
+
 // An empty root that a later hook cancels leaves the views that stay mounted
 // with their records
 TEST_F(NativeStyleHooksTest, CancelledEmptyCommitKeepsRecords) {
