@@ -1,9 +1,5 @@
 require_relative '../react-native/scripts/react_native_pods'
-# Expo modules for the DOM-elements PoC. The tester requires the autolinking
-# entry straight from the local expo checkout — the catalog's eventual home —
-# and searches this repo's node_modules, where expo-modules-core and expo-image
-# are linked to that checkout.
-require File.expand_path('../../../expo/packages/expo/scripts/autolinking.rb', __dir__)
+require File.expand_path('../../node_modules/expo/scripts/autolinking.rb', __dir__)
 
 source 'https://cdn.cocoapods.org/'
 # Expo modules on main require iOS 16.4; the tester follows (PoC — the tester

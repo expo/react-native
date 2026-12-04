@@ -17,8 +17,6 @@ const {mergeConfig} = require('metro-config');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const expoCheckout = fs.realpathSync(path.resolve(__dirname, '../../../expo'));
-
 /**
  * This cli config is needed for development purposes, e.g. for running
  * integration tests during local development or on CI services.
@@ -41,10 +39,6 @@ const config = {
     path.resolve(__dirname, '../expo-intrinsics'),
     path.resolve(__dirname, '../react-native-test-library/apple'),
     path.resolve(__dirname, '../react-native-test-library/common'),
-    // The local expo checkout: expo-modules-core and expo-image are linked
-    // into node_modules from it, and
-    // their imports resolve through its pnpm store.
-    expoCheckout,
   ],
   transformer: {
     // `.css` imports load as raw text for the stylesheet engine
@@ -95,26 +89,6 @@ const config = {
           platform,
         );
       }
-      if (moduleName === 'expo-modules-core' || moduleName === 'expo-image') {
-        return {
-          type: 'sourceFile',
-          filePath: require.resolve(moduleName, {paths: [__dirname]}),
-        };
-      }
-      // Linked Expo packages also see their checkout's pnpm copies. Resolve
-      // shared runtimes from this app so the bundle has one React renderer.
-      if (
-        context.originModulePath.startsWith(expoCheckout + path.sep) &&
-        /^(react|react-native|react-native-screens|react-native-safe-area-context|expo-modules-core|expo-image)(\/.*)?$/.test(
-          moduleName,
-        )
-      ) {
-        return context.resolveRequest(
-          {...context, originModulePath: path.join(__dirname, 'package.json')},
-          moduleName,
-          platform,
-        );
-      }
       if (moduleName === 'expo') {
         return {
           type: 'sourceFile',
@@ -139,30 +113,6 @@ const config = {
         if (fs.existsSync(candidate)) {
           return {type: 'sourceFile', filePath: candidate};
         }
-      }
-      // expo-modules-core is *linked* from the expo checkout, so Metro resolves
-      // its imports by walking up from there — into a pnpm store with no
-      // hoisted @babel/runtime — and never consults this repo's copy. Babel's
-      // transform of that source emits helper requires, so without this the
-      // bundle fails on `@babel/runtime/helpers/*` before reaching any Expo
-      // code. Point them at the repo's own @babel/runtime.
-      // Scoped to importers inside that checkout on purpose: redirecting every
-      // caller would also re-point React Native's own helper imports at this
-      // exact file, changing which interop shape they get, and the app dies on
-      // its first render with "undefined is not a function".
-      if (
-        moduleName.startsWith('@babel/runtime/') &&
-        context.originModulePath != null &&
-        context.originModulePath.includes(
-          `${path.sep}Developer${path.sep}expo${path.sep}`,
-        )
-      ) {
-        return {
-          type: 'sourceFile',
-          filePath: require.resolve(moduleName, {
-            paths: [path.resolve(__dirname, '../..')],
-          }),
-        };
       }
       // Astryx 0.5.0's `Layer/useLayer` imports `createPortal`. react-dom is
       // banned here — these components are meant to run on the renderer, not
