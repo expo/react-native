@@ -117,7 +117,8 @@ std::unique_ptr<ShadowTree> ShadowTreeRegistry::remove(
     return {};
   }
 
-  auto shadowTree = std::unique_ptr<ShadowTree>(iterator->second.release());
+  auto shadowTree = std::move(iterator->second);
+  shadowTree->detached_.store(true, std::memory_order_release);
   registry_.erase(iterator);
   return shadowTree;
 }
