@@ -138,6 +138,39 @@ test('a stepper collapses when its native layout becomes narrower', () => {
   root.destroy();
 });
 
+test('a three-step dialog uses the full ordered-list width for its progress track', () => {
+  const root = Fantom.createRoot({viewportWidth: 338, viewportHeight: 800});
+  const list = React.createRef<$FlowFixMe>();
+  Fantom.runTask(() =>
+    root.render(
+      jsx(InternationalizationContext.Provider, {
+        value: translations,
+        children: jsx(Stepper, {
+          ref: list,
+          activeStep: 0,
+          density: 'compact',
+          label: 'Report setup progress',
+          children: ['Report', 'Schedule', 'Delivery'].map((label, step) =>
+            jsx(Step, {step, label}, label),
+          ),
+        }),
+      }) as $FlowFixMe,
+    ),
+  );
+  Fantom.flushAllNativeEvents();
+  const orderedList = list.current;
+  const firstStep = orderedList?.firstElementChild;
+  const progress = firstStep?.firstElementChild;
+  const fill = progress?.firstElementChild;
+  expect(firstStep?.getBoundingClientRect().left).toBe(
+    orderedList?.getBoundingClientRect().left,
+  );
+  expect(fill?.getBoundingClientRect().width).toBe(
+    progress?.getBoundingClientRect().width,
+  );
+  root.destroy();
+});
+
 test('a horizontally scrolling table distributes widths across its authored minimum', () => {
   const root = Fantom.createRoot({viewportWidth: 402, viewportHeight: 800});
   const table = React.createRef<$FlowFixMe>();
