@@ -897,20 +897,24 @@ void calculateGridLanesLayoutInternal(
   // `DOM-CSS-LIMITATION(lanes-abspos-containing-block)`, as in Grid: css-grid-3
   // §8 lets a grid area serve as the containing block for an out-of-flow child.
   // Until then the container's content box is used.
-  if (nodeStyle.positionType() != PositionType::Static ||
-      node->alwaysFormsContainingBlock() || depth == 1) {
-    for (auto child : node->getLayoutChildren()) {
-      if (child->style().display() == Display::None) {
-        zeroOutLayoutRecursively(child);
-        child->setHasNewLayout(true);
-        child->setDirty(false);
-        continue;
-      }
-      if (child->style().positionType() == PositionType::Absolute) {
-        child->processDimensions();
-      }
+  if (!performLayout) {
+    return;
+  }
+  const bool formsContainingBlock = nodeStyle.positionType() !=
+          PositionType::Static ||
+      node->alwaysFormsContainingBlock() || depth == 1;
+  for (auto child : node->getLayoutChildren()) {
+    if (child->style().display() == Display::None) {
+      zeroOutLayoutRecursively(child);
+      child->setDirty(false);
+    } else if (
+        formsContainingBlock &&
+        child->style().positionType() == PositionType::Absolute) {
+      child->processDimensions();
     }
+  }
 
+  if (formsContainingBlock) {
     layoutAbsoluteDescendants(
         node,
         node,
