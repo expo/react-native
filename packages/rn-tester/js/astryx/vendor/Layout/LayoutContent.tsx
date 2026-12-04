@@ -198,9 +198,12 @@ export function LayoutContent({
   ref,
   ...props
 }: LayoutContentProps) {
-  const {hasHeader, hasFooter, hasStart, hasEnd} = use(LayoutSlotsContext);
+  const {hasHeader, hasFooter, hasStart, hasEnd, usesInternalContentWidth} =
+    use(LayoutSlotsContext);
 
   const isZeroPadding = padding === 0;
+  // The default alignment width is the available width and adds no gutter
+  const addAlignmentGutter = usesInternalContentWidth && !isZeroPadding;
 
   return (
     <div
@@ -223,21 +226,21 @@ export function LayoutContent({
           padding != null && containerPaddingInlineVarStyles[padding],
           padding != null && containerPaddingBlockStartVarStyles[padding],
           padding != null && containerPaddingBlockEndVarStyles[padding],
-          !hasStart &&
+          addAlignmentGutter &&
+            !hasStart &&
             !hasEnd &&
-            !isZeroPadding &&
             styles.constrainedNoPanelsStart,
-          !hasStart &&
+          addAlignmentGutter &&
+            !hasStart &&
             !hasEnd &&
-            !isZeroPadding &&
             styles.constrainedNoPanelsEnd,
-          hasStart &&
+          addAlignmentGutter &&
+            hasStart &&
             !hasEnd &&
-            !isZeroPadding &&
             styles.constrainedSingleStartPanel,
-          !hasStart &&
+          addAlignmentGutter &&
+            !hasStart &&
             hasEnd &&
-            !isZeroPadding &&
             styles.constrainedSingleEndPanel,
           xstyle,
         ),

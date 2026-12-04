@@ -209,7 +209,11 @@ installStylesheet(`
   flex-shrink: 0;
 }
 
-[data-astryx-viewport] .astryx-app-shell > a[href="#astryx-app-shell-main"]:not(:focus) {
+[data-astryx-viewport] a[data-testid="skip-to-content"] {
+  display: block;
+}
+
+[data-astryx-viewport] a[data-testid="skip-to-content"]:not(:focus) {
   opacity: 0;
 }
 `);

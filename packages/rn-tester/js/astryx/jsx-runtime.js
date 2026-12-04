@@ -75,6 +75,7 @@ import {
   create,
   createJSXRuntime,
   props as stylexProps,
+  unstable_staticStyle,
   // $FlowFixMe[cannot-resolve-module] Metro resolves the linked package
 } from '@stylexjs/stylex';
 import * as React from 'react';
@@ -1241,6 +1242,7 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
   }
 
   let element;
+  let stylexPriority: ?Array<string>;
   const jsx = hostProps.nativeStyle != null ? nativeJSX.jsx : reactJsx;
   const jsxs = hostProps.nativeStyle != null ? nativeJSX.jsxs : reactJsxs;
   if (hostProps.nativeStyle != null) {
@@ -1258,7 +1260,8 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
       names.push('width', 'minWidth', 'maxWidth');
     }
     if (names.length !== 0) {
-      hostProps.$$stylexPriority = [...new Set(names)].sort();
+      stylexPriority = [...new Set(names)].sort();
+      hostProps.$$stylexPriority = stylexPriority;
     }
   }
   const scrollSplit = scrollContainerStyles(
@@ -1285,6 +1288,25 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
     // Keep the element's sizing, paint, ref and events on the outer box.
     // The scroll view moves the inner layout, including its padding.
     // See DOM-CSS-LIMITATION(no-nested-vertical-scroll).
+    if (hostProps.nativeStyle != null) {
+      // Copy static child layout to the scroll content, where the children
+      // now participate in layout. Keep the native style on the viewport for
+      // its size, position and paint.
+      const nativeStyle = unstable_staticStyle(hostProps);
+      const moved: Array<string> = [];
+      for (const key of SCROLL_CONTENT_LAYOUT_PROPS) {
+        const value = nativeStyle?.[key];
+        if (value != null) {
+          scrollSplit.content[key] ??= value;
+          moved.push(key);
+        }
+      }
+      if (moved.length > 0) {
+        hostProps.$$stylexPriority = [
+          ...new Set([...(stylexPriority ?? []), ...moved]),
+        ].sort();
+      }
+    }
     const content = reactJsx('div', {
       style: scrollSplit.vertical
         ? {...scrollSplit.content, height: '100%'}
@@ -1765,6 +1787,22 @@ const horizontalScrollContentContainerStyle = {
   width: '100%',
   flexDirection: 'column',
 };
+const SCROLL_CONTENT_LAYOUT_PROPS = [
+  'display',
+  'flexDirection',
+  'flexWrap',
+  'alignItems',
+  'alignContent',
+  'justifyContent',
+  'gap',
+  'rowGap',
+  'columnGap',
+  'gridTemplateColumns',
+  'gridTemplateRows',
+  'gridAutoColumns',
+  'gridAutoRows',
+  'gridAutoFlow',
+];
 const verticalScrollContentContainerStyle = {height: '100%'};
 
 // The custom property an element in the top layer declares for its subtree,
