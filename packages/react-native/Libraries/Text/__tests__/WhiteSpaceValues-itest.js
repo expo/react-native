@@ -225,3 +225,31 @@ describe('a segment break and the space before it', () => {
     expect(withSpace).toBe(without);
   });
 });
+
+describe('white-space: long runs after materialization', () => {
+  it('normal and nowrap collapse isolated newlines across 8-byte blocks', () => {
+    const text = 'abcdefgh\nijklmnop\nqrstuvwx\nyz123456';
+    for (const whiteSpace of ['normal', 'nowrap']) {
+      expect(linesTall(whiteSpace, text)).toBe(1);
+      expect(charsWide(whiteSpace, text)).toBe(35);
+    }
+  });
+
+  it('normal and nowrap collapse mixed whitespace runs across long strings', () => {
+    const text = '  alpha   beta\tgamma\r\ndelta \n epsilon\n\nzeta';
+    for (const whiteSpace of ['normal', 'nowrap']) {
+      expect(linesTall(whiteSpace, text)).toBe(1);
+      expect(charsWide(whiteSpace, text)).toBe(35);
+    }
+  });
+
+  it('pre-line trims leading spaces and spaces before breaks across long lines', () => {
+    const text = '  abcdefghijkl\nmnopqrst  \n  uvwxyz123456';
+    expect(linesTall('pre-line', text)).toBe(3);
+    expect(charsWide('pre-line', text)).toBe(12);
+
+    const trailingSpaceBeforeBreak = '  123456789 \nabcdefgh';
+    expect(linesTall('pre-line', trailingSpaceBeforeBreak)).toBe(2);
+    expect(charsWide('pre-line', trailingSpaceBeforeBreak)).toBe(9);
+  });
+});

@@ -51,7 +51,11 @@ import {NativeText} from 'react-native/Libraries/Text/TextNativeComponent';
 
 // Hoisted: an inline object literal would allocate a fresh style per row on
 // every measured render, which the <Text> tiers never pay for.
-const styles = StyleSheet.create({preLine: {whiteSpace: 'pre-line'}});
+const styles = StyleSheet.create({
+  normal: {whiteSpace: 'normal'},
+  preLine: {whiteSpace: 'pre-line'},
+  preWrap: {whiteSpace: 'pre-wrap'},
+});
 
 const ROWS = 1000;
 const MESSAGES = 100;
@@ -169,6 +173,24 @@ function articleBare(): Array<React.Node> {
   ];
 }
 
+function articleBareNormal(): Array<React.Node> {
+  return [
+    // $FlowFixMe[incompatible-type] whiteSpace is a new style key
+    <View key="a" collapsable={false} style={styles.normal}>
+      {articleBody()}
+    </View>,
+  ];
+}
+
+function articleBarePreWrap(): Array<React.Node> {
+  return [
+    // $FlowFixMe[incompatible-type] whiteSpace is a new style key
+    <View key="a" collapsable={false} style={styles.preWrap}>
+      {articleBody()}
+    </View>,
+  ];
+}
+
 // --- The community benchmark's shape (not a real-app shape) ----------------
 
 function siblingNativeTexts(): Array<React.Node> {
@@ -194,7 +216,9 @@ const TIERS = [
   ['message list: 100 rows, 10-line <Text> bodies', messagesWithTextBodies],
   ['message list: 100 rows, 10-line bare bodies', messagesWithBareBodies],
   ['article: one 1k-line <Text>', articleWithText],
-  ['article: one 1k-line bare block', articleBare],
+  ['article: one 1k-line bare block (pre-line)', articleBare],
+  ['article: one 1k-line bare block (normal)', articleBareNormal],
+  ['article: one 1k-line bare block (pre-wrap)', articleBarePreWrap],
   [
     'community shape: 1k sibling NativeText, no rows (not a real-app shape)',
     siblingNativeTexts,
