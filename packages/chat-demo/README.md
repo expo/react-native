@@ -194,9 +194,11 @@ Android:
 
 iOS:
 
-    cd packages/chat-demo/ios && xcodegen generate && bundle exec pod install
+    cd packages/chat-demo/ios && xcodegen generate && pod install
 
-Run `pod install` after every `xcodegen generate`, not only the first. Regenerating
+Use CocoaPods 1.17.0 or newer, the version that wrote `Podfile.lock`; the repository's
+bundled CocoaPods is older and fails under Ruby 3.4. Run `pod install` after every
+`xcodegen generate`, not only the first. Regenerating
 rewrites the project and removes the CocoaPods integration, and the next build fails with
 `'React/RCTBundleURLProvider.h' file not found`. That looks like a header search path
 problem, but the cause is the missing CocoaPods workspace setup.
