@@ -576,6 +576,20 @@ TEST_F(NativeCSSConversionsTest, unprocessed_transform_origin_rawvalue_string) {
   EXPECT_EQ(result.z, 0.0f);
 }
 
+TEST(ConversionsTest, transform_origin_string_without_native_css_parsing_flag) {
+  TransformOrigin result;
+  fromRawValue(
+      PropsParserContext{-1, ContextContainer{}},
+      RawValue{folly::dynamic("center top")},
+      result);
+
+  EXPECT_EQ(result.xy[0].value, 50.0f);
+  EXPECT_EQ(result.xy[0].unit, UnitType::Percent);
+  EXPECT_EQ(result.xy[1].value, 0.0f);
+  EXPECT_EQ(result.xy[1].unit, UnitType::Percent);
+  EXPECT_EQ(result.z, 0.0f);
+}
+
 TEST(ConversionsTest, unprocessed_transform_origin_rawvalue_array) {
   RawValue value{folly::dynamic::array(10, "50%", 5)};
   TransformOrigin result;
