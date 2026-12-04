@@ -688,14 +688,31 @@ std::string foldColorFunctions(std::string_view value) {
 
 struct Term {
   double value;
-  // 0: a number, 1: pixels, 2: a percentage
-  int kind;
+  enum Kind { Number, Pixels, Percent, Deferred } kind;
 };
 
 struct MathParser {
   std::string_view source;
   size_t position{0};
   const ValueContext& context;
+  struct Substitution {
+    size_t start;
+    size_t length;
+    double pixels;
+  };
+  std::vector<Substitution> substitutions{};
+
+  std::string lengthExpression() const {
+    std::string result;
+    size_t start = 0;
+    for (const auto& substitution : substitutions) {
+      result += source.substr(start, substitution.start - start);
+      result += std::to_string(substitution.pixels) + "px";
+      start = substitution.start + substitution.length;
+    }
+    result += source.substr(start);
+    return result;
+  }
 
   void skipSpace() {
     while (position < source.size() && std::isspace(static_cast<unsigned char>(source[position]))) {
@@ -712,8 +729,12 @@ struct MathParser {
       }
       char op = source[position++];
       auto right = product();
-      if (!right || right->kind != left->kind) {
+      if (!right || (right->kind == Term::Number) !=
+              (left->kind == Term::Number)) {
         return std::nullopt;
+      }
+      if (left->kind != right->kind) {
+        left->kind = Term::Deferred;
       }
       left->value += op == '+' ? right->value : -right->value;
     }
@@ -733,12 +754,12 @@ struct MathParser {
         return std::nullopt;
       }
       if (op == '*') {
-        if (left->kind != 0 && right->kind != 0) {
+        if (left->kind != Term::Number && right->kind != Term::Number) {
           return std::nullopt;
         }
         left = Term{left->value * right->value, std::max(left->kind, right->kind)};
       } else {
-        if (right->kind != 0 || right->value == 0) {
+        if (right->kind != Term::Number || right->value == 0) {
           return std::nullopt;
         }
         left->value /= right->value;
@@ -772,10 +793,23 @@ struct MathParser {
             return std::nullopt;
           }
         }
+        const bool mathFunction =
+            fn == "min(" || fn == "max(" || fn == "clamp(";
+        if ((!mathFunction && args.size() != 1) ||
+            (fn == "clamp(" && args.size() != 3)) {
+          return std::nullopt;
+        }
+        auto kind = args.front().kind;
         for (const auto& arg : args) {
-          if (arg.kind != args[0].kind) {
+          if ((arg.kind == Term::Number) != (kind == Term::Number)) {
             return std::nullopt;
           }
+          if (arg.kind != kind) {
+            kind = Term::Deferred;
+          }
+        }
+        if (kind == Term::Deferred) {
+          return Term{0, kind};
         }
         if (fn == "min(") {
           return *std::min_element(args.begin(), args.end(), [](auto& x, auto& y) { return x.value < y.value; });
@@ -784,10 +818,7 @@ struct MathParser {
           return *std::max_element(args.begin(), args.end(), [](auto& x, auto& y) { return x.value < y.value; });
         }
         if (fn == "clamp(") {
-          if (args.size() != 3) {
-            return std::nullopt;
-          }
-          return Term{std::max(args[0].value, std::min(args[1].value, args[2].value)), args[0].kind};
+          return Term{std::max(args[0].value, std::min(args[1].value, args[2].value)), kind};
         }
         return args.size() == 1 ? std::optional<Term>{args[0]} : std::nullopt;
       }
@@ -806,26 +837,29 @@ struct MathParser {
       ++unitLength;
     }
     auto unit = std::string_view{number}.substr(consumed, unitLength);
-    position += consumed + unitLength;
     auto length = lengthOf(value, unit);
+    if (length && length->kind == Term::Pixels && unit != "px") {
+      substitutions.push_back({position, consumed + unitLength, length->value});
+    }
+    position += consumed + unitLength;
     return length;
   }
 
   std::optional<Term> lengthOf(double value, std::string_view unit) const {
     if (unit.empty()) {
-      return Term{value, 0};
+      return Term{value, Term::Number};
     }
     if (unit == "%") {
-      return Term{value, 2};
+      return Term{value, Term::Percent};
     }
     if (unit == "px") {
-      return Term{value, 1};
+      return Term{value, Term::Pixels};
     }
     if (unit == "rem") {
-      return Term{value * 16, 1};
+      return Term{value * 16, Term::Pixels};
     }
     if (unit == "em") {
-      return Term{value * context.fontSize, 1};
+      return Term{value * context.fontSize, Term::Pixels};
     }
     auto viewport = [&](char axis) {
       return axis == 'w' ? context.viewportWidth : context.viewportHeight;
@@ -835,17 +869,37 @@ struct MathParser {
           ? unit.substr(1)
           : unit;
       if (base == "vw" || base == "vh") {
-        return Term{value * viewport(base[1]) / 100, 1};
+        return Term{value * viewport(base[1]) / 100, Term::Pixels};
       }
       if (unit == "vmin") {
-        return Term{value * std::min(context.viewportWidth, context.viewportHeight) / 100, 1};
+        return Term{value * std::min(context.viewportWidth, context.viewportHeight) / 100, Term::Pixels};
       }
       if (unit == "vmax") {
-        return Term{value * std::max(context.viewportWidth, context.viewportHeight) / 100, 1};
+        return Term{value * std::max(context.viewportWidth, context.viewportHeight) / 100, Term::Pixels};
+      }
+    }
+    if (unit.starts_with("cq")) {
+      auto size = [&](bool blockAxis) {
+        return context.containerSize
+            ? context.containerSize(blockAxis)
+            : viewport(blockAxis ? 'h' : 'w');
+      };
+      if (unit == "cqw" || unit == "cqi") {
+        return Term{value * size(false) / 100, Term::Pixels};
+      }
+      if (unit == "cqh" || unit == "cqb") {
+        return Term{value * size(true) / 100, Term::Pixels};
+      }
+      if (unit == "cqmin" || unit == "cqmax") {
+        const auto width = size(false);
+        const auto height = size(true);
+        const auto dimension =
+            unit == "cqmin" ? std::min(width, height) : std::max(width, height);
+        return Term{value * dimension / 100, Term::Pixels};
       }
     }
     if (unit == "pt") {
-      return Term{value * 4 / 3, 1};
+      return Term{value * 4 / 3, Term::Pixels};
     }
     return std::nullopt;
   }
@@ -913,6 +967,7 @@ bool needsResolution(std::string_view expression) {
     if (std::isdigit(static_cast<unsigned char>(expression[i - 1])) &&
         ((expression[i] == 'e' && expression[i + 1] == 'm') ||
          (expression[i] == 'v' && (expression[i + 1] == 'w' || expression[i + 1] == 'h' || expression[i + 1] == 'm')) ||
+         (expression[i] == 'c' && expression[i + 1] == 'q') ||
          ((expression[i] == 's' || expression[i] == 'l' || expression[i] == 'd') &&
           expression[i + 1] == 'v'))) {
       return true;
@@ -1007,11 +1062,20 @@ folly::dynamic convert(
       }
       return nullptr;
     }
-    // A unitless or percentage line height multiplies the font size
-    if (property == "lineHeight" && (term->kind == 0 || term->kind == 2)) {
-      return term->value * (term->kind == 2 ? 0.01 : 1) * context.fontSize;
+    if (term->kind == Term::Deferred) {
+      return property == "fontSize" || property == "lineHeight" ||
+              property == "letterSpacing" || property.starts_with("outline") ||
+              property.ends_with("Radius")
+          ? folly::dynamic{nullptr}
+          : folly::dynamic{parser.lengthExpression()};
     }
-    if (term->kind == 2) {
+    // A unitless or percentage line height multiplies the font size
+    if (property == "lineHeight" &&
+        (term->kind == Term::Number || term->kind == Term::Percent)) {
+      return term->value * (term->kind == Term::Percent ? 0.01 : 1) *
+          context.fontSize;
+    }
+    if (term->kind == Term::Percent) {
       return std::to_string(term->value) + "%";
     }
     return term->value;
@@ -1025,7 +1089,10 @@ folly::dynamic convert(
     if (!term || parser.position != value.size()) {
       return nullptr;
     }
-    return term->kind == 2 ? term->value / 100 : term->value;
+    if (term->kind == Term::Deferred) {
+      return nullptr;
+    }
+    return term->kind == Term::Percent ? term->value / 100 : term->value;
   }
   return foldColorFunctions(value);
 }
