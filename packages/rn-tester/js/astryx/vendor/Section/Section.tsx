@@ -283,15 +283,7 @@ export function Section({
   return (
     <div
       ref={ref as React.Ref<HTMLDivElement>}
-      className={
-        [outerStylex.className, className].filter(Boolean).join(' ') ||
-        undefined
-      }
-      style={
-        style && outerStylex.style
-          ? {...outerStylex.style, ...style}
-          : style || outerStylex.style
-      }
+      {...mergeProps(outerStylex, className, style)}
       {...props}>
       <div
         {...mergeProps(

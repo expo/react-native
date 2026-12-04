@@ -216,13 +216,16 @@ const styles = stylex.create({
     display: 'inline-grid',
   },
   labelText: {
+    display: 'block',
     gridRowStart: 1,
     gridColumnStart: 1,
   },
   labelSizer: {
+    display: 'block',
     gridRowStart: 1,
     gridColumnStart: 1,
     visibility: 'hidden',
+    opacity: 0,
     pointerEvents: 'none',
     fontWeight: fontWeightVars['--font-weight-semibold'],
   },
