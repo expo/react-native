@@ -142,8 +142,6 @@ endforeach()
 add_custom_target(react_common_tests)
 add_dependencies(react_common_tests ${react_common_tests_TARGETS})
 
-# The StyleX package's native tests, when node_modules links the package: the
-# package's sources and its tests, over what the tester links
 set(react_native_stylex_DIR
     ${REACT_ANDROID_DIR}/../../react-native-stylex/cpp)
 if(EXISTS ${react_native_stylex_DIR}/tests)
@@ -168,4 +166,8 @@ if(EXISTS ${react_native_stylex_DIR}/tests)
       -fexceptions
       -frtti
       -std=c++20)
+  add_dependencies(react_common_tests react_native_stylex_tests)
+  gtest_discover_tests(react_native_stylex_tests
+    TEST_PREFIX react-native-stylex/
+    DISCOVERY_MODE PRE_TEST)
 endif()
