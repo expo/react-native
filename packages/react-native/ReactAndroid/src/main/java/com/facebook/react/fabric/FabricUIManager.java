@@ -749,9 +749,9 @@ public class FabricUIManager
             ? (ReactTextViewManagerCallback) textViewManager
             : null,
         attachmentsPositions,
-        floatExclusionsDip,
         mTextEffectRegistry,
         mReactApplicationContext,
+        floatExclusionsDip,
         hugsWrappedLines);
   }
 
