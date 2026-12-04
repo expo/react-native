@@ -1226,7 +1226,9 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
   const jsxs = hostProps.nativeStyle != null ? nativeJSX.jsxs : reactJsxs;
   const scrollSplit = scrollContainerStyles(
     __astryxTag,
-    styleGrown,
+    hostProps.nativeStyle != null && rest['data-astryx-layout-scroll'] != null
+      ? [{overflowY: 'auto'}, styleGrown]
+      : styleGrown,
     inTopLayer || scrollWithinClip,
     keptScroll.current,
   );
@@ -1409,6 +1411,7 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
   const flat = StyleSheet.flatten(styleGrown as $FlowFixMe);
   const clipsScroll =
     scrollWithinClip ||
+    rest['data-astryx-scroll-clip'] != null ||
     flat?.overflow === 'hidden' ||
     flat?.overflow === 'clip' ||
     flat?.overflowY === 'hidden' ||

@@ -720,6 +720,7 @@ export function Dialog({
     return (
       <div
         {...safeProps}
+        data-astryx-scroll-clip=""
         {...mergeProps(
           themeProps('dialog', {variant}),
           stylex.props(
