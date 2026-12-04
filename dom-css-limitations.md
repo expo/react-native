@@ -40,50 +40,12 @@ Three kinds appear here and it is worth telling them apart:
 
 ## Layout and box generation
 
-**`container-query-is-a-media-query`** — `ReactCommon/react/renderer/cssengine/RuleSet.cpp`, `StyleEngine.cpp`
-
-A `@container` rule in a stylesheet applies only under an ancestor that declares
-`container-type`, and under the one of that name when the query names one, as on
-the web — so a query with no container to ask (Astryx's Login Split names its
-grid as its own container) matches nowhere, as it does in Safari. Containers
-report no size of their own, so the condition, and every container unit (`cqi`,
-`cqb`, …), is answered over the viewport: the host surface's size where a page
-declares one (`VIEWPORT_INLINE_SIZE` in css/match.js; a split view's column
-rather than the window), the window otherwise. A `@container` key in a StyleX
-style is answered over the window, its container's name dropped.
-
-**`stylex-is-a-layer`** — `ReactCommon/react/renderer/cssengine/RuleSet.h`
-
-A StyleX style is taken for what it is on the web, a rule in the `astryx-base`
-cascade layer (Astryx's theme orders `reset, astryx-base, astryx-theme`). A
-stylesheet rule in a layer above it, or unlayered, beats it, as the theme's
-`.astryx-heading[data-level="1"]` does on the web; a rule in that layer or below
-sits under it; an inline `style` beats them all. A sheet that orders no
-`astryx-base` layer leaves every rule under StyleX, whatever its specificity,
-which is what StyleX's specificity bump does on the web.
-
-**`background-boxes-are-fixed`** — `ReactCommon/react/renderer/cssengine/StyleProperties.cpp`
-
-A background is placed against the padding box and painted to the border box,
-the initial `background-origin` and `background-clip`, whatever they say; the
-`background` shorthand reads a box keyword and drops it. Likewise
-`background-attachment`: an element's background scrolls with it, as the
-renderer's own `fixed` is not reached from CSS. Each would take a prop the view
-reads where it lays out its background layers.
-
 **`css-url-escapes-kept`** — `ReactCommon/react/renderer/css/CSSTokenizer.h`
 
 A `url()` or a string keeps its escapes as written, so `url(a\)b.png)` names
 `a\)b.png`: the tokenizer's tokens are views of the source, with no room for
 decoded text. The runtime percent-encodes what would need escaping in the URLs
 it resolves, so only a URL written with an escape is affected.
-
-**`relative-url-has-no-base`** — `packages/rn-tester/js/astryx/native-css/engine.js`
-
-A relative URL (`url(images/a.png)`) is not resolved against its sheet's or the
-page's URL, as an app has neither; it reaches the platform as written, which
-reads it as the name of a bundled resource. A root-relative URL
-(`/images/a.png`) is resolved, as an `<img src>`'s is.
 
 **`clearance-on-an-empty-box`** — `yoga/algorithm/CalculateLayout.cpp`
 An empty box with `clear` still lets its margins collapse past it, so the
@@ -667,29 +629,36 @@ had a marker, but forty-eight markers had no entry, and the file still read as
 complete. The check now runs both ways, so an unindexed marker fails a test
 rather than going quiet.
 
+- `ancestor-state-selectors` — limitation, `packages/rn-tester/js/astryx/jsx-runtime.js`
+- `astryx-press-controller-inert` — limitation, `packages/rn-tester/js/astryx/pressFeedback-shim.js`
+- `background-image-url-layer` — deviation, `packages/rn-tester/js/astryx/jsx-runtime.js`
+- `container-query-is-a-media-query` — deviation, `packages/rn-tester/js/astryx/stylex-rn.js`
+- `popover-is-not-in-the-top-layer` — limitation, `packages/rn-tester/js/astryx/dom-compat.js`
+- `rem-fixed-root` — limitation, `packages/rn-tester/js/astryx/stylex-rn.js`
+- `scope-limit-ignored` — deviation, `packages/rn-tester/js/astryx/css/parse.js`
+- `sibling-combinator-spacing-as-gap` — limitation, `packages/rn-tester/js/astryx/css/index.js`
+- `sr-only-not-in-a11y-tree` — limitation, `packages/rn-tester/js/astryx/css/index.js`
+- `stylex-is-a-layer` — deviation, `packages/rn-tester/js/astryx/jsx-runtime.js`
+- `unitless-line-height-needs-local-font-size` — limitation, `packages/rn-tester/js/astryx/stylex-rn.js`
 - `abbr-underline-is-unconditional` — deviation, `packages/expo-intrinsics/src/uaStyles.js`
 - `android-chat-bubble-has-no-tail` — limitation, `packages/expo-intrinsics/src/NativeChatBubble.js`
 - `aria-activedescendant-native` — limitation, `packages/rn-tester/js/astryx/overlay/activeDescendant.js`
-- `background-boxes-are-fixed` — limitation, `ReactCommon/react/renderer/cssengine/StyleProperties.cpp`
 - `button-chrome-withdraws-as-a-unit` — deviation, `packages/expo-intrinsics/__tests__/ButtonChromeWithdrawal-itest.js`
-- `character-units-use-fallback-metrics` — limitation, `ReactCommon/react/renderer/cssengine/StyleValues.cpp`
 - `checkable-label-gap` — deviation, `packages/expo-intrinsics/src/uaStyles.js`
 - `checkable-line-centering` — deviation, `packages/expo-intrinsics/__tests__/CheckableLineCentering-itest.js`
 - `client-coordinates-are-not-rect-coordinates` — limitation, `ReactAndroid/src/main/java/com/facebook/react/uimanager/events/PointerEvent.kt`
 - `clipping-eats-the-shadow` — limitation, `packages/chat-demo/Composer.js`
-- `color-mix-spaces` — limitation, `ReactCommon/react/renderer/cssengine/StyleValues.cpp`
+- `color-mix-spaces` — limitation, `packages/rn-tester/js/astryx/colorMix.js`
 - `compact-menu-row-holds-four` — limitation, `packages/chat-demo/screens/ChatScreen.js`
 - `corner-shape-clips-border-and-shadow` — limitation, `React/Fabric/Mounting/ComponentViews/View/RCTViewComponentView.mm`
 - `corner-shape-ios-only` — limitation, `React/Fabric/Mounting/ComponentViews/View/RCTViewComponentView.mm`
 - `css-url-escapes-kept` — limitation, `ReactCommon/react/renderer/css/CSSTokenizer.h`
-- `display-on-inline-text-elements` — limitation, `packages/rn-tester/js/astryx/radix/toggles.js`
 - `document-is-a-stub` — limitation, `packages/rn-tester/js/astryx/document-shim.js`
 - `dom-methods-are-a-subset` — limitation, `packages/rn-tester/js/astryx/dom-compat.js`
 - `event-fields-on-every-event` — limitation, `packages/rn-tester/js/astryx/dom-compat.js`
 - `field-value-write-is-not-shown` — limitation, `packages/rn-tester/js/astryx/elements/fieldInstance.js`
 - `fieldset-legend-position` — deviation, `packages/expo-intrinsics/__tests__/Tier1Elements-itest.js`
 - `fieldset-native-surface` — deviation, `packages/expo-intrinsics/__tests__/Tier1Elements-itest.js`
-- `generated-content-in-text-content` — limitation, `packages/rn-tester/js/astryx/dom-compat.js`
 - `glass-surface-press-is-the-platforms` — deviation, `React/Fabric/Mounting/ComponentViews/View/EXPMaterialSurface.mm`
 - `glyph-markers-not-painted` — deviation, `ReactCommon/react/renderer/components/view/ListStyle.h`
 - `grid-fit-content-limit` — limitation, `ReactCommon/react/renderer/components/view/GridTrackListParser.h`
@@ -703,7 +672,6 @@ rather than going quiet.
 - `lanes-abspos-containing-block` — limitation, `ReactCommon/yoga/yoga/algorithm/GridLanesLayout.cpp`
 - `lanes-baseline-export` — limitation, `ReactCommon/yoga/yoga/algorithm/GridLanesLayout.cpp`
 - `layer-portal-stays-inline` — limitation, `packages/rn-tester/js/astryx/react-dom-shim.js`
-- `lh-normal-is-a-ratio` — limitation, `ReactCommon/react/renderer/cssengine/StyleEngine.cpp`
 - `link-title-is-not-idn-decoded` — limitation, `React/Fabric/Mounting/ComponentViews/View/EXPTextLinkInteraction.mm`
 - `list-style-type-complex-styles` — limitation, `ReactCommon/react/renderer/components/view/ListStyle.h`
 - `native-form-widgets` — deviation, `packages/expo-intrinsics/src/uaStyles.js`
@@ -712,33 +680,28 @@ rather than going quiet.
 - `no-groove-border` — limitation, `packages/expo-intrinsics/src/uaStyles.js`
 - `no-spellcheck-on-url-email-password` — deviation, `packages/expo-intrinsics/__tests__/textCorrection-test.js`
 - `no-visited-links` — deviation, `packages/expo-intrinsics/src/uaStyles.js`
-- `nth-last-of-selector-in-sheets` — limitation, `packages/react-native/ReactCommon/react/renderer/cssengine/SelectorMatching.cpp`
 - `number-parts-are-read-from-the-string` — limitation, `packages/rn-tester/js/astryx/intl-shim.js`
-- `oklab-colours-are-srgb` — limitation, `ReactCommon/react/renderer/cssengine/StyleValues.h`
+- `oklab-colours-are-srgb` — limitation, `packages/rn-tester/js/astryx/colorMix.js`
 - `panel-content-fades-without-the-blur` — deviation, `packages/chat-demo/Composer.js`
 - `paragraph-margin-shorthand-dropped` — limitation, `packages/expo-intrinsics/__tests__/ParagraphMargins-itest.js`
 - `peek-outruns-the-scroll` — limitation, `React/Fabric/Mounting/ComponentViews/View/EXPPeekInteraction.h`
 - `plural-rules-are-english` — limitation, `packages/rn-tester/js/astryx/intl-shim.js`
-- `position-fixed-as-absolute` — limitation, `ReactCommon/react/renderer/cssengine/StyleProperties.cpp`
+- `position-fixed-as-absolute` — limitation, `packages/rn-tester/js/astryx/stylex-rn.js`
 - `position-try-is-flips-and-a-clamp` — limitation, `packages/rn-tester/js/astryx/overlay/topLayerPlacement.js`
 - `press-dim-on-content` — deviation, `React/Fabric/Mounting/ComponentViews/View/EXPElementButtonComponentView.mm`
 - `radio-card-needs-a-contrasting-page` — limitation, `React/Fabric/Mounting/ComponentViews/View/EXPRadioRunList.h`
 - `relative-time-is-english` — limitation, `packages/rn-tester/js/astryx/intl-shim.js`
-- `relative-url-has-no-base` — limitation, `packages/rn-tester/js/astryx/native-css/engine.js`
 - `root-font-size-is-native-not-16px` — deviation, `Libraries/Text/__tests__/RelativeFontSize-itest.js`
 - `rtl-inline-run-not-reordered` — limitation, `ReactCommon/react/renderer/components/text/InlineContentShadowNode.cpp`
 - `scroll-overflow-end-edge` — limitation, `ReactCommon/react/renderer/components/scrollview/ScrollViewShadowNode.cpp`
 - `select-dismissal-ghost` — deviation, `React/Fabric/Mounting/ComponentViews/View/EXPElementSelectComponentView.mm`
-- `svg-paint-read-after-layout` — limitation, `packages/rn-tester/js/astryx/svg/Svg.js`
 - `svg-subset` — limitation, `packages/rn-tester/js/astryx/svg/Svg.js`
 - `table-cell-vertical-align` — limitation, `packages/expo-intrinsics/src/Table.js`
 - `table-layout-auto-is-fixed` — limitation, `packages/expo-intrinsics/src/Table.js`
 - `table-percent-columns-need-the-width` — limitation, `packages/expo-intrinsics/src/Table.js`
 - `table-rowspan` — limitation, `packages/expo-intrinsics/src/Table.js`
 - `text-overflow-per-line` — limitation, `ReactCommon/react/renderer/components/view/BaseViewProps.cpp`
-- `unanswered-pseudo-classes` — limitation, `packages/react-native/ReactCommon/react/renderer/cssengine/StyleSheetParser.cpp`
 - `view-style-text-inheritance` — limitation, `packages/rn-tester/js/examples/Lists/ListsExample.js`
-- `when-relations-need-has` — limitation, `ReactCommon/react/renderer/cssengine/StyleEngine.cpp`
 - `white-space-break-spaces-hangs` — limitation, `ReactCommon/react/renderer/attributedstring/conversions.h`
 
 ## `anchor-name-from-contents` — FIXED 2026-09-01
@@ -927,19 +890,6 @@ handed off cannot be reused) is built with its alignment, justification and
 line limit only. Break strategy, hyphenation and font padding are read from
 paragraph attributes the run does not carry, so such a rebuild can break lines
 differently from the measured layout. See `ReactViewManager.kt`.
-
-## DOM-CSS-LIMITATION(generated-content-in-text-content)
-
-A `::before` or `::after` box's text is part of its element's `textContent`.
-
-The boxes are drawn as children of the element (`EngineElement`), styled from
-their own StyleX block and left out of the element's `childNodes`, `children`
-and its children's sibling positions, so selectors and DOM traversal see the
-element's real children. `textContent` is computed by the platform's DOM from
-every descendant text node, and the generated text is one of them: a line of
-Astryx's code block numbered by `content: attr(data-line)` reads `12const a`
-where the web reads `const a`. Stylesheet rules with a pseudo-element subject
-(`.x::before` in CSS text) are still skipped; only StyleX's blocks generate.
 
 ## DOM-CSS-LIMITATION(scroll-overflow-end-edge)
 

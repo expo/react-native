@@ -310,6 +310,7 @@ const validAttributesForNonEventProps = {
   renderToHardwareTextureAndroid: true,
   testID: true,
   nativeID: true,
+  nativeStyle: true,
   id: true,
   accessibilityLabelledBy: true,
   accessibilityLabel: true,

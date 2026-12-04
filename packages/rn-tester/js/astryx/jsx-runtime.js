@@ -109,6 +109,7 @@ const nativeJSX = createJSXRuntime({
 // The custom properties in scope for a subtree. `null` is the root scope
 // (only global design tokens apply).
 const VarScopeContext: React.Context<?VarScope> = React.createContext(null);
+const ClipsScrollContext: React.Context<boolean> = React.createContext(false);
 
 /**
  * What every `stylex.when.*` condition in the subtree is answered from. StyleX
@@ -988,6 +989,7 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
     mergedVars = withTopLayerMark(mergedVars);
   }
   const inTopLayer = opensTopLayer || inheritedScope?.get(IN_TOP_LAYER) != null;
+  const scrollWithinClip = React.useContext(ClipsScrollContext);
 
   // With no ancestor scope, stylesheet :root variables (scheme-aware) form
   // the base the inheritance pass resolves against.
@@ -1131,7 +1133,7 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
     __stylexWhen != null && whenResolved != null ? whenResolved : mergedStyle;
   // A block whose block axis overflows grows instead of scrolling, except in
   // the top layer; see growingOverflowStyle
-  const styleGrown = inTopLayer
+  const styleGrown = inTopLayer || scrollWithinClip
     ? styleWithWhen
     : (growingOverflowStyle(__astryxTag, styleWithWhen) ?? styleWithWhen);
 
@@ -1223,7 +1225,7 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
   const scrollSplit = scrollContainerStyles(
     __astryxTag,
     styleGrown,
-    inTopLayer,
+    inTopLayer || scrollWithinClip,
     keptScroll.current,
   );
   if (scrollSplit != null) {
@@ -1245,10 +1247,10 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
     // which takes the box's own sizing, placement and paint; the element keeps
     // its padding, its children's layout, its identity (ref, record, events).
     // See DOM-CSS-LIMITATION(no-nested-vertical-scroll).
-    const contentProps = {...hostProps, style: scrollSplit.content};
-    const content = Array.isArray(children)
-      ? jsxs(__astryxTag, contentProps)
-      : jsx(__astryxTag, contentProps);
+    const content = reactJsx('div', {
+      style: scrollSplit.content,
+      children: hostProps.children,
+    });
     const twoAxes = scrollSplit.horizontal && scrollSplit.vertical;
     const horizontal = scrollSplit.horizontal && !twoAxes;
     const scrollContent = twoAxes
@@ -1268,15 +1270,31 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
         })
       : content;
     const {left, right} = scrollSafeArea;
-    const reserveSafeArea = horizontal && (left !== 0 || right !== 0);
-    element = reactJsx(ScrollView, {
+    const reserveSafeArea =
+      horizontal &&
+      rest['data-scroll-safe-area'] === 'horizontal' &&
+      (left !== 0 || right !== 0);
+    const horizontalContentStyle = reserveSafeArea
+      ? {
+          ...horizontalScrollContentContainerStyle,
+          width: `calc(100% - ${left + right}px)`,
+        }
+      : horizontalScrollContentContainerStyle;
+    const viewportStyle = reserveSafeArea
+      ? {
+          ...scrollSplit.viewport,
+          marginLeft: -left,
+          marginRight: -right,
+        }
+      : scrollSplit.viewport;
+    const viewport = reactJsx(ScrollView, {
       ref: scrollViewRef,
       horizontal,
       onScroll: dispatchScroll,
       scrollEnabled: scrollSplit.scrolls,
-      style: scrollSplit.viewport,
+      style: {flexGrow: 1, flexShrink: 1},
       contentContainerStyle: horizontal
-        ? horizontalScrollContentContainerStyle
+        ? horizontalContentStyle
         : verticalScrollContentContainerStyle,
       contentSizeIncludesOverflow: true,
       contentInset: reserveSafeArea ? {left, right, top: 0, bottom: 0} : undefined,
@@ -1287,6 +1305,11 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
       alwaysBounceHorizontal: false,
       alwaysBounceVertical: false,
       children: scrollContent,
+    });
+    element = jsx(__astryxTag, {
+      ...hostProps,
+      style: viewportStyle,
+      children: viewport,
     });
   } else {
     const backgroundImage = backgroundImageLayer(hostProps.style);
@@ -1371,13 +1394,22 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
   // descriptor chain, read their marker state and report to the descendant
   // registry through the others; only elements that declare custom properties
   // open a new scope, and the rest pass their ancestor's on.
+  const flat = StyleSheet.flatten(styleGrown as $FlowFixMe);
+  const clipsScroll =
+    scrollWithinClip ||
+    flat?.overflow === 'hidden' ||
+    flat?.overflow === 'clip' ||
+    flat?.overflowY === 'hidden' ||
+    flat?.overflowY === 'clip';
   return (
     <VarScopeContext.Provider value={scope}>
       <DescendantRegistryContext.Provider value={descendantChain}>
         <MarkerStateContext.Provider value={publishedMarkers}>
           <ElementDescriptorContext.Provider value={descriptor}>
             <CurrentColorContext.Provider value={currentColor}>
-              {element}
+              <ClipsScrollContext.Provider value={clipsScroll}>
+                {element}
+              </ClipsScrollContext.Provider>
             </CurrentColorContext.Provider>
           </ElementDescriptorContext.Provider>
         </MarkerStateContext.Provider>
@@ -1670,8 +1702,11 @@ const SCROLL_VIEWPORT_PROPS: Set<string> = new Set([
   'display',
 ]);
 
-const horizontalScrollContentContainerStyle = {width: '100%', flexShrink: 0};
-const verticalScrollContentContainerStyle = {minHeight: '100%'};
+const horizontalScrollContentContainerStyle = {
+  width: '100%',
+  flexDirection: 'column',
+};
+const verticalScrollContentContainerStyle = {height: '100%'};
 
 // The custom property an element in the top layer declares for its subtree,
 // whose regions scroll in the block axis there
