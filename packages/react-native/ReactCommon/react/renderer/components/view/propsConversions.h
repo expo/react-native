@@ -18,8 +18,12 @@ namespace facebook::react {
 // Nearly this entire file can be deleted when iterator-style Prop parsing
 // ships fully for View
 
-static inline yoga::Style
-convertRawProp(const PropsParserContext &context, const RawProps &rawProps, const yoga::Style &sourceValue)
+static inline yoga::Style convertRawProp(
+    const PropsParserContext &context,
+    const RawProps &rawProps,
+    const yoga::Style &sourceValue,
+    bool *hasExplicitJustifyContent = nullptr,
+    bool *hasExplicitAlignContent = nullptr)
 {
   yoga::Style yogaStyle{};
 
@@ -29,11 +33,45 @@ convertRawProp(const PropsParserContext &context, const RawProps &rawProps, cons
   yogaStyle.setFlexDirection(
       convertRawProp(context, rawProps, "flexDirection", sourceValue.flexDirection(), yogaStyle.flexDirection()));
 
-  yogaStyle.setJustifyContent(
-      convertRawProp(context, rawProps, "justifyContent", sourceValue.justifyContent(), yogaStyle.justifyContent()));
+  {
+    const auto *rawJustifyContent = rawProps.at("justifyContent");
+    if (rawJustifyContent != nullptr) {
+      if (hasExplicitJustifyContent != nullptr) {
+        *hasExplicitJustifyContent = rawJustifyContent->hasValue();
+      }
+      if (rawJustifyContent->hasValue()) {
+        try {
+          yoga::Justify parsed{};
+          fromRawValue(context, *rawJustifyContent, parsed);
+          yogaStyle.setJustifyContent(parsed);
+        } catch (const std::exception &e) {
+          LOG(ERROR) << "Error while converting prop 'justifyContent': " << e.what();
+        }
+      }
+    } else {
+      yogaStyle.setJustifyContent(sourceValue.justifyContent());
+    }
+  }
 
-  yogaStyle.setAlignContent(
-      convertRawProp(context, rawProps, "alignContent", sourceValue.alignContent(), yogaStyle.alignContent()));
+  {
+    const auto *rawAlignContent = rawProps.at("alignContent");
+    if (rawAlignContent != nullptr) {
+      if (hasExplicitAlignContent != nullptr) {
+        *hasExplicitAlignContent = rawAlignContent->hasValue();
+      }
+      if (rawAlignContent->hasValue()) {
+        try {
+          yoga::Align parsed{};
+          fromRawValue(context, *rawAlignContent, parsed);
+          yogaStyle.setAlignContent(parsed);
+        } catch (const std::exception &e) {
+          LOG(ERROR) << "Error while converting prop 'alignContent': " << e.what();
+        }
+      }
+    } else {
+      yogaStyle.setAlignContent(sourceValue.alignContent());
+    }
+  }
 
   yogaStyle.setAlignItems(
       convertRawProp(context, rawProps, "alignItems", sourceValue.alignItems(), yogaStyle.alignItems()));
@@ -138,11 +176,24 @@ convertRawProp(const PropsParserContext &context, const RawProps &rawProps, cons
   // instead of filling. Only applied when the author said nothing, so an
   // explicit `justifyContent: 'flex-start'` still means flex-start.
   if (yogaStyle.display() == yoga::Display::Grid || yogaStyle.display() == yoga::Display::GridLanes) {
-    if (rawProps.at("justifyContent", nullptr, nullptr) == nullptr) {
+    const bool explicitJustify = hasExplicitJustifyContent != nullptr
+        ? *hasExplicitJustifyContent
+        : (rawProps.at("justifyContent", nullptr, nullptr) != nullptr);
+    const bool explicitAlign = hasExplicitAlignContent != nullptr
+        ? *hasExplicitAlignContent
+        : (rawProps.at("alignContent", nullptr, nullptr) != nullptr);
+    if (!explicitJustify) {
       yogaStyle.setJustifyContent(yoga::Justify::Stretch);
     }
-    if (rawProps.at("alignContent", nullptr, nullptr) == nullptr) {
+    if (!explicitAlign) {
       yogaStyle.setAlignContent(yoga::Align::Stretch);
+    }
+  } else {
+    if (hasExplicitJustifyContent != nullptr && !*hasExplicitJustifyContent) {
+      yogaStyle.setJustifyContent(yoga::Style{}.justifyContent());
+    }
+    if (hasExplicitAlignContent != nullptr && !*hasExplicitAlignContent) {
+      yogaStyle.setAlignContent(yoga::Style{}.alignContent());
     }
   }
   yogaStyle.setFloatSide(convertRawProp(context, rawProps, "float", sourceValue.floatSide(), yogaStyle.floatSide()));

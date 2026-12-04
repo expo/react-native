@@ -35,7 +35,17 @@ void HostPlatformViewProps::setProp(
     RawPropsPropNameHash hash,
     const char* propName,
     const RawValue& value) {
-  BaseViewProps::setProp(context, hash, propName, value);
+  setViewProp(context, hash, propName, value, /*parseInheritedTextProps*/ true);
+}
+
+void HostPlatformViewProps::setViewProp(
+    const PropsParserContext& context,
+    RawPropsPropNameHash hash,
+    const char* propName,
+    const RawValue& value,
+    bool parseInheritedTextProps) {
+  BaseViewProps::setViewProp(
+      context, hash, propName, value, parseInheritedTextProps);
 
   static auto defaults = HostPlatformViewProps{};
 

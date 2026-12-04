@@ -82,8 +82,10 @@ void BaseParagraphProps::setProp(
   // All Props structs setProp methods must always, unconditionally,
   // call all super::setProp methods, since multiple structs may
   // reuse the same values.
-  ViewProps::setProp(context, hash, propName, value);
-  BaseTextProps::setProp(context, hash, propName, value);
+  ViewProps::setViewProp(
+      context, hash, propName, value, /*parseInheritedTextProps*/ false);
+  BaseTextProps::setTextProp(
+      context, hash, propName, value, /*parseInlineBox*/ false);
 
   static auto defaults = BaseParagraphProps{};
 
@@ -155,17 +157,84 @@ void BaseParagraphProps::setProp(
         "textAlignVertical");
   }
 
-  switch (hash) {
-    RAW_SET_PROP_SWITCH_CASE(isSelectable, "selectable");
-    RAW_SET_PROP_SWITCH_CASE_BASIC(onTextLayout);
-  }
-
   /*
    * These props are applied to `View`, therefore they must not be a part of
    * base text attributes.
    */
   textAttributes.opacity = std::numeric_limits<Float>::quiet_NaN();
   textAttributes.backgroundColor = {};
+
+  switch (hash) {
+    RAW_SET_PROP_SWITCH_CASE(isSelectable, "selectable");
+    RAW_SET_PROP_SWITCH_CASE_BASIC(onTextLayout);
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("color"):
+      if (ReactNativeFeatureFlags::enableStringChildren()) {
+        inheritedColor = textAttributes.foregroundColor;
+        hasInheritedTextProps = computeHasInheritedTextProps();
+      }
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("fontSize"):
+      if (ReactNativeFeatureFlags::enableStringChildren()) {
+        inheritedFontSize = textAttributes.fontSize;
+        hasInheritedTextProps = computeHasInheritedTextProps();
+      }
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("fontFamily"):
+      if (ReactNativeFeatureFlags::enableStringChildren()) {
+        inheritedFontFamily = textAttributes.fontFamily;
+        hasInheritedTextProps = computeHasInheritedTextProps();
+      }
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("fontWeight"):
+      if (ReactNativeFeatureFlags::enableStringChildren()) {
+        inheritedFontWeight = textAttributes.fontWeight;
+        hasInheritedTextProps = computeHasInheritedTextProps();
+      }
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("fontStyle"):
+      if (ReactNativeFeatureFlags::enableStringChildren()) {
+        inheritedFontStyle = textAttributes.fontStyle;
+        hasInheritedTextProps = computeHasInheritedTextProps();
+      }
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("fontVariant"):
+      if (ReactNativeFeatureFlags::enableStringChildren()) {
+        inheritedFontVariant = textAttributes.fontVariant;
+        hasInheritedTextProps = computeHasInheritedTextProps();
+      }
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("letterSpacing"):
+      if (ReactNativeFeatureFlags::enableStringChildren()) {
+        inheritedLetterSpacing = textAttributes.letterSpacing;
+        hasInheritedTextProps = computeHasInheritedTextProps();
+      }
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("lineHeight"):
+      if (ReactNativeFeatureFlags::enableStringChildren()) {
+        inheritedLineHeight = textAttributes.lineHeight;
+        hasInheritedTextProps = computeHasInheritedTextProps();
+      }
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("textAlign"):
+      if (ReactNativeFeatureFlags::enableStringChildren()) {
+        inheritedTextAlign = textAttributes.alignment;
+        hasInheritedTextProps = computeHasInheritedTextProps();
+      }
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("textTransform"):
+      if (ReactNativeFeatureFlags::enableStringChildren()) {
+        inheritedTextTransform = textAttributes.textTransform;
+        hasInheritedTextProps = computeHasInheritedTextProps();
+      }
+      return;
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("whiteSpace"):
+      if (ReactNativeFeatureFlags::enableStringChildren()) {
+        fromRawValue(
+            context, value, inheritedWhiteSpace, defaults.inheritedWhiteSpace);
+        hasInheritedTextProps = computeHasInheritedTextProps();
+      }
+      return;
+  }
 }
 
 #pragma mark - DebugStringConvertible

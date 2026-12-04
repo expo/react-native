@@ -44,24 +44,49 @@ class ScopedEnvironmentCollector {
 
 /*
  * Parses the Yoga style while collecting the `env()`s written in it.
- *
- * A free function rather than two statements in the constructor body because
- * `yogaStyle` is a member initialiser: by the time the body runs the style has
- * already been parsed, and the collector has to be in place before that.
  */
 yoga::Style convertYogaStyleCollectingEnvironment(
     const PropsParserContext& context,
     const RawProps& rawProps,
     const yoga::Style& sourceValue,
-    std::vector<EnvironmentDependency>& dependencies) {
+    std::vector<EnvironmentDependency>& dependencies,
+    bool& hasExplicitJustifyContent,
+    bool& hasExplicitAlignContent) {
   ScopedEnvironmentCollector scopedCollector{dependencies};
-  auto style = convertRawProp(context, rawProps, sourceValue);
+  auto style = convertRawProp(
+      context,
+      rawProps,
+      sourceValue,
+      &hasExplicitJustifyContent,
+      &hasExplicitAlignContent);
   if (const auto* overflow = rawProps.at("overflow", nullptr, nullptr)) {
     style.setOverflowClip(
         overflow->hasValue() && overflow->hasType<std::string>() &&
         (std::string)*overflow == "clip");
   }
   return style;
+}
+
+AtomicInlineVerticalAlign parseAtomicInlineVerticalAlign(
+    const RawValue& rawVerticalAlign) {
+  const auto value =
+      rawVerticalAlign.hasValue() && rawVerticalAlign.hasType<std::string>()
+      ? (std::string)rawVerticalAlign
+      : std::string{};
+  if (value == "top") {
+    return AtomicInlineVerticalAlign::Top;
+  }
+  if (value == "bottom") {
+    return AtomicInlineVerticalAlign::Bottom;
+  }
+  if (value == "middle") {
+    return AtomicInlineVerticalAlign::Middle;
+  }
+  // `baseline`, `auto` (React Native's spelling of the default) and anything
+  // unrecognised: the initial value. Falling back rather than rejecting keeps
+  // an unsupported keyword rendering like a browser's default instead of not
+  // rendering.
+  return AtomicInlineVerticalAlign::Baseline;
 }
 
 } // namespace
@@ -73,7 +98,7 @@ YogaStylableProps::YogaStylableProps(
     const std::function<bool(const std::string&)>& filterObjectKeys)
     : Props(context, sourceProps, rawProps, filterObjectKeys),
       // INHERITED, not rebuilt. An incremental props update carries only the
-      // properties that changed, and `yogaStyle` above inherits the rest from
+      // properties that changed, and `yogaStyle` inherits the rest from
       // `sourceProps` — so a dependency list built from this update alone would
       // drop every `env()` whose property was not re-stated, and the style
       // would silently fall back to the unresolved value. Measured: a `<View>`
@@ -81,11 +106,15 @@ YogaStylableProps::YogaStylableProps(
       // conversion forgets a dependency as it re-states its property, so an
       // inherited entry that is now stale is removed rather than kept.
       environmentDependencies{sourceProps.environmentDependencies},
-      yogaStyle(convertYogaStyleCollectingEnvironment(
-          context,
-          rawProps,
-          sourceProps.yogaStyle,
-          environmentDependencies)) {
+      hasExplicitJustifyContent(sourceProps.hasExplicitJustifyContent),
+      hasExplicitAlignContent(sourceProps.hasExplicitAlignContent) {
+  yogaStyle = convertYogaStyleCollectingEnvironment(
+      context,
+      rawProps,
+      sourceProps.yogaStyle,
+      environmentDependencies,
+      hasExplicitJustifyContent,
+      hasExplicitAlignContent);
   convertRawPropAliases(context, sourceProps, rawProps);
 
   displayBlock = sourceProps.displayBlock;
@@ -123,23 +152,7 @@ YogaStylableProps::YogaStylableProps(
   verticalAlign = sourceProps.verticalAlign;
   if (const auto* rawVerticalAlign =
           rawProps.at("verticalAlign", nullptr, nullptr)) {
-    const auto value =
-        rawVerticalAlign->hasValue() && rawVerticalAlign->hasType<std::string>()
-        ? (std::string)*rawVerticalAlign
-        : std::string{};
-    if (value == "top") {
-      verticalAlign = AtomicInlineVerticalAlign::Top;
-    } else if (value == "bottom") {
-      verticalAlign = AtomicInlineVerticalAlign::Bottom;
-    } else if (value == "middle") {
-      verticalAlign = AtomicInlineVerticalAlign::Middle;
-    } else {
-      // `baseline`, `auto` (React Native's spelling of the default) and
-      // anything unrecognised: the initial value. Falling back rather than
-      // rejecting keeps an unsupported keyword rendering like a browser's
-      // default instead of not rendering.
-      verticalAlign = AtomicInlineVerticalAlign::Baseline;
-    }
+    verticalAlign = parseAtomicInlineVerticalAlign(*rawVerticalAlign);
   }
 };
 
@@ -149,11 +162,17 @@ static inline const T getFieldValue(
     const RawValue& value,
     const T& defaultValue) {
   if (value.hasValue()) {
-    T res;
-    fromRawValue(context, value, res);
-    return res;
+    try {
+      T res{};
+      fromRawValue(context, value, res);
+      return res;
+    } catch (const std::exception& e) {
+      LOG(ERROR) << "Error while converting Yoga prop: " << e.what();
+      return defaultValue;
+    }
   }
 
+  forgetEnvironmentDependencyForCurrentProp();
   return defaultValue;
 }
 
@@ -238,31 +257,6 @@ void YogaStylableProps::setProp(
 
   Props::setProp(context, hash, propName, value);
 
-  if (hash == CONSTEXPR_RAW_PROPS_KEY_HASH("display")) {
-    const auto displayValue = value.hasValue() && value.hasType<std::string>()
-        ? (std::string)value
-        : std::string{};
-    // `display` sets an OUTER and an INNER display (css-display-3 §2).
-    // `inline-block` is `inline flow-root`: inline on the outside, but BLOCK
-    // on the inside, so its children stack as block boxes exactly like a
-    // `<div>`'s. `inline-flex` is `inline flex` and keeps a flex inner
-    // display. Recording the inner display is what makes that difference real
-    // rather than incidental — until now both were left as Yoga's flex box,
-    // and an inline-block only stacked its children because React Native's
-    // flex direction happens to default to column.
-    displayBlock = displayValue == "block" || displayValue == "inline-block" ||
-        displayValue == "flow-root";
-    displayFlowRoot = displayValue == "flow-root";
-    // Outer display. Every `inline-*` value is inline-level, and plain
-    // `inline` is the only one of them that does not establish a formatting
-    // context of its own — so it is the only non-atomic member
-    // (css-display-3 §2).
-    displayInline = displayValue == "inline" || displayValue == "inline-flex" ||
-        displayValue == "inline-block" || displayValue == "inline-grid" ||
-        displayValue == "inline-grid-lanes";
-    displayInlineAtomic = displayInline && displayValue != "inline";
-  }
-
   // This path REPLACES one property, so whatever that property said before is
   // gone — including an `env()`. The length conversions drop the old dependency
   // as they re-state their property, so the collector only has to be in place.
@@ -272,30 +266,127 @@ void YogaStylableProps::setProp(
   // `convertRawProp`. Publish it so an `env()` still knows what it is on.
   ScopedConvertedPropName scopedName{propName};
 
-  // NOTE: this switch is the *per-prop update* path. It is NOT where `style`
-  // is parsed when props are built from scratch — that is the
-  // `convertRawProp` list in propsConversions.h, which every Yoga style prop
-  // must ALSO appear in (plus the JS allowlist in
-  // ReactNativeStyleAttributes.js). See the comment there; a prop wired only
-  // here never reaches Yoga.
+  const auto isGridDisplay = [](yoga::Display display) {
+    return display == yoga::Display::Grid ||
+        display == yoga::Display::GridLanes;
+  };
+
   switch (hash) {
     REBUILD_FIELD_SWITCH_CASE_YSP(direction, setDirection);
     REBUILD_FIELD_SWITCH_CASE_YSP(flexDirection, setFlexDirection);
-    REBUILD_FIELD_SWITCH_CASE_YSP(justifyContent, setJustifyContent);
-    REBUILD_FIELD_SWITCH_CASE_YSP(alignContent, setAlignContent);
-    REBUILD_FIELD_SWITCH_CASE_YSP(alignItems, setAlignItems);
-    REBUILD_FIELD_SWITCH_CASE_YSP(alignSelf, setAlignSelf);
-    REBUILD_FIELD_SWITCH_CASE_YSP(flexWrap, setFlexWrap);
-    REBUILD_FIELD_SWITCH_CASE_YSP(overflow, setOverflow);
-    REBUILD_FIELD_SWITCH_CASE_YSP(display, setDisplay);
-    REBUILD_FIELD_SWITCH_CASE2(floatSide, setFloatSide, "float");
-    REBUILD_FIELD_SWITCH_CASE_YSP(clear, setClear);
-    REBUILD_FIELD_SWITCH_CASE_YSP(flex, setFlex);
-    REBUILD_FIELD_SWITCH_CASE_YSP(flexGrow, setFlexGrow);
-    REBUILD_FIELD_SWITCH_CASE_YSP(flexShrink, setFlexShrink);
-    REBUILD_FIELD_SWITCH_CASE_YSP(flexBasis, setFlexBasis);
-    REBUILD_FIELD_SWITCH_CASE2(positionType, setPositionType, "position");
-    REBUILD_FIELD_YG_GUTTER(gap, setGap, "rowGap", "columnGap", "gap");
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("justifyContent"): {
+      hasExplicitJustifyContent = value.hasValue();
+      if (value.hasValue()) {
+        yogaStyle.setJustifyContent(
+            getFieldValue(context, value, ygDefaults.justifyContent()));
+      } else {
+        yogaStyle.setJustifyContent(
+            isGridDisplay(yogaStyle.display()) ? yoga::Justify::Stretch
+                                               : ygDefaults.justifyContent());
+      }
+      return;
+    }
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("alignContent"): {
+      hasExplicitAlignContent = value.hasValue();
+      if (value.hasValue()) {
+        yogaStyle.setAlignContent(
+            getFieldValue(context, value, ygDefaults.alignContent()));
+      } else {
+        yogaStyle.setAlignContent(
+            isGridDisplay(yogaStyle.display()) ? yoga::Align::Stretch
+                                               : ygDefaults.alignContent());
+      }
+      return;
+    }
+      REBUILD_FIELD_SWITCH_CASE_YSP(alignItems, setAlignItems);
+      REBUILD_FIELD_SWITCH_CASE_YSP(alignSelf, setAlignSelf);
+      REBUILD_FIELD_SWITCH_CASE_YSP(flexWrap, setFlexWrap);
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("overflow"): {
+      yogaStyle.setOverflow(
+          getFieldValue(context, value, ygDefaults.overflow()));
+      yogaStyle.setOverflowClip(
+          value.hasValue() && value.hasType<std::string>() &&
+          (std::string)value == "clip");
+      return;
+    }
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("display"): {
+      const auto displayValue = value.hasValue() && value.hasType<std::string>()
+          ? (std::string)value
+          : std::string{};
+      displayBlock = displayValue == "block" ||
+          displayValue == "inline-block" || displayValue == "flow-root";
+      displayFlowRoot = displayValue == "flow-root";
+      displayInline = displayValue == "inline" ||
+          displayValue == "inline-flex" || displayValue == "inline-block" ||
+          displayValue == "inline-grid" || displayValue == "inline-grid-lanes";
+      displayInlineAtomic = displayInline && displayValue != "inline";
+
+      const auto display = getFieldValue(context, value, ygDefaults.display());
+      yogaStyle.setDisplay(display);
+      if (isGridDisplay(display)) {
+        if (!hasExplicitJustifyContent) {
+          yogaStyle.setJustifyContent(yoga::Justify::Stretch);
+        }
+        if (!hasExplicitAlignContent) {
+          yogaStyle.setAlignContent(yoga::Align::Stretch);
+        }
+      } else {
+        if (!hasExplicitJustifyContent) {
+          yogaStyle.setJustifyContent(ygDefaults.justifyContent());
+        }
+        if (!hasExplicitAlignContent) {
+          yogaStyle.setAlignContent(ygDefaults.alignContent());
+        }
+      }
+      return;
+    }
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("verticalAlign"): {
+      verticalAlign = parseAtomicInlineVerticalAlign(value);
+      return;
+    }
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("gridTemplateColumns"): {
+      const auto columns = getFieldValue(context, value, ParsedGridTrackList{});
+      yogaStyle.setGridTemplateColumns(columns.tracks);
+      yogaStyle.setGridTemplateColumnsAutoRepeat(columns.autoRepeat);
+      return;
+    }
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("gridTemplateRows"): {
+      const auto rows = getFieldValue(context, value, ParsedGridTrackList{});
+      yogaStyle.setGridTemplateRows(rows.tracks);
+      yogaStyle.setGridTemplateRowsAutoRepeat(rows.autoRepeat);
+      return;
+    }
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("gridAutoColumns"): {
+      const auto autoColumns =
+          getFieldValue(context, value, ParsedGridTrackList{});
+      yogaStyle.setGridAutoColumns(autoColumns.tracks);
+      return;
+    }
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("gridAutoRows"): {
+      const auto autoRows =
+          getFieldValue(context, value, ParsedGridTrackList{});
+      yogaStyle.setGridAutoRows(autoRows.tracks);
+      return;
+    }
+      REBUILD_FIELD_SWITCH_CASE_YSP(gridColumnStart, setGridColumnStart);
+      REBUILD_FIELD_SWITCH_CASE_YSP(gridColumnEnd, setGridColumnEnd);
+      REBUILD_FIELD_SWITCH_CASE_YSP(gridRowStart, setGridRowStart);
+      REBUILD_FIELD_SWITCH_CASE_YSP(gridRowEnd, setGridRowEnd);
+      REBUILD_FIELD_SWITCH_CASE_YSP(order, setOrder);
+      REBUILD_FIELD_SWITCH_CASE_YSP(gridAutoFlow, setGridAutoFlow);
+      REBUILD_FIELD_SWITCH_CASE_YSP(flowTolerance, setFlowTolerance);
+      REBUILD_FIELD_SWITCH_CASE_YSP(gridTemplateAreas, setGridTemplateAreas);
+      REBUILD_FIELD_SWITCH_CASE_YSP(gridArea, setGridArea);
+      REBUILD_FIELD_SWITCH_CASE_YSP(justifyItems, setJustifyItems);
+      REBUILD_FIELD_SWITCH_CASE_YSP(justifySelf, setJustifySelf);
+      REBUILD_FIELD_SWITCH_CASE2(floatSide, setFloatSide, "float");
+      REBUILD_FIELD_SWITCH_CASE_YSP(clear, setClear);
+      REBUILD_FIELD_SWITCH_CASE_YSP(flex, setFlex);
+      REBUILD_FIELD_SWITCH_CASE_YSP(flexGrow, setFlexGrow);
+      REBUILD_FIELD_SWITCH_CASE_YSP(flexShrink, setFlexShrink);
+      REBUILD_FIELD_SWITCH_CASE_YSP(flexBasis, setFlexBasis);
+      REBUILD_FIELD_SWITCH_CASE2(positionType, setPositionType, "position");
+      REBUILD_FIELD_YG_GUTTER(gap, setGap, "rowGap", "columnGap", "gap");
     case CONSTEXPR_RAW_PROPS_KEY_HASH("aspectRatio"): {
       yogaStyle.setAspectRatio(
           value.hasValue() ? convertAspectRatio(context, value)
@@ -337,11 +428,6 @@ void YogaStylableProps::setProp(
       RAW_SET_PROP_SWITCH_CASE(
           borderInlineStartWidth, "borderInlineStartWidth");
       RAW_SET_PROP_SWITCH_CASE(borderInlineEndWidth, "borderInlineEndWidth");
-  }
-  if (hash == RAW_PROPS_KEY_HASH("overflow")) {
-    yogaStyle.setOverflowClip(
-        value.hasValue() && value.hasType<std::string>() &&
-        (std::string)value == "clip");
   }
 }
 
