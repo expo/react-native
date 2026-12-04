@@ -724,21 +724,21 @@ void calculateGridLayoutInternal(
   // Perform layout of absolute children
   // https://www.w3.org/TR/css-grid-1/#abspos
   // TODO: support grid-[row|column]-[start|end] as containing blocks
-  if (nodeStyle.positionType() != PositionType::Static ||
-      node->alwaysFormsContainingBlock() || depth == 1) {
-    for (auto child : node->getLayoutChildren()) {
-      if (child->style().display() == Display::None) {
-        zeroOutLayoutRecursively(child);
-        child->setHasNewLayout(true);
-        child->setDirty(false);
-        continue;
-      }
-
-      if (child->style().positionType() == PositionType::Absolute) {
-        child->processDimensions();
-      }
+  const bool formsContainingBlock = nodeStyle.positionType() !=
+          PositionType::Static ||
+      node->alwaysFormsContainingBlock() || depth == 1;
+  for (auto child : node->getLayoutChildren()) {
+    if (child->style().display() == Display::None) {
+      zeroOutLayoutRecursively(child);
+      child->setDirty(false);
+    } else if (
+        formsContainingBlock &&
+        child->style().positionType() == PositionType::Absolute) {
+      child->processDimensions();
     }
+  }
 
+  if (formsContainingBlock) {
     layoutAbsoluteDescendants(
         node,
         node,
