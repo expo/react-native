@@ -93,7 +93,7 @@ void SurfaceHandler::stop() const noexcept {
   // side-effects (including destroying and removing mounted views).
   react_native_assert(shadowTree && "`shadowTree` must not be null.");
   if (shadowTree) {
-    shadowTree->commitEmptyTree();
+    shadowTree->commitEmptyTree(ShadowTreeCommitSource::SurfaceTeardown);
   }
 }
 

@@ -15,6 +15,7 @@
 #include <react/renderer/core/LayoutMetrics.h>
 #include <react/renderer/core/Props.h>
 #include <react/renderer/core/PropsParserContext.h>
+#include <react/renderer/cssengine/ElementStyleInputs.h>
 #include <react/renderer/graphics/BackgroundImage.h>
 #include <react/renderer/graphics/BackgroundPosition.h>
 #include <react/renderer/graphics/BackgroundRepeat.h>
@@ -30,7 +31,9 @@
 
 namespace facebook::react {
 
-class BaseViewProps : public YogaStylableProps, public AccessibilityProps {
+class BaseViewProps : public YogaStylableProps,
+                      public AccessibilityProps,
+                      public ElementStyleInputsProvider {
  public:
   BaseViewProps() = default;
   BaseViewProps(
@@ -41,6 +44,10 @@ class BaseViewProps : public YogaStylableProps, public AccessibilityProps {
 
   void
   setProp(const PropsParserContext &context, RawPropsPropNameHash hash, const char *propName, const RawValue &value);
+
+  const ElementStyleInputs &elementStyleInputs() const override;
+
+  std::shared_ptr<const ElementStyleInputs> styleInputs;
 
 #pragma mark - Props
 

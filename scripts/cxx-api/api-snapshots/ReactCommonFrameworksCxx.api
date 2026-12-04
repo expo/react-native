@@ -356,6 +356,7 @@ size_t facebook::react::attributedStringHashLayoutWise(const facebook::react::At
 size_t facebook::react::textAttributesHashLayoutWise(const facebook::react::TextAttributes& attributes);
 std::optional<Float> facebook::react::optionalFloatFromYogaValue(const facebook::yoga::Style::Length& length, std::optional<Float> base = {});
 std::optional<facebook::react::BlendMode> facebook::react::blendModeFromString(std::string_view blendModeName);
+std::optional<facebook::react::EnvironmentVariable> facebook::react::environmentVariableFromName(std::string_view name);
 std::optional<facebook::react::FilterType> facebook::react::filterTypeFromString(std::string_view filterName);
 std::optional<facebook::react::FontVariant> facebook::react::fontVariantFromCSSFontVariant(facebook::react::CSSFontVariant cssVariant);
 std::optional<facebook::react::Isolation> facebook::react::isolationFromString(std::string_view isolationSetting);
@@ -554,6 +555,7 @@ template <typename T>
 facebook::react::RectangleEdges<T> facebook::react::operator+(const facebook::react::RectangleEdges<T>& lhs, const facebook::react::RectangleEdges<T>& rhs) noexcept;
 template <typename T>
 facebook::react::RectangleEdges<T> facebook::react::operator-(const facebook::react::RectangleEdges<T>& lhs, const facebook::react::RectangleEdges<T>& rhs) noexcept;
+std::atomic<bool> facebook::react::hasAuthoredCSSViews;
 
 class facebook::react::AccessibilityProps {
   public AccessibilityProps() = default;
@@ -845,7 +847,7 @@ class facebook::react::BaseViewEventEmitter : public facebook::react::TouchEvent
   public void onSafeAreaInsetsChange(const facebook::react::EdgeInsets& insets) const;
 }
 
-class facebook::react::BaseViewProps : public facebook::react::YogaStylableProps, public facebook::react::AccessibilityProps {
+class facebook::react::BaseViewProps : public facebook::react::YogaStylableProps, public facebook::react::AccessibilityProps, public facebook::react::ElementStyleInputsProvider {
   public BaseViewProps() = default;
   public BaseViewProps(const facebook::react::PropsParserContext& context, const facebook::react::BaseViewProps& sourceProps, const facebook::react::RawProps& rawProps, const std::function<bool(const std::string&)>& filterObjectKeys = nullptr);
   public Float opacity;
@@ -883,12 +885,14 @@ class facebook::react::BaseViewProps : public facebook::react::YogaStylableProps
   public facebook::react::ViewEvents events;
   public static facebook::react::Transform resolveTransform(const facebook::react::Size& frameSize, const facebook::react::Transform& transform, const facebook::react::TransformOrigin& transformOrigin);
   public std::optional<int> zIndex;
+  public std::shared_ptr<const facebook::react::ElementStyleInputs> styleInputs;
   public std::vector<facebook::react::BackgroundImage> backgroundImage;
   public std::vector<facebook::react::BackgroundPosition> backgroundPosition;
   public std::vector<facebook::react::BackgroundRepeat> backgroundRepeat;
   public std::vector<facebook::react::BackgroundSize> backgroundSize;
   public std::vector<facebook::react::BoxShadow> boxShadow;
   public std::vector<facebook::react::FilterFunction> filter;
+  public virtual const facebook::react::ElementStyleInputs& elementStyleInputs() const override;
   public void setProp(const facebook::react::PropsParserContext& context, facebook::react::RawPropsPropNameHash hash, const char* propName, const facebook::react::RawValue& value);
 }
 
@@ -2324,7 +2328,7 @@ class facebook::react::ShadowTree {
   public using CommitSource = facebook::react::ShadowTreeCommitSource;
   public using CommitStatus = facebook::react::ShadowTreeCommitStatus;
   public using Unique = std::unique_ptr<facebook::react::ShadowTree>;
-  public void commitEmptyTree() const;
+  public void commitEmptyTree(facebook::react::ShadowTreeCommitSource source = facebook::react::ShadowTreeCommitSource::Unknown) const;
   public void mergeReactRevision() const;
   public void notifyDelegatesOfUpdates() const;
   public void setCommitMode(facebook::react::CommitMode commitMode) const;
@@ -3423,6 +3427,13 @@ enum facebook::react::EllipsizeMode {
   Tail,
 }
 
+enum facebook::react::EnvironmentVariable {
+  SafeAreaInsetBottom,
+  SafeAreaInsetLeft,
+  SafeAreaInsetRight,
+  SafeAreaInsetTop,
+}
+
 enum facebook::react::EventPayloadType {
   PointerEvent,
   ScrollEvent,
@@ -3771,6 +3782,8 @@ enum facebook::react::ShadowTreeCommitSource {
   AnimationEndSync,
   React,
   ReactRevisionMerge,
+  StyleEngine,
+  SurfaceTeardown,
   Unknown,
 }
 
@@ -4465,6 +4478,37 @@ struct facebook::react::DynamicPointerEvent : public facebook::react::DynamicEve
   public const std::optional<std::vector<facebook::react::Tag>>& getHitPathForEventListener() const;
 }
 
+struct facebook::react::ElementStyleInputs {
+  public ElementStyleInputs() = default;
+  public ElementStyleInputs(const facebook::react::PropsParserContext& context, const facebook::react::ElementStyleInputs& source, const facebook::react::RawProps& rawProps);
+  public bool operator==(const facebook::react::ElementStyleInputs&) const = default;
+  public bool stateful;
+  public bool styled;
+  public folly::dynamic inlineStyle;
+  public folly::dynamic presentationalStyle;
+  public int64_t styleId;
+  public std::string tag;
+  public std::vector<std::pair<std::string, std::string>> attributes;
+  public std::vector<std::string> classes;
+  public uint8_t pseudo;
+  public uint8_t scrollPart;
+  public uint32_t states;
+  public void setProp(const facebook::react::PropsParserContext& context, facebook::react::RawPropsPropNameHash hash, const char* propName, const facebook::react::RawValue& value);
+}
+
+struct facebook::react::ElementStyleInputsProvider {
+  public virtual const facebook::react::ElementStyleInputs& elementStyleInputs() const = 0;
+  public virtual ~ElementStyleInputsProvider() = default;
+}
+
+struct facebook::react::EnvironmentValues {
+  public Float resolve(facebook::react::EnvironmentVariable variable) const;
+  public bool operator==(const facebook::react::EnvironmentValues& other) const = default;
+  public facebook::react::EdgeInsets safeAreaInsets;
+  public facebook::react::EnvironmentValues withSafeAreaInsets(const facebook::react::EdgeInsets& insets) const;
+  public uint32_t generation;
+}
+
 struct facebook::react::EventAnimationDriverKey {
   public bool operator==(const facebook::react::EventAnimationDriverKey& rhs) const noexcept;
   public facebook::react::Tag viewTag;
@@ -4523,6 +4567,7 @@ struct facebook::react::LayoutContext {
   public Float fontSizeMultiplier;
   public Float pointScaleFactor;
   public bool swapLeftAndRightInRTL;
+  public facebook::react::EnvironmentValues environmentValues;
   public facebook::react::Point viewportOffset;
   public facebook::react::Size viewportSize;
   public std::vector<const facebook::react::LayoutableShadowNode*>* affectedNodes;
@@ -4580,6 +4625,11 @@ struct facebook::react::MeasuredPreparedTextLayout {
   public facebook::react::LayoutConstraints layoutConstraints;
   public facebook::react::TextMeasurement measurement;
   public facebook::react::detail::TextLayoutManagerExtended::PreparedTextLayout preparedTextLayout;
+}
+
+struct facebook::react::NodeNameProvider {
+  public virtual std::string domNodeName() const = 0;
+  public virtual ~NodeNameProvider() = default;
 }
 
 struct facebook::react::Point {
@@ -6177,6 +6227,10 @@ struct facebook::react::dom::RNMeasureRect {
   public double x;
   public double y;
 }
+
+
+std::vector<std::pair<std::string, std::string>> facebook::react::elementstyleinputs_detail::parseAttributes(const folly::dynamic& object);
+std::vector<std::string> facebook::react::elementstyleinputs_detail::splitClasses(const std::string& value);
 
 
 template <typename JSReturnT, typename ReturnT>

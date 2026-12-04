@@ -52,6 +52,11 @@ enum class ShadowTreeCommitSource {
   React,
   AnimationEndSync,
   ReactRevisionMerge,
+  // The renderer's style engine restyling what is committed: a script's write
+  // to an element's inline style, an interaction state, a stylesheet or the
+  // environment changed. An author's change, as React's commits are.
+  StyleEngine,
+  SurfaceTeardown,
 };
 
 struct ShadowTreeCommitOptions {
@@ -134,7 +139,8 @@ class ShadowTree final {
   /*
    * Commit an empty tree (a new `RootShadowNode` with no children).
    */
-  void commitEmptyTree() const;
+  void commitEmptyTree(
+      ShadowTreeCommitSource source = ShadowTreeCommitSource::Unknown) const;
 
   /**
    * Forces the ShadowTree to ping its delegate that an update is available.

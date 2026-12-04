@@ -36,6 +36,10 @@ std::string getShadowTreeCommitSourceName(ShadowTreeCommitSource source) {
       return "AnimationEndSync";
     case ShadowTreeCommitSource::ReactRevisionMerge:
       return "ReactRevisionMerge";
+    case ShadowTreeCommitSource::StyleEngine:
+      return "StyleEngine";
+    case ShadowTreeCommitSource::SurfaceTeardown:
+      return "SurfaceTeardown";
   }
 }
 
@@ -621,7 +625,7 @@ void ShadowTree::scheduleReactRevisionPromotion() const {
   delegate_.shadowTreeDidFinishReactCommit(*this);
 }
 
-void ShadowTree::commitEmptyTree() const {
+void ShadowTree::commitEmptyTree(ShadowTreeCommitSource source) const {
   commit(
       [](const RootShadowNode& oldRootShadowNode)
           -> std::shared_ptr<RootShadowNode> {
@@ -633,7 +637,7 @@ void ShadowTree::commitEmptyTree() const {
                     ShadowNode::emptySharedShadowNodeSharedList(),
             });
       },
-      {/* default commit options */});
+      {.source = source});
 }
 
 void ShadowTree::notifyDelegatesOfUpdates() const {

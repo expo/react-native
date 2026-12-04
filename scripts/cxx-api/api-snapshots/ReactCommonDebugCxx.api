@@ -184,6 +184,7 @@ int facebook::react::toInt(const facebook::react::DisplayType& displayType);
 int facebook::react::toInt(const facebook::react::LayoutDirection& layoutDirection);
 std::optional<Float> facebook::react::optionalFloatFromYogaValue(const facebook::yoga::Style::Length& length, std::optional<Float> base = {});
 std::optional<facebook::react::BlendMode> facebook::react::blendModeFromString(std::string_view blendModeName);
+std::optional<facebook::react::EnvironmentVariable> facebook::react::environmentVariableFromName(std::string_view name);
 std::optional<facebook::react::FilterType> facebook::react::filterTypeFromString(std::string_view filterName);
 std::optional<facebook::react::Isolation> facebook::react::isolationFromString(std::string_view isolationSetting);
 std::string facebook::react::toString(const double& value);
@@ -302,6 +303,7 @@ template <typename T>
 facebook::react::RectangleEdges<T> facebook::react::operator+(const facebook::react::RectangleEdges<T>& lhs, const facebook::react::RectangleEdges<T>& rhs) noexcept;
 template <typename T>
 facebook::react::RectangleEdges<T> facebook::react::operator-(const facebook::react::RectangleEdges<T>& lhs, const facebook::react::RectangleEdges<T>& rhs) noexcept;
+std::atomic<bool> facebook::react::hasAuthoredCSSViews;
 
 class facebook::react::AccessibilityProps {
   public AccessibilityProps() = default;
@@ -363,7 +365,7 @@ class facebook::react::BaseViewEventEmitter : public facebook::react::TouchEvent
   public void onSafeAreaInsetsChange(const facebook::react::EdgeInsets& insets) const;
 }
 
-class facebook::react::BaseViewProps : public facebook::react::YogaStylableProps, public facebook::react::AccessibilityProps {
+class facebook::react::BaseViewProps : public facebook::react::YogaStylableProps, public facebook::react::AccessibilityProps, public facebook::react::ElementStyleInputsProvider {
   public BaseViewProps() = default;
   public BaseViewProps(const facebook::react::PropsParserContext& context, const facebook::react::BaseViewProps& sourceProps, const facebook::react::RawProps& rawProps, const std::function<bool(const std::string&)>& filterObjectKeys = nullptr);
   public Float opacity;
@@ -401,12 +403,14 @@ class facebook::react::BaseViewProps : public facebook::react::YogaStylableProps
   public facebook::react::ViewEvents events;
   public static facebook::react::Transform resolveTransform(const facebook::react::Size& frameSize, const facebook::react::Transform& transform, const facebook::react::TransformOrigin& transformOrigin);
   public std::optional<int> zIndex;
+  public std::shared_ptr<const facebook::react::ElementStyleInputs> styleInputs;
   public std::vector<facebook::react::BackgroundImage> backgroundImage;
   public std::vector<facebook::react::BackgroundPosition> backgroundPosition;
   public std::vector<facebook::react::BackgroundRepeat> backgroundRepeat;
   public std::vector<facebook::react::BackgroundSize> backgroundSize;
   public std::vector<facebook::react::BoxShadow> boxShadow;
   public std::vector<facebook::react::FilterFunction> filter;
+  public virtual const facebook::react::ElementStyleInputs& elementStyleInputs() const override;
   public void setProp(const facebook::react::PropsParserContext& context, facebook::react::RawPropsPropNameHash hash, const char* propName, const facebook::react::RawValue& value);
 }
 
@@ -1442,6 +1446,13 @@ enum facebook::react::DisplayType {
   None,
 }
 
+enum facebook::react::EnvironmentVariable {
+  SafeAreaInsetBottom,
+  SafeAreaInsetLeft,
+  SafeAreaInsetRight,
+  SafeAreaInsetTop,
+}
+
 enum facebook::react::EventPayloadType {
   PointerEvent,
   ScrollEvent,
@@ -1805,6 +1816,37 @@ struct facebook::react::DropShadowParams {
   public facebook::react::SharedColor color;
 }
 
+struct facebook::react::ElementStyleInputs {
+  public ElementStyleInputs() = default;
+  public ElementStyleInputs(const facebook::react::PropsParserContext& context, const facebook::react::ElementStyleInputs& source, const facebook::react::RawProps& rawProps);
+  public bool operator==(const facebook::react::ElementStyleInputs&) const = default;
+  public bool stateful;
+  public bool styled;
+  public folly::dynamic inlineStyle;
+  public folly::dynamic presentationalStyle;
+  public int64_t styleId;
+  public std::string tag;
+  public std::vector<std::pair<std::string, std::string>> attributes;
+  public std::vector<std::string> classes;
+  public uint8_t pseudo;
+  public uint8_t scrollPart;
+  public uint32_t states;
+  public void setProp(const facebook::react::PropsParserContext& context, facebook::react::RawPropsPropNameHash hash, const char* propName, const facebook::react::RawValue& value);
+}
+
+struct facebook::react::ElementStyleInputsProvider {
+  public virtual const facebook::react::ElementStyleInputs& elementStyleInputs() const = 0;
+  public virtual ~ElementStyleInputsProvider() = default;
+}
+
+struct facebook::react::EnvironmentValues {
+  public Float resolve(facebook::react::EnvironmentVariable variable) const;
+  public bool operator==(const facebook::react::EnvironmentValues& other) const = default;
+  public facebook::react::EdgeInsets safeAreaInsets;
+  public facebook::react::EnvironmentValues withSafeAreaInsets(const facebook::react::EdgeInsets& insets) const;
+  public uint32_t generation;
+}
+
 struct facebook::react::EventPayload {
   public EventPayload() = default;
   public EventPayload(const facebook::react::EventPayload&) = default;
@@ -1834,6 +1876,7 @@ struct facebook::react::LayoutContext {
   public Float fontSizeMultiplier;
   public Float pointScaleFactor;
   public bool swapLeftAndRightInRTL;
+  public facebook::react::EnvironmentValues environmentValues;
   public facebook::react::Point viewportOffset;
   public facebook::react::Size viewportSize;
   public std::vector<const facebook::react::LayoutableShadowNode*>* affectedNodes;
@@ -1866,6 +1909,11 @@ struct facebook::react::MarginValue {
   public Float value;
   public bool isPercentage;
   public bool operator==(const facebook::react::MarginValue& rhs) const noexcept = default;
+}
+
+struct facebook::react::NodeNameProvider {
+  public virtual std::string domNodeName() const = 0;
+  public virtual ~NodeNameProvider() = default;
 }
 
 struct facebook::react::Point {
@@ -2556,6 +2604,10 @@ struct facebook::react::Bridging<std::shared_ptr<T>, std::enable_if_t<std::is_ba
   public static facebook::jsi::Object toJs(facebook::jsi::Runtime& rt, std::shared_ptr<T> value);
   public static std::shared_ptr<T> fromJs(facebook::jsi::Runtime& rt, const facebook::jsi::Object& value);
 }
+
+
+std::vector<std::pair<std::string, std::string>> facebook::react::elementstyleinputs_detail::parseAttributes(const folly::dynamic& object);
+std::vector<std::string> facebook::react::elementstyleinputs_detail::splitClasses(const std::string& value);
 
 
 template <typename JSReturnT, typename ReturnT>

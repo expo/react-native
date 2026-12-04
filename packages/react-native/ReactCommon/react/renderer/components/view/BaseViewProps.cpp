@@ -333,7 +333,23 @@ BaseViewProps::BaseViewProps(
           rawProps,
           "removeClippedSubviews",
           sourceProps.removeClippedSubviews,
-          false)) {}
+          false)) {
+  const auto& source = sourceProps.elementStyleInputs();
+  ElementStyleInputs parsed{context, source, rawProps};
+  if (parsed.styled && !source.styled) {
+    hasAuthoredCSSViews.store(true, std::memory_order_release);
+  }
+  if (parsed == source) {
+    styleInputs = sourceProps.styleInputs;
+  } else {
+    styleInputs = std::make_shared<const ElementStyleInputs>(std::move(parsed));
+  }
+}
+
+const ElementStyleInputs& BaseViewProps::elementStyleInputs() const {
+  static const ElementStyleInputs empty;
+  return styleInputs != nullptr ? *styleInputs : empty;
+}
 
 #define VIEW_EVENT_CASE(eventType)                      \
   case CONSTEXPR_RAW_PROPS_KEY_HASH("on" #eventType): { \
@@ -361,6 +377,25 @@ void BaseViewProps::setProp(
   static auto defaults = BaseViewProps{};
 
   switch (hash) {
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("cssEngine"):
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("cssTag"):
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("cssClass"):
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("cssAttributes"):
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("cssStyle"):
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("cssInline"):
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("cssStates"):
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("cssStateful"):
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("cssPresentational"):
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("cssScroll"):
+    case CONSTEXPR_RAW_PROPS_KEY_HASH("cssPseudo"): {
+      auto parsed = std::make_shared<ElementStyleInputs>(elementStyleInputs());
+      parsed->setProp(context, hash, propName, value);
+      if (hash == CONSTEXPR_RAW_PROPS_KEY_HASH("cssEngine") && parsed->styled) {
+        hasAuthoredCSSViews.store(true, std::memory_order_release);
+      }
+      styleInputs = std::move(parsed);
+      return;
+    }
     RAW_SET_PROP_SWITCH_CASE_BASIC(opacity);
     RAW_SET_PROP_SWITCH_CASE_BASIC(backgroundColor);
     RAW_SET_PROP_SWITCH_CASE_BASIC(backgroundImage);

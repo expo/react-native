@@ -33,6 +33,7 @@ class CdpMetricsReporter;
 class CdpPerfIssuesReporter;
 class EventPerformanceLogger;
 class PerformanceEntryReporter;
+class StyleEngine;
 class ViewTransitionModule;
 
 /*
@@ -128,6 +129,7 @@ class Scheduler final : public UIManagerDelegate {
   SharedComponentDescriptorRegistry componentDescriptorRegistry_;
   RuntimeExecutor runtimeExecutor_;
   std::shared_ptr<UIManager> uiManager_;
+  std::shared_ptr<StyleEngine> styleEngine_;
 
   std::vector<std::shared_ptr<UIManagerCommitHook>> commitHooks_;
 
