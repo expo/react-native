@@ -90,7 +90,6 @@ const styles = stylex.create({
     },
   },
   checkmark: {
-    display: 'none',
     color: {
       default: colorVars['--color-on-accent'],
       // Forced colors (Windows High Contrast) does not reliably force an SVG
@@ -100,9 +99,6 @@ const styles = stylex.create({
       // indeterminate mark (WCAG 1.4.11).
       '@media (forced-colors: active)': 'CanvasText',
     },
-  },
-  checkmarkVisible: {
-    display: 'block',
   },
   indeterminateMark: {
     display: 'none',
@@ -219,25 +215,23 @@ export function CheckboxIndicator({
         children
       ) : (
         <>
-          <svg
-            viewBox="0 0 10 10"
-            {...mergeProps(
-              themeProps('checkbox-indicator-check', {size}),
-              stylex.props(
-                styles.checkmark,
-                checkmarkSizeStyles[size],
-                isChecked && styles.checkmarkVisible,
-              ),
-            )}>
-            <path
-              d="M8.5 2.5L4 7.5L1.5 5"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          {isChecked && (
+            <svg
+              viewBox="0 0 10 10"
+              {...mergeProps(
+                themeProps('checkbox-indicator-check', {size}),
+                stylex.props(styles.checkmark, checkmarkSizeStyles[size]),
+              )}>
+              <path
+                d="M8.5 2.5L4 7.5L1.5 5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          )}
           <span
             {...mergeProps(
               themeProps('checkbox-indicator-dash', {size}),

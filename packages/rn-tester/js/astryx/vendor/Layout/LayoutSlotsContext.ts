@@ -29,7 +29,7 @@ export interface LayoutSlots {
   hasStart: boolean;
   /** Whether an end panel is rendered */
   hasEnd: boolean;
-  /** Whether the layout aligns content to an explicit internal width */
+  /** Whether content needs a gutter to align to the layout's internal width */
   usesInternalContentWidth: boolean;
 }
 
