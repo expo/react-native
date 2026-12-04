@@ -216,6 +216,7 @@ const UNITLESS_PROPERTIES = new Set([
   'fontWeight',
   'animationIterationCount',
   'lineHeight',
+  'lineClamp',
 ]);
 
 // Properties passed through as React Native reads them, possibly renamed
@@ -333,7 +334,6 @@ const UNSUPPORTED = {
   hyphens: 'React Native text has no hyphenation control',
   imageRendering: 'React Native images choose their own resampling',
   inset: null,
-  lineClamp: 'use the numberOfLines prop of Text',
   maskImage: 'React Native has no masks',
   mask: 'React Native has no masks',
   maskSize: 'React Native has no masks',
@@ -436,6 +436,9 @@ function setPending(target, prop, factor) {
  * Returns false and reports when React Native cannot express it.
  */
 function lowerDeclaration(target, property, value, context) {
+  if (property === 'WebkitLineClamp') {
+    property = 'lineClamp';
+  }
   if (value === null) {
     // StyleX's `null` unsets the property; RN resets it to its default
     for (const prop of rnProps(property)) {
@@ -478,6 +481,9 @@ function lowerDeclaration(target, property, value, context) {
   if (/(?:calc|min|max|clamp)\(/i.test(text)) {
     const folded = foldMathFunctions(text, null);
     if (folded == null) {
+      if (text.includes('%') && LENGTH_PROPERTIES.has(property)) {
+        return lowerNativeExpression(target, property, text, context);
+      }
       context.report(
         `${property}: "${text}" mixes units React Native layout cannot combine`,
       );
@@ -829,6 +835,9 @@ function lowerString(target, property, text, context) {
       setStatic(target, names[1], justify);
       return true;
     }
+    case 'display':
+      setStatic(target, property, text === '-webkit-box' ? 'block' : text);
+      return true;
     case 'overflow':
     case 'overflowX':
     case 'overflowY': {
