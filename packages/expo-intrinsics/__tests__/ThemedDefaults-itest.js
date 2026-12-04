@@ -88,8 +88,7 @@ function uaStyleForButton(props: {[key: string]: unknown}): {
 } {
   const viewConfig: $FlowFixMe =
     ReactNativeViewConfigRegistry.get('element-button-box');
-  const uaStyle = viewConfig.uaStyle;
-  return typeof uaStyle === 'function' ? uaStyle(props) : uaStyle;
+  return viewConfig.resolveUAStyle(props);
 }
 
 describe('the user-agent sheet passes down symbolic colours', () => {
