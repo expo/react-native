@@ -60,7 +60,8 @@ class InlineContentShadowNode final
         // Content depends only on children (fixed at construction; state
         // clones keep them), the cascade, and the list marker — the clone
         // shares its source's memoized build until either changes.
-        cachedContent_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).cachedContent_)
+        cachedContent_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).cachedContent_),
+        listMarker_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).listMarker_)
   {
   }
 
