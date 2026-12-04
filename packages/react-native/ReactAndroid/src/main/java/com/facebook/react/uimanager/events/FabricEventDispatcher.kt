@@ -13,6 +13,7 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactSoftExceptionLogger
 import com.facebook.react.bridge.UiThreadUtil
 import com.facebook.react.common.annotations.UnstableReactNativeAPI
+import com.facebook.react.fabric.events.FabricEventEmitter
 import com.facebook.react.internal.featureflags.ReactNativeFeatureFlags
 import com.facebook.react.modules.core.ReactChoreographer
 import com.facebook.react.uimanager.UIManagerHelper
@@ -40,6 +41,17 @@ internal class FabricEventDispatcher(
 
   init {
     reactContext.addLifecycleEventListener(this)
+  }
+
+  fun dispatchNativePointer(
+      surfaceId: Int,
+      type: String,
+      pointerId: Int,
+      directTouch: Boolean,
+      hitPath: IntArray,
+  ) {
+    (eventEmitter as? FabricEventEmitter)
+        ?.dispatchNativePointer(surfaceId, type, pointerId, directTouch, hitPath)
   }
 
   override fun dispatchEvent(event: Event<*>) {

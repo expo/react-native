@@ -31,7 +31,9 @@
 #include <atomic>
 #include <mutex>
 #include <shared_mutex>
+#include <span>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -62,6 +64,24 @@ class UIManager final : public ShadowTreeDelegate,
    */
   bool setPropsHook(std::shared_ptr<UIManagerPropsHook> hook);
   std::shared_ptr<UIManagerPropsHook> getPropsHook() const;
+
+  /*
+   * A pointer event the platform delivers to native listeners whether or not
+   * JavaScript listens for it (Android's hover). `path` holds the views under
+   * the pointer, from the hit view up; it is valid only during the call.
+   */
+  struct NativePointerEvent {
+    SurfaceId surfaceId;
+    std::string_view type;
+    int pointerId;
+    // Whether a finger made it, rather than a mouse or a pen
+    bool directTouch;
+    std::span<const Tag> path;
+  };
+  using NativePointerListener = std::function<void(const NativePointerEvent &event)>;
+  // Listeners run without a lock held, in the order they were added
+  void addNativePointerListener(NativePointerListener listener);
+  void dispatchNativePointer(const NativePointerEvent &event) const;
 
   void setComponentDescriptorRegistry(const SharedComponentDescriptorRegistry &componentDescriptorRegistry);
 
@@ -261,6 +281,12 @@ class UIManager final : public ShadowTreeDelegate,
   std::atomic<UIManagerPropsHook *> propsHook_{nullptr};
   std::shared_ptr<UIManagerPropsHook> propsHookOwner_;
   mutable std::mutex propsHookMutex_;
+  // Replaced, never changed, so listeners run without the lock; each listener
+  // is shared by the lists, never copied
+  using NativePointerListeners =
+      std::vector<std::shared_ptr<const NativePointerListener>>;
+  std::shared_ptr<const NativePointerListeners> nativePointerListeners_;
+  mutable std::shared_mutex nativePointerListenersMutex_;
 
   friend class UIManagerBinding;
   friend class Scheduler;
