@@ -20,6 +20,7 @@ import resetCss from '@astryxdesign/core/reset.css';
 import {Theme} from '@astryxdesign/core/theme';
 import {neutralTheme} from '@astryxdesign/theme-neutral/built';
 import themeCss from '@astryxdesign/theme-neutral/theme.css';
+import * as stylex from '@stylexjs/stylex';
 import * as React from 'react';
 import {useColorScheme, useWindowDimensions} from 'react-native';
 
@@ -130,6 +131,7 @@ function AstryxHost({
       <PageViewportContext.Provider value={pageViewport}>
         <ScrollSafeAreaContext value={scrollSafeArea ?? NO_SCROLL_SAFE_AREA}>
           <div
+            {...stylex.props(nativeTheme.tokens)}
             ref={surfaceRef}
             data-astryx-viewport="true"
             experimental_environmentSafeAreaInsets={viewport?.safeAreaInsets}
@@ -189,6 +191,8 @@ installStylesheet(resetCss);
 // consumer to import rather than injecting at runtime
 installStylesheet(themeCss);
 
+const nativeTheme = stylex.create({tokens: neutralTheme.tokens});
+
 // The docsite's `.viewport > :first-child` rule: a page's root is the
 // viewport's height, so a `Layout` of height "fill" can be the viewport. Where
 // the surface is a flex column of the viewport's minimum height (a template
@@ -203,5 +207,9 @@ installStylesheet(`
   min-height: 100%;
   flex-grow: 1;
   flex-shrink: 0;
+}
+
+[data-astryx-viewport] .astryx-app-shell > a[href="#astryx-app-shell-main"]:not(:focus) {
+  opacity: 0;
 }
 `);
