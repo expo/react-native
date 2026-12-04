@@ -153,4 +153,32 @@ TEST_F(DifferentiatorUnflattenTest, updateMutationHasCorrectParentTag) {
   });
 }
 
+TEST(DifferentiatorMutationTest, mountsAndUnmountsMixedSubtree) {
+  auto concrete = std::make_shared<ViewProps>();
+  concrete->nativeId = "concrete";
+  std::shared_ptr<RootShadowNode> root;
+  auto builder = simpleComponentBuilder();
+  builder.build(
+      Element<RootShadowNode>().tag(1).reference(root).children({
+          Element<ViewShadowNode>().tag(2).props(concrete).children({
+              Element<ViewShadowNode>().tag(3).children({
+                  Element<ViewShadowNode>().tag(4).props(concrete),
+                  Element<ViewShadowNode>().tag(5).props(concrete),
+              }),
+          }),
+          Element<ViewShadowNode>().tag(6).props(concrete),
+      }));
+  root->layoutIfNeeded();
+  auto emptyChildren =
+      std::make_shared<const std::vector<std::shared_ptr<const ShadowNode>>>();
+  auto empty = static_cast<const ShadowNode&>(*root).clone(
+      ShadowNodeFragment{.children = emptyChildren});
+
+  auto mountingTree = buildStubViewTreeWithoutUsingDifferentiator(*empty);
+  mountingTree.mutate(calculateShadowViewMutations(*empty, *root));
+  EXPECT_EQ(mountingTree, buildStubViewTreeWithoutUsingDifferentiator(*root));
+  mountingTree.mutate(calculateShadowViewMutations(*root, *empty));
+  EXPECT_EQ(mountingTree, buildStubViewTreeWithoutUsingDifferentiator(*empty));
+}
+
 } // namespace facebook::react
