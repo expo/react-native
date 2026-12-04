@@ -42,6 +42,7 @@ import {
   fontWeightVars,
 } from '../theme/tokens.stylex';
 import {BreadcrumbContext, type BreadcrumbsVariant} from './Breadcrumbs';
+import {breadcrumbItemMarker} from './breadcrumb.markers.stylex';
 import {useLinkComponent} from '../Link/useLinkComponent';
 import type {LinkComponentType} from '../Link/types';
 import {mergeProps, rtlStyles} from '../utils';
@@ -138,10 +139,6 @@ const itemStyles = stylex.create({
     alignItems: 'center',
     gap: spacingVars['--spacing-1'],
     margin: 0,
-    '--separator-display': {
-      default: 'flex',
-      ':first-child': 'none',
-    },
   },
   defaultSize: {
     fontSize: typeScaleVars['--text-body-size'],
@@ -216,7 +213,10 @@ const itemStyles = stylex.create({
     fontSize: typeScaleVars['--text-supporting-size'],
   },
   separator: {
-    display: 'var(--separator-display)',
+    display: {
+      default: 'flex',
+      [stylex.when.ancestor(':first-child', breadcrumbItemMarker)]: 'none',
+    },
     alignItems: 'center',
     color: colorVars['--color-text-secondary'],
     paddingBlock: spacingVars['--spacing-1'],
@@ -380,6 +380,7 @@ export function BreadcrumbItem({
           themeProps('breadcrumb-item', {variant: ctx.variant}),
           stylex.props(
             itemStyles.root,
+            breadcrumbItemMarker,
             isSupporting ? itemStyles.supportingSize : itemStyles.defaultSize,
             xstyle,
           ),
@@ -426,6 +427,7 @@ export function BreadcrumbItem({
         themeProps('breadcrumb-item', {variant: ctx.variant}),
         stylex.props(
           itemStyles.root,
+          breadcrumbItemMarker,
           isSupporting ? itemStyles.supportingSize : itemStyles.defaultSize,
           xstyle,
         ),
