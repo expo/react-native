@@ -127,10 +127,20 @@ void HostPlatformViewProps::setProp(
     RawPropsPropNameHash hash,
     const char* propName,
     const RawValue& value) {
+  setViewProp(context, hash, propName, value, /*parseInheritedTextProps*/ true);
+}
+
+void HostPlatformViewProps::setViewProp(
+    const PropsParserContext& context,
+    RawPropsPropNameHash hash,
+    const char* propName,
+    const RawValue& value,
+    bool parseInheritedTextProps) {
   // All Props structs setProp methods must always, unconditionally,
   // call all super::setProp methods, since multiple structs may
   // reuse the same values.
-  BaseViewProps::setProp(context, hash, propName, value);
+  BaseViewProps::setViewProp(
+      context, hash, propName, value, parseInheritedTextProps);
 
   static auto defaults = HostPlatformViewProps{};
 

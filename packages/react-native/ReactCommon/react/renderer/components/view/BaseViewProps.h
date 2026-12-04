@@ -54,6 +54,14 @@ class BaseViewProps : public YogaStylableProps, public AccessibilityProps {
   void
   setProp(const PropsParserContext &context, RawPropsPropNameHash hash, const char *propName, const RawValue &value);
 
+ protected:
+  void setViewProp(
+      const PropsParserContext &context,
+      RawPropsPropNameHash hash,
+      const char *propName,
+      const RawValue &value,
+      bool parseInheritedTextProps);
+
  private:
   // Tag for the delegated constructor below. The public constructor reads
   // `enableStringChildren` ONCE and forwards the answer; this one takes it as

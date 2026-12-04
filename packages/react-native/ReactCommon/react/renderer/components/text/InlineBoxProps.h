@@ -11,7 +11,9 @@
 #include <react/renderer/core/LayoutPrimitives.h>
 #include <react/renderer/core/PropsParserContext.h>
 #include <react/renderer/core/RawProps.h>
+#include <react/renderer/core/RawPropsPrimitives.h>
 #include <react/renderer/graphics/Color.h>
+#include <memory>
 #include <optional>
 
 namespace facebook::react {
@@ -83,7 +85,20 @@ struct InlineBoxProps {
     return ltr.isEmpty();
   }
 
-  bool operator==(const InlineBoxProps &rhs) const = default;
+  struct AuthoredEdges;
+
+  void setProp(const PropsParserContext &context, RawPropsPropNameHash hash, const RawValue &value);
+
+  bool operator==(const InlineBoxProps &rhs) const
+  {
+    return ltr == rhs.ltr && rtlMarginLeft == rhs.rtlMarginLeft && rtlMarginRight == rhs.rtlMarginRight &&
+        rtlPaddingLeft == rhs.rtlPaddingLeft && rtlPaddingRight == rhs.rtlPaddingRight;
+  }
+
+ private:
+  // Allocated only when an inline box edge shorthand/longhand is updated via
+  // `setProp`, so logical/physical precedence is independent of property order.
+  std::shared_ptr<const AuthoredEdges> authored_{};
 };
 
 /*
