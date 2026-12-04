@@ -55,7 +55,6 @@ jest.mock(
   },
   {virtual: true},
 );
-jest.mock('@astryxdesign/core/Grid', () => ({Grid: 'Grid'}), {virtual: true});
 jest.mock('@astryxdesign/core/Layout', () => ({VStack: 'VStack'}), {
   virtual: true,
 });
@@ -109,6 +108,12 @@ it('launches into the gallery and retains its tiles while native panes change', 
     expect(root.root.findAllByType('EmptyState')).toHaveLength(0);
   }
   expect(mockTileMounts).toBe(2);
+  const grid = () =>
+    root.root.find(
+      node => node.type === 'div' && node.props.style?.display === 'grid',
+    );
+  const unfoldedTracks = grid().props.style.gridTemplateColumns;
+  expect(unfoldedTracks).toMatch(/^repeat\(/);
   act(() =>
     onModeChange({
       nativeEvent: {
@@ -119,16 +124,14 @@ it('launches into the gallery and retains its tiles while native panes change', 
       },
     }),
   );
-  expect(
-    root.root.findByType('Grid').props.style.gridTemplateColumns,
-  ).toBeDefined();
+  expect(grid().props.style.gridTemplateColumns).not.toBe(unfoldedTracks);
   expect(root.root.findAllByType('Tile')).toHaveLength(2);
   act(() =>
     onModeChange({
       nativeEvent: {horizontalSizeClass: 'regular', galleryFold: false},
     }),
   );
-  expect(root.root.findByType('Grid').props.style).toBeUndefined();
+  expect(grid().props.style.gridTemplateColumns).toBe(unfoldedTracks);
   expect(mockTileMounts).toBe(2);
   act(() => root.unmount());
 });
