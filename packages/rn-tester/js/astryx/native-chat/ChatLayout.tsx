@@ -78,6 +78,7 @@ const SCROLL_BUTTON_ROW = {
   bottom: '100%',
   left: 0,
   right: 0,
+  paddingBottom: 4,
   pointerEvents: 'none',
 } as const;
 // =============================================================================
