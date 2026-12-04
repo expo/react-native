@@ -66,7 +66,6 @@ test('the Kanban task lanes have space below the toolbar', () => {
 });
 
 test('the order actions fit on the heading row at 402 points', () => {
-  (globalThis as $FlowFixMe).Intl ??= {};
   const root = Fantom.createRoot({viewportWidth: 402, viewportHeight: 758});
   const screen = React.createRef<$FlowFixMe>();
   try {
