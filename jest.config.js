@@ -55,7 +55,7 @@ module.exports = {
   },
   setupFiles: [
     './packages/jest-preset/jest/local-setup.js',
-    './jest/linked-packages-setup.js',
+    './jest/stylex-setup.js',
   ],
   fakeTimers: {
     enableGlobally: true,

@@ -7,13 +7,10 @@
 
 const path = require('node:path');
 
-// Drops React Native's deep-import warning for the StyleX package linked into
-// node_modules: Babel sees the link's real path, outside node_modules, as the
-// app's own code, while an installed copy is a dependency, which never warns
-const LINKED_PACKAGE =
+// The StyleX workspace uses React Native internals directly.
+const STYLEX_SOURCE =
   path.join(
-    path.dirname(require.resolve('@react-native/stylex/package.json')),
-    'src',
+    __dirname, '../packages/react-native-stylex/src',
   ) + path.sep;
 const warn = console.warn.bind(console);
 // $FlowFixMe[cannot-write]
@@ -22,7 +19,7 @@ console.warn = (...args /*: Array<unknown> */) => {
   if (
     typeof message === 'string' &&
     message.startsWith("Deep imports from the 'react-native' package") &&
-    message.includes(LINKED_PACKAGE)
+    message.includes(STYLEX_SOURCE)
   ) {
     return;
   }
