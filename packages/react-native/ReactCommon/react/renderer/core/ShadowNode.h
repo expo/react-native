@@ -266,6 +266,7 @@ class ShadowNode : public Sealable, public DebugStringConvertible, public jsi::N
 
  private:
   friend ShadowNodeFamily;
+  friend class UIManager;
 
   /*
    * Clones the list of children (and creates a new `shared_ptr` to it) if

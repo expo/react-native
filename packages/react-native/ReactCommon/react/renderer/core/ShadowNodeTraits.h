@@ -22,7 +22,7 @@ class ShadowNodeTraits {
  public:
   /*
    * Underlying type for the traits.
-   * The first 23 bits are reserved for Core.
+   * The first 27 bits are reserved for Core.
    */
   enum Trait : int32_t {
     None = 0,
@@ -178,6 +178,10 @@ class ShadowNodeTraits {
     // it into the surrounding inline flow. Raw NativeVirtualText and inline
     // intrinsics (<span>, <b>, ...) leave this unset and stay inline.
     BlockifiedText = 1 << 25,
+
+    // UIManager's props hook took part in the node's props
+    // (`UIManagerPropsHook::didMakeNode`).
+    PropsHook = 1 << 26,
   };
 
   /*

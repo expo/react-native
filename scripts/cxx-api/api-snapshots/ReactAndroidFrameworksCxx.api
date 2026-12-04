@@ -4155,6 +4155,8 @@ class facebook::react::RawProps {
   public RawProps(facebook::jsi::Runtime& runtime, const facebook::jsi::Value& value) noexcept;
   public RawProps(facebook::react::RawProps&& other) noexcept = default;
   public RawProps(folly::dynamic dynamic) noexcept;
+  public bool has(const char* name) const;
+  public bool hasOnly(const char* name) const;
   public bool hasUnparsedKeys() const noexcept;
   public bool isEmpty() const noexcept;
   public const facebook::react::RawValue* at(const char* name, const char* prefix, const char* suffix) const noexcept;
@@ -4165,7 +4167,12 @@ class facebook::react::RawProps {
   public facebook::react::RawProps& operator=(facebook::react::RawProps&& other) noexcept = delete;
   public folly::dynamic toDynamic(const std::function<bool(const std::string&)>& filterObjectKeys = nullptr) const;
   public operator folly::dynamic() const;
+  public std::optional<facebook::react::RawValue> findUnparsed(const char* name) const;
+  public void defaults(folly::dynamic values) noexcept;
+  public void overlay(folly::dynamic values) noexcept;
   public void parse(const facebook::react::RawPropsParser& parser) noexcept;
+  public void style(folly::dynamic values, bool add, std::shared_ptr<folly::dynamic> shadowed) noexcept;
+  public void underlay(folly::dynamic values) noexcept;
   template <typename Fn>
   public void forEachItem(Fn fn) const;
 }
@@ -4596,6 +4603,7 @@ enum facebook::react::ShadowNodeTraits::Trait : int32_t {
   LeafYogaNode,
   MeasurableYogaNode,
   None,
+  PropsHook,
   ResolvesRelativeLength,
   RootNodeKind,
   SubtreeHasCascadeDependents,
@@ -5141,8 +5149,9 @@ class facebook::react::UIConstantsProviderBinding : public facebook::jni::JavaCl
   public static void registerNatives();
 }
 
-class facebook::react::UIManager : public facebook::react::ShadowTreeDelegate {
+class facebook::react::UIManager : public facebook::react::ShadowTreeDelegate, public std::enable_shared_from_this<facebook::react::UIManager> {
   public UIManager(const facebook::react::RuntimeExecutor& runtimeExecutor, std::shared_ptr<const facebook::react::ContextContainer> contextContainer);
+  public bool setPropsHook(std::shared_ptr<facebook::react::UIManagerPropsHook> hook);
   public const facebook::react::ShadowTreeRegistry& getShadowTreeRegistry() const;
   public facebook::react::LayoutMetrics getRelativeLayoutMetrics(const facebook::react::ShadowNode& shadowNode, const facebook::react::ShadowNode* ancestorShadowNode, facebook::react::LayoutableShadowNode::LayoutInspectingPolicy policy) const;
   public facebook::react::ShadowTree::Unique stopSurface(facebook::react::SurfaceId surfaceId) const;
@@ -5156,6 +5165,7 @@ class facebook::react::UIManager : public facebook::react::ShadowTreeDelegate {
   public std::shared_ptr<facebook::react::ShadowNode> cloneNode(const facebook::react::ShadowNode& shadowNode, const std::shared_ptr<const std::vector<std::shared_ptr<const facebook::react::ShadowNode>>>& children, facebook::react::RawProps rawProps) const;
   public std::shared_ptr<facebook::react::ShadowNode> createNode(facebook::react::Tag tag, const std::string& componentName, facebook::react::SurfaceId surfaceId, facebook::react::RawProps props, facebook::react::InstanceHandle::Shared instanceHandle) const;
   public std::shared_ptr<facebook::react::ShadowNode> createTextNode(facebook::react::Tag tag, const std::string& text, facebook::react::SurfaceId surfaceId, facebook::react::InstanceHandle::Shared instanceHandle) const;
+  public std::shared_ptr<facebook::react::UIManagerPropsHook> getPropsHook() const;
   public virtual facebook::react::RootShadowNode::Unshared shadowTreeWillCommit(const facebook::react::ShadowTree& shadowTree, const facebook::react::RootShadowNode::Shared& oldRootShadowNode, const facebook::react::RootShadowNode::Unshared& newRootShadowNode, const facebook::react::ShadowTree::CommitOptions& commitOptions) const override;
   public virtual void shadowTreeDidCommit(const facebook::react::ShadowTree& shadowTree, const facebook::react::RootShadowNode::Shared& rootShadowNode, const std::vector<const facebook::react::LayoutableShadowNode*>& affectedLayoutableNodes) const noexcept override;
   public virtual void shadowTreeDidFinishReactCommit(const facebook::react::ShadowTree& shadowTree) const override;
@@ -5268,6 +5278,34 @@ class facebook::react::UIManagerNativeAnimatedDelegate {
 class facebook::react::UIManagerNativeAnimatedDelegateImpl : public facebook::react::UIManagerNativeAnimatedDelegate {
   public UIManagerNativeAnimatedDelegateImpl(std::weak_ptr<facebook::react::NativeAnimatedNodesManager> manager);
   public virtual void runAnimationFrame() override;
+}
+
+class facebook::react::UIManagerPropsHook {
+  public using State = std::shared_ptr<void>;
+  public virtual bool didMakeNode(const facebook::react::ShadowNode& node, const facebook::react::UIManagerPropsHook::State& state) noexcept = 0;
+  public virtual facebook::react::UIManagerPropsHook::Plan willMakeProps(const facebook::react::UIManagerPropsHook::Request& request) noexcept = 0;
+  public virtual ~UIManagerPropsHook() noexcept = default;
+}
+
+enum facebook::react::UIManagerPropsHook::Operation {
+  Clone,
+  Create,
+  Write,
+}
+
+struct facebook::react::UIManagerPropsHook::Plan {
+  public facebook::react::Props::Shared base;
+  public facebook::react::Props::Shared props;
+  public facebook::react::UIManagerPropsHook::State state;
+}
+
+struct facebook::react::UIManagerPropsHook::Request {
+  public const facebook::react::ComponentDescriptor& componentDescriptor;
+  public const facebook::react::Props::Shared& base;
+  public const facebook::react::PropsParserContext& context;
+  public const facebook::react::ShadowNode* source;
+  public facebook::react::RawProps& rawProps;
+  public facebook::react::UIManagerPropsHook::Operation operation;
 }
 
 class facebook::react::UIManagerViewTransitionDelegate {
