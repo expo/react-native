@@ -2218,7 +2218,7 @@ export default function CanvasEditor() {
                                         textWrap="balance"
                                         style={{
                                           fontSize: headline.size ?? 0,
-                                          maxWidth: FRAME.width,
+                                          width: headline.width,
                                         }}
                                         xstyle={[
                                           styles.type(
