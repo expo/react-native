@@ -61,6 +61,7 @@ const styles = stylex.create({
   // `inline-flex` to get one would cost the icon its centring. The label is a
   // flex item, so it needs its own `minWidth: 0` for the same reason as above.
   label: {
+    display: 'block',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     minWidth: 0,
