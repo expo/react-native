@@ -20,6 +20,7 @@ module.exports = {
     // Astryx's dependency `intl-messageformat` ships static class blocks, which
     // React Native's preset does not transform
     '@babel/plugin-transform-class-static-block',
+    '@react-native/stylex/babel',
   ],
   overrides: [
     {
@@ -30,7 +31,6 @@ module.exports = {
       test: [
         path.join(__dirname, 'js', 'astryx'),
         path.join(__dirname, 'js', 'examples', 'Astryx'),
-        path.join(__dirname, 'js', 'shadcn'),
       ],
       plugins: [
         [

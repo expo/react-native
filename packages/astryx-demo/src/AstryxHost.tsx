@@ -13,7 +13,7 @@ import {
   VIEWPORT_INLINE_SIZE,
   installStylesheet,
 } from '../../rn-tester/js/astryx/css';
-import ScrollSafeAreaContext from '../../rn-tester/js/astryx/native-css/ScrollSafeArea';
+import ScrollSafeAreaContext from '../../rn-tester/js/astryx/ScrollSafeArea';
 import {PageViewportContext} from '../../rn-tester/js/astryx/overlay/TopLayerElement';
 import type {PageViewport} from '../../expo-intrinsics/src/NativePageScroll';
 import resetCss from '@astryxdesign/core/reset.css';

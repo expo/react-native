@@ -11,6 +11,7 @@
 'use strict';
 
 import type {ElementDescriptor} from './css';
+import type {ScrollViewInstance} from 'react-native';
 import type {ElementRecord} from './elementRegistry';
 import type ReadOnlyElement from 'react-native/src/private/webapis/dom/nodes/ReadOnlyElement';
 import type ReadOnlyNode from 'react-native/src/private/webapis/dom/nodes/ReadOnlyNode';

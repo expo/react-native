@@ -10,6 +10,8 @@
 
 'use strict';
 
+const {withLinkedStyleX} = require('../rn-tester/stylex-metro');
+
 const {getDefaultConfig} = require('@react-native/metro-config');
 const {mergeConfig} = require('metro-config');
 const fs = require('node:fs');
@@ -192,12 +194,6 @@ const config = {
       }
       // The vendored Astryx sources import '@stylexjs/stylex' verbatim; resolve
       // it to the RN StyleX runtime so they run unmodified
-      if (moduleName === '@stylexjs/stylex') {
-        return {
-          type: 'sourceFile',
-          filePath: path.join(astryx, 'stylex-rn.js'),
-        };
-      }
       // The templates import `@astryxdesign/core` and `@astryxdesign/core/<Component>`;
       // both resolve into the vendored slice (`index.ts` is its barrel)
       if (moduleName === '@astryxdesign/core') {
@@ -316,7 +312,7 @@ const config = {
         ) {
           return {
             type: 'sourceFile',
-            filePath: path.join(astryx, 'native-css/useMediaQuery.js'),
+            filePath: path.join(astryx, 'overlay/useDocumentMediaQuery.js'),
           };
         }
         return resolved;
@@ -326,4 +322,4 @@ const config = {
   },
 };
 
-module.exports = mergeConfig(getDefaultConfig(repoRoot), config);
+module.exports = withLinkedStyleX(mergeConfig(getDefaultConfig(repoRoot), config));
