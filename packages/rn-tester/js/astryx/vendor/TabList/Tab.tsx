@@ -134,6 +134,7 @@ const styles = stylex.create({
     transitionTimingFunction: easeVars['--ease-standard'],
   },
   hoverBg: {
+    display: 'block',
     position: 'absolute',
     inset: 0,
     margin: 'auto',
@@ -183,6 +184,7 @@ const styles = stylex.create({
     fontWeight: fontWeightVars['--font-weight-semibold'],
   },
   indicator: {
+    display: 'block',
     position: 'absolute',
     // Sits on the tab's bottom edge by default (-1px). When the tab strip
     // reserves space for a divider rail — TabList `hasDivider` or a Toolbar
