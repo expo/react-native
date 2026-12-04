@@ -23,6 +23,7 @@ const rnTesterConfig = getDefaultConfig(
 );
 
 const cwd = process.cwd();
+const astryx = path.resolve(__dirname, '../../../packages/rn-tester/js/astryx');
 const JS_DIR =
   process.env.JS_DIR != null ? path.resolve(cwd, process.env.JS_DIR) : null;
 const NODE_MODULES = path.sep + 'node_modules' + path.sep;
@@ -92,19 +93,24 @@ const resolvedConfig /*: ConfigT */ = {
       ) {
         return {
           type: 'sourceFile',
-          filePath: path.resolve(
-            __dirname,
-            '../../../packages/rn-tester/js/astryx/jsx-runtime.js',
-          ),
+          filePath: path.join(astryx, 'jsx-runtime.js'),
+        };
+      }
+      if (
+        moduleName === 'react' &&
+        context.originModulePath.startsWith(
+          path.join(astryx, 'vendor') + path.sep,
+        )
+      ) {
+        return {
+          type: 'sourceFile',
+          filePath: path.join(astryx, 'react-with-runtime.js'),
         };
       }
       if (moduleName === 'react-dom' || moduleName === 'react-dom/client') {
         return {
           type: 'sourceFile',
-          filePath: path.resolve(
-            __dirname,
-            '../../../packages/rn-tester/js/astryx/react-dom-shim.js',
-          ),
+          filePath: path.join(astryx, 'react-dom-shim.js'),
         };
       }
       return (resolveStyleX ?? context.resolveRequest)(
