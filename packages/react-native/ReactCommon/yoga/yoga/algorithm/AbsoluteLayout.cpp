@@ -607,24 +607,24 @@ bool layoutAbsoluteDescendants(
           currentNodeTopOffsetFromContainingBlock +
           child->getLayout().position(PhysicalEdge::Top);
 
-      hasNewLayout = layoutAbsoluteDescendants(
-                         containingNode,
-                         child,
-                         widthSizingMode,
-                         childDirection,
-                         layoutMarkerData,
-                         currentDepth + 1,
-                         generationCount,
-                         childLeftOffsetFromContainingBlock,
-                         childTopOffsetFromContainingBlock,
-                         containingNodeAvailableInnerWidth,
-                         containingNodeAvailableInnerHeight) ||
-          hasNewLayout;
+      const bool childHasNewLayout = layoutAbsoluteDescendants(
+          containingNode,
+          child,
+          widthSizingMode,
+          childDirection,
+          layoutMarkerData,
+          currentDepth + 1,
+          generationCount,
+          childLeftOffsetFromContainingBlock,
+          childTopOffsetFromContainingBlock,
+          containingNodeAvailableInnerWidth,
+          containingNodeAvailableInnerHeight);
 
       cleanupContentsNodesRecursively(
-          child, /* didPerformLayout */ hasNewLayout);
-      if (hasNewLayout) {
-        child->setHasNewLayout(hasNewLayout);
+          child, /* didPerformLayout */ childHasNewLayout);
+      if (childHasNewLayout) {
+        child->setHasNewLayout(true);
+        hasNewLayout = true;
       }
     }
   }

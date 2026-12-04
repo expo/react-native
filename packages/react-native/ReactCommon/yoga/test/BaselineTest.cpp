@@ -15,6 +15,7 @@
 #include <vector>
 
 #include <yoga/Yoga.h>
+#include <yoga/algorithm/AbsoluteLayout.h>
 #include <yoga/algorithm/Baseline.h>
 #include <yoga/enums/Align.h>
 #include <yoga/enums/Dimension.h>
@@ -46,6 +47,72 @@ TEST(ConfigTest, defaultConfigIsConstexpr) {
 void setMeasuredSize(Node& node, float width, float height) {
   node.setLayoutMeasuredDimension(width, Dimension::Width);
   node.setLayoutMeasuredDimension(height, Dimension::Height);
+}
+
+TEST(AbsoluteLayoutTest, leavesUnlaidStaticSiblingDirty) {
+  Node root;
+  Node positioned;
+  Node sibling;
+  setMeasuredSize(root, 100.0f, 100.0f);
+  positioned.style().setPositionType(PositionType::Absolute);
+  positioned.style().setDimension(
+      Dimension::Width, StyleSizeLength::points(10));
+  positioned.style().setDimension(
+      Dimension::Height, StyleSizeLength::points(10));
+  positioned.setOwner(&root);
+  positioned.setHasNewLayout(false);
+  sibling.style().setPositionType(PositionType::Static);
+  sibling.setOwner(&root);
+  sibling.setDirty(true);
+  sibling.setHasNewLayout(false);
+  root.setChildren({&positioned, &sibling});
+
+  LayoutData layoutData{};
+  EXPECT_TRUE(layoutAbsoluteDescendants(
+      &root,
+      &root,
+      SizingMode::StretchFit,
+      Direction::LTR,
+      layoutData,
+      1,
+      1,
+      0,
+      0,
+      100,
+      100));
+  EXPECT_TRUE(positioned.getHasNewLayout());
+  EXPECT_TRUE(sibling.isDirty());
+  EXPECT_FALSE(sibling.getHasNewLayout());
+}
+
+TEST(GridLayoutTest, clearsHiddenChildUnderStaticGrid) {
+  for (const auto display : {YGDisplayGrid, YGDisplayGridLanes}) {
+    SCOPED_TRACE(static_cast<int>(display));
+    Node root;
+    Node grid;
+    Node visible;
+    Node hidden;
+    YGNodeStyleSetPositionType(&grid, YGPositionTypeStatic);
+    YGNodeStyleSetDisplay(&grid, display);
+    YGNodeStyleSetWidth(&visible, 20);
+    YGNodeStyleSetHeight(&visible, 20);
+    YGNodeStyleSetWidth(&hidden, 40);
+    YGNodeStyleSetHeight(&hidden, 40);
+    YGNodeInsertChild(&root, &grid, 0);
+    YGNodeInsertChild(&grid, &visible, 0);
+    YGNodeInsertChild(&grid, &hidden, 1);
+    YGNodeCalculateLayout(&root, 100, 100, YGDirectionLTR);
+    ASSERT_EQ(YGNodeLayoutGetWidth(&hidden), 40);
+
+    hidden.setHasNewLayout(false);
+    YGNodeStyleSetDisplay(&hidden, YGDisplayNone);
+    YGNodeCalculateLayout(&root, 100, 100, YGDirectionLTR);
+
+    EXPECT_EQ(YGNodeLayoutGetWidth(&hidden), 0);
+    EXPECT_EQ(YGNodeLayoutGetHeight(&hidden), 0);
+    EXPECT_TRUE(hidden.getHasNewLayout());
+    EXPECT_FALSE(hidden.isDirty());
+  }
 }
 
 float baselineFromContext(
