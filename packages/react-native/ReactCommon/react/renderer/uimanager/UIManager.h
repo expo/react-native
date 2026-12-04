@@ -26,9 +26,9 @@
 #include <react/renderer/uimanager/UIManagerNativeAnimatedDelegate.h>
 #include <react/renderer/uimanager/UIManagerViewTransitionDelegate.h>
 #include <react/renderer/uimanager/primitives.h>
+#include <atomic>
 #include <functional>
 #include <memory>
-#include <atomic>
 #include <mutex>
 #include <shared_mutex>
 #include <span>
@@ -49,8 +49,7 @@ class UIManagerMountHook;
 
 class UIManagerPropsHook;
 
-class UIManager final : public ShadowTreeDelegate,
-                        public std::enable_shared_from_this<UIManager> {
+class UIManager final : public ShadowTreeDelegate, public std::enable_shared_from_this<UIManager> {
  public:
   UIManager(const RuntimeExecutor &runtimeExecutor, std::shared_ptr<const ContextContainer> contextContainer);
 
@@ -290,7 +289,7 @@ class UIManager final : public ShadowTreeDelegate,
   void addSurfaceStopListener(SurfaceStopListener listener);
 
  private:
-  void registerSurface(ShadowTree::Unique&& shadowTree) const;
+  void registerSurface(ShadowTree::Unique &&shadowTree) const;
   // `SurfaceHandler::stop` calls it, outside its lock
   void notifySurfaceStopListeners(const ShadowTree &shadowTree) const;
   using SurfaceStopListeners = std::vector<std::shared_ptr<const SurfaceStopListener>>;
@@ -304,8 +303,7 @@ class UIManager final : public ShadowTreeDelegate,
   mutable std::mutex propsHookMutex_;
   // Replaced, never changed, so listeners run without the lock; each listener
   // is shared by the lists, never copied
-  using NativePointerListeners =
-      std::vector<std::shared_ptr<const NativePointerListener>>;
+  using NativePointerListeners = std::vector<std::shared_ptr<const NativePointerListener>>;
   std::shared_ptr<const NativePointerListeners> nativePointerListeners_;
   mutable std::shared_mutex nativePointerListenersMutex_;
 

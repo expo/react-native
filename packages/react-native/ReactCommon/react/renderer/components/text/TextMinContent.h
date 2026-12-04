@@ -32,11 +32,12 @@ namespace facebook::react {
  * longest are measured alone. Nothing when the run has no text.
  */
 inline std::optional<Size> measureTextMinContent(
-    const TextLayoutManager& textLayoutManager,
-    const AttributedString& attributedString,
-    const ParagraphAttributes& paragraphAttributes,
-    const TextLayoutContext& textLayoutContext,
-    const LayoutConstraints& layoutConstraints) {
+    const TextLayoutManager &textLayoutManager,
+    const AttributedString &attributedString,
+    const ParagraphAttributes &paragraphAttributes,
+    const TextLayoutContext &textLayoutContext,
+    const LayoutConstraints &layoutConstraints)
+{
   if (attributedString.isEmpty()) {
     return std::nullopt;
   }
@@ -47,15 +48,9 @@ inline std::optional<Size> measureTextMinContent(
   // not fit between characters when asked to lay it out at no width, which is
   // that measurement. (`break-word` breaks the same way but, per the spec,
   // does not change the min-content size, so it takes the longest word below.)
-  if (breaksAnywhere(
-          attributedString.getBaseTextAttributes().overflowWrap.value_or(
-              OverflowWrap::Normal))) {
+  if (breaksAnywhere(attributedString.getBaseTextAttributes().overflowWrap.value_or(OverflowWrap::Normal))) {
     return textLayoutManager
-        .measure(
-            AttributedStringBox{attributedString},
-            paragraphAttributes,
-            textLayoutContext,
-            layoutConstraints)
+        .measure(AttributedStringBox{attributedString}, paragraphAttributes, textLayoutContext, layoutConstraints)
         .size;
   }
 
@@ -72,20 +67,18 @@ inline std::optional<Size> measureTextMinContent(
       current = Word{};
     }
   };
-  for (const auto& fragment : attributedString.getFragments()) {
+  for (const auto &fragment : attributedString.getFragments()) {
     if (fragment.isAttachment()) {
       flush();
       Word attachment;
-      attachment.attachmentWidth =
-          fragment.parentShadowView.layoutMetrics.frame.size.width;
+      attachment.attachmentWidth = fragment.parentShadowView.layoutMetrics.frame.size.width;
       words.push_back(std::move(attachment));
       continue;
     }
-    const auto& text = fragment.string;
+    const auto &text = fragment.string;
     size_t start = 0;
     for (size_t i = 0; i <= text.size(); i++) {
-      const bool boundary = i == text.size() || text[i] == ' ' ||
-          text[i] == '\n' || text[i] == '\t';
+      const bool boundary = i == text.size() || text[i] == ' ' || text[i] == '\n' || text[i] == '\t';
       if (!boundary) {
         continue;
       }
@@ -108,12 +101,10 @@ inline std::optional<Size> measureTextMinContent(
 
   auto unbounded = layoutConstraints;
   unbounded.maximumSize.width = std::numeric_limits<Float>::infinity();
-  std::sort(words.begin(), words.end(), [](const Word& a, const Word& b) {
-    return a.characters > b.characters;
-  });
+  std::sort(words.begin(), words.end(), [](const Word &a, const Word &b) { return a.characters > b.characters; });
   Float widest = 0;
   size_t measured = 0;
-  for (const auto& word : words) {
+  for (const auto &word : words) {
     if (word.attachmentWidth > 0) {
       widest = std::max(widest, word.attachmentWidth);
       continue;
@@ -121,25 +112,17 @@ inline std::optional<Size> measureTextMinContent(
     if (measured++ >= 3) {
       break;
     }
-    const auto width = textLayoutManager
-                           .measure(
-                               AttributedStringBox{word.string},
-                               paragraphAttributes,
-                               textLayoutContext,
-                               unbounded)
-                           .size.width;
+    const auto width =
+        textLayoutManager.measure(AttributedStringBox{word.string}, paragraphAttributes, textLayoutContext, unbounded)
+            .size.width;
     widest = std::max(widest, width);
   }
 
   auto wrapped = layoutConstraints;
   wrapped.maximumSize.width = widest;
-  const auto size = textLayoutManager
-                        .measure(
-                            AttributedStringBox{attributedString},
-                            paragraphAttributes,
-                            textLayoutContext,
-                            wrapped)
-                        .size;
+  const auto size =
+      textLayoutManager.measure(AttributedStringBox{attributedString}, paragraphAttributes, textLayoutContext, wrapped)
+          .size;
   return Size{std::max(widest, size.width), size.height};
 }
 

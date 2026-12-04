@@ -231,7 +231,8 @@ bool RawProps::sourceHas(const char* name) const {
   if (mode_ == Mode::JSI) {
     return value_.asObject(*runtime_).hasProperty(*runtime_, name);
   }
-  return mode_ == Mode::Dynamic && dynamic_.isObject() && dynamic_.count(name) != 0;
+  return mode_ == Mode::Dynamic && dynamic_.isObject() &&
+      dynamic_.count(name) != 0;
 }
 
 void RawProps::defaults(folly::dynamic values) noexcept {
@@ -260,8 +261,9 @@ bool RawProps::hasOnly(const char* name) const {
     auto object = value_.asObject(*runtime_);
     auto names = object.getPropertyNames(*runtime_);
     return names.size(*runtime_) == 1 &&
-        names.getValueAtIndex(*runtime_, 0).getString(*runtime_).utf8(
-            *runtime_) == name;
+        names.getValueAtIndex(*runtime_, 0)
+            .getString(*runtime_)
+            .utf8(*runtime_) == name;
   }
   return mode_ == Mode::Dynamic && dynamic_.isObject() &&
       dynamic_.size() == 1 && dynamic_.count(name) != 0;

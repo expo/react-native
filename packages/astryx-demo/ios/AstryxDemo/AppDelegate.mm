@@ -18,10 +18,10 @@
 // would run — so it needs none of Expo's AppDelegate machinery, as RN Tester.
 #if __has_include("ExpoModulesCore-Swift.h") || __has_include(<ExpoModulesCore/ExpoModulesCore-Swift.h>)
 #define ASTRYX_DEMO_USE_EXPO_MODULES 1
-#import <ExpoModulesCore/EXHostWrapper.h>
 #import <ExpoModulesCore/EXAppDefines.h>
-#import <React/RCTDefines.h>
+#import <ExpoModulesCore/EXHostWrapper.h>
 #import <ExpoModulesCore/EXReactSchedulerDispatch.h>
+#import <React/RCTDefines.h>
 #import <react/renderer/runtimescheduler/RuntimeSchedulerBinding.h>
 #if __has_include(<ExpoModulesCore/ExpoModulesCore-Swift.h>)
 #import <ExpoModulesCore/ExpoModulesCore-Swift.h>

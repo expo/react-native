@@ -26,8 +26,7 @@ namespace {
 constexpr int64_t kHandleMask = (int64_t{1} << 52) - 1;
 
 int64_t integer(const folly::dynamic& value) {
-  return value.isInt() ? value.asInt()
-                       : static_cast<int64_t>(value.asDouble());
+  return value.isInt() ? value.asInt() : static_cast<int64_t>(value.asDouble());
 }
 
 // Whether the payload's variants answer the finger: `:hover` or `:active`
@@ -39,9 +38,8 @@ bool answersPress(const folly::dynamic& payload) {
   }
   for (const auto& variant : *variants) {
     if (variant.isArray() && variant.size() == 2 && variant[1].isObject() &&
-        !variant[1].empty() && variant[0].isArray() &&
-        !variant[0].empty() && variant[0][0].isNumber() &&
-        (integer(variant[0][0]) & 3) != 0) {
+        !variant[1].empty() && variant[0].isArray() && !variant[0].empty() &&
+        variant[0][0].isNumber() && (integer(variant[0][0]) & 3) != 0) {
       return true;
     }
   }
@@ -90,10 +88,11 @@ void addMediumBorders(folly::dynamic& props) {
     return;
   }
   for (const auto& [side, setters] : borderSides()) {
-    bool set = std::any_of(setters.begin(), setters.end(), [&](const char* name) {
-      const auto* value = props.get_ptr(name);
-      return value != nullptr && !value->isNull();
-    });
+    bool set =
+        std::any_of(setters.begin(), setters.end(), [&](const char* name) {
+          const auto* value = props.get_ptr(name);
+          return value != nullptr && !value->isNull();
+        });
     if (!set) {
       props[side] = 3;
     }
@@ -164,7 +163,8 @@ Props::Shared CompiledStyle::parsedFor(
   if (overlaid) {
     raw.overlay(overlay);
   }
-  auto parsed = componentDescriptor.cloneProps(context, nullptr, std::move(raw));
+  auto parsed =
+      componentDescriptor.cloneProps(context, nullptr, std::move(raw));
   std::lock_guard lock(mutex_);
   if (auto found = find()) {
     return found;
@@ -193,8 +193,8 @@ std::shared_ptr<const NativeStyleInput> CompiledStyle::inputWith(
   }
   folly::dynamic withValues =
       payload.isObject() ? payload : folly::dynamic::object();
-  folly::dynamic declarations = withValues.count("t") != 0 &&
-          withValues["t"].isObject()
+  folly::dynamic declarations =
+      withValues.count("t") != 0 && withValues["t"].isObject()
       ? withValues["t"]
       : folly::dynamic::object();
   size_t index = 0;
@@ -204,8 +204,8 @@ std::shared_ptr<const NativeStyleInput> CompiledStyle::inputWith(
         continue;
       }
       const auto& value = values[index];
-      auto name = std::string("--d") + std::to_string(id) + "_" +
-          std::to_string(slot);
+      auto name =
+          std::string("--d") + std::to_string(id) + "_" + std::to_string(slot);
       // A null value declares nothing: the property it fills is unset
       if (value.isString()) {
         declarations[name] = value;
@@ -393,24 +393,24 @@ std::shared_ptr<const CompiledStyle> NativeStyleRegistry::transient(
   // over the base
   auto combined = cached(hash(combination));
   if (combined == nullptr) {
-  std::vector<const folly::dynamic*> list;
-  std::vector<std::pair<int64_t, size_t>> slots;
-  for (const auto& item : *items) {
-    if (item.isArray()) {
-      list.push_back(&item);
-      continue;
+    std::vector<const folly::dynamic*> list;
+    std::vector<std::pair<int64_t, size_t>> slots;
+    for (const auto& item : *items) {
+      if (item.isArray()) {
+        list.push_back(&item);
+        continue;
+      }
+      auto id = item.isNumber() ? integer(item) : 0;
+      auto found = namespaces_.find(id);
+      if (found == namespaces_.end()) {
+        LOG(ERROR) << "StyleX: no namespace registered as " << id;
+        continue;
+      }
+      list.push_back(&found->second);
+      if (auto count = slotCounts_.find(id); count != slotCounts_.end()) {
+        slots.emplace_back(id, count->second);
+      }
     }
-    auto id = item.isNumber() ? integer(item) : 0;
-    auto found = namespaces_.find(id);
-    if (found == namespaces_.end()) {
-      LOG(ERROR) << "StyleX: no namespace registered as " << id;
-      continue;
-    }
-    list.push_back(&found->second);
-    if (auto count = slotCounts_.find(id); count != slotCounts_.end()) {
-      slots.emplace_back(id, count->second);
-    }
-  }
     combined = keep(
         hash(combination),
         compileLocked(
@@ -447,8 +447,8 @@ std::shared_ptr<const CompiledStyle> NativeStyleRegistry::without(
   if (source == nullptr || !names.isArray() || names.empty()) {
     return source;
   }
-  const auto handle = hash(
-      "o:" + std::to_string(source->handle) + ":" + folly::toJson(names));
+  const auto handle =
+      hash("o:" + std::to_string(source->handle) + ":" + folly::toJson(names));
   std::lock_guard lock(mutex_);
   if (auto found = styles_.find(handle); found != styles_.end()) {
     return found->second;
@@ -481,7 +481,8 @@ std::shared_ptr<const CompiledStyle> NativeStyleRegistry::without(
       }
     }
   }
-  if (filtered->props == source->props && filtered->payload == source->payload) {
+  if (filtered->props == source->props &&
+      filtered->payload == source->payload) {
     return source;
   }
   filtered->input = NativeStyle::parse(filtered->payload);
@@ -554,7 +555,8 @@ std::shared_ptr<const CompiledStyle> NativeStyleRegistry::compileLocked(
   compiled->handle = handle;
   compiled->cacheable = store;
   compiled->slots = std::move(slots);
-  folly::dynamic props = merged.count("style") != 0 && merged["style"].isObject()
+  folly::dynamic props =
+      merged.count("style") != 0 && merged["style"].isObject()
       ? merged["style"]
       : folly::dynamic::object();
   for (const auto* name : {"placeholderTextColor", "selectionColor"}) {
@@ -620,8 +622,8 @@ std::shared_ptr<const CompiledStyle> NativeStyleRegistry::compileLocked(
 int64_t NativeStyleRegistry::addBase(
     const folly::dynamic& initial,
     const folly::dynamic& handles) {
-  auto key = std::string("b:") + folly::toJson(initial) + ":" +
-      folly::toJson(handles);
+  auto key =
+      std::string("b:") + folly::toJson(initial) + ":" + folly::toJson(handles);
   auto id = hash(key);
   std::lock_guard lock(mutex_);
   if (bases_.count(id) != 0) {
@@ -703,7 +705,8 @@ void NativeStyleRegistry::remember(
     return;
   }
   std::lock_guard lock(mutex_);
-  remembered_[props.get()] = {props, {std::move(compiled), std::move(shadowed)}};
+  remembered_[props.get()] = {
+      props, {std::move(compiled), std::move(shadowed)}};
   if (remembered_.size() >= sweepAt_) {
     for (auto it = remembered_.begin(); it != remembered_.end();) {
       it = it->second.props.expired() ? remembered_.erase(it) : std::next(it);

@@ -34,9 +34,9 @@ internal object RunLayoutHandoff {
   internal class Entry(
       @JvmField val attributedString: MapBuffer,
       /**
-       * The spannable the layout was built from. Not `layout.text`: a layout under a line limit with
-       * an ellipsis (`line-clamp`, `text-overflow`) holds the platform's ellipsizer over it, which is
-       * not a [Spannable] and is not the text a rebuilt layout starts from.
+       * The spannable the layout was built from. Not `layout.text`: a layout under a line limit
+       * with an ellipsis (`line-clamp`, `text-overflow`) holds the platform's ellipsizer over it,
+       * which is not a [Spannable] and is not the text a rebuilt layout starts from.
        */
       @JvmField val spannable: Spannable,
       @JvmField val layout: Layout,
@@ -51,10 +51,10 @@ internal object RunLayoutHandoff {
       @JvmField val notSoftWrapped: Boolean,
       /**
        * The width of the layout's longest line, without its trailing whitespace, which hangs past
-       * the line's end. A not-soft-wrapped layout paints as a rebuilt one would only at a width this
-       * line fits: at a narrower one the rebuilt layout breaks it. The layout a measurement parks is
-       * the last one it built, which may be a probe at the text's max-content width rather than the
-       * box's own: reused in a narrower box, it painted a paragraph as one clipped line.
+       * the line's end. A not-soft-wrapped layout paints as a rebuilt one would only at a width
+       * this line fits: at a narrower one the rebuilt layout breaks it. The layout a measurement
+       * parks is the last one it built, which may be a probe at the text's max-content width rather
+       * than the box's own: reused in a narrower box, it painted a paragraph as one clipped line.
        */
       @JvmField val longestLine: Float,
   ) {

@@ -15,7 +15,6 @@ import XCTest
 class DemoCase: XCTestCase {
   static let bundleID = "dev.expo.frontierdemo"
 
-
   /// The screen to launch on, via `EXP_OPEN_SCREEN`, with the home screen
   /// underneath. nil launches on the home screen.
   class var initialScreen: String? { nil }
@@ -112,7 +111,10 @@ class DemoCase: XCTestCase {
     /// Mean colour along a horizontal line, sampled every 2 pt, so one stray
     /// glyph pixel doesn't decide the result.
     func rowAverage(y: CGFloat, from x0: CGFloat, to x1: CGFloat) -> (r: Int, g: Int, b: Int) {
-      var r = 0, g = 0, b = 0, n = 0
+      var r = 0
+      var g = 0
+      var b = 0
+      var n = 0
       var x = x0
       while x < x1 {
         let c = at(x: x, y: y)

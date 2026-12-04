@@ -37,10 +37,10 @@ class CancelCommits : public UIManagerCommitHook {
  public:
   bool all{false};
 
-  void commitHookWasRegistered(const UIManager& /*uiManager*/) noexcept
-      override {}
-  void commitHookWasUnregistered(const UIManager& /*uiManager*/) noexcept
-      override {}
+  void commitHookWasRegistered(
+      const UIManager& /*uiManager*/) noexcept override {}
+  void commitHookWasUnregistered(
+      const UIManager& /*uiManager*/) noexcept override {}
   RootShadowNode::Unshared shadowTreeWillCommit(
       const ShadowTree& /*shadowTree*/,
       const RootShadowNode::Shared& /*oldRootShadowNode*/,
@@ -84,7 +84,8 @@ class NativeStyleHooksTest : public ::testing::Test {
         concreteComponentDescriptorProvider<ViewComponentDescriptor>());
     RuntimeExecutor runtimeExecutor =
         [](std::function<void(jsi::Runtime&)>&& /*callback*/) {};
-    uiManager_ = std::make_shared<UIManager>(runtimeExecutor, contextContainer_);
+    uiManager_ =
+        std::make_shared<UIManager>(runtimeExecutor, contextContainer_);
     uiManager_->setComponentDescriptorRegistry(registry);
     nativeStyle_ = NativeStyle::install(*uiManager_, runtimeExecutor);
 
@@ -112,12 +113,12 @@ class NativeStyleHooksTest : public ::testing::Test {
     handle_ = handleOf(7);
     darkHandle_ = handleOf(8);
     focusWithinHandle_ = handleOf(9);
-    nativeStyle_->setEnvironment(folly::dynamic::object("colorScheme", "light"));
+    nativeStyle_->setEnvironment(
+        folly::dynamic::object("colorScheme", "light"));
   }
 
   int64_t handleOf(int64_t id) {
-    auto combined =
-        nativeStyle_->registry().combine(folly::dynamic::array(id));
+    auto combined = nativeStyle_->registry().combine(folly::dynamic::array(id));
     return combined.isObject() ? combined["h"].asInt() : combined.asInt();
   }
 
@@ -163,8 +164,9 @@ class NativeStyleHooksTest : public ::testing::Test {
         tag,
         "View",
         surfaceId,
-        RawProps(folly::dynamic::object(
-            "nativeStyle", handle != 0 ? handle : handle_)),
+        RawProps(
+            folly::dynamic::object(
+                "nativeStyle", handle != 0 ? handle : handle_)),
         nullptr);
   }
 
@@ -243,10 +245,11 @@ TEST_F(NativeStyleHooksTest, HigherLayerOwnsTheOmittedProperty) {
       151,
       "View",
       15,
-      RawProps(folly::dynamic::object(
-          "nativeStyle",
-          folly::dynamic::object("style", darkHandle_)(
-              "omit", folly::dynamic::array("opacity")))("opacity", 0.75)),
+      RawProps(
+          folly::dynamic::object(
+              "nativeStyle",
+              folly::dynamic::object("style", darkHandle_)(
+                  "omit", folly::dynamic::array("opacity")))("opacity", 0.75)),
       nullptr);
   ASSERT_EQ(commitChildren(tree, {view}), ShadowTree::CommitStatus::Succeeded);
   EXPECT_FLOAT_EQ(committedOpacity(tree), 0.75f);
@@ -260,8 +263,8 @@ TEST_F(NativeStyleHooksTest, HigherLayerOwnsTheOmittedProperty) {
   auto& registry = nativeStyle_->registry();
   const auto pressed = registry.find(handle_);
   ASSERT_TRUE(pressed->answersPress());
-  EXPECT_FALSE(
-      registry.without(pressed, folly::dynamic::array("opacity"))->answersPress());
+  EXPECT_FALSE(registry.without(pressed, folly::dynamic::array("opacity"))
+                   ->answersPress());
 }
 
 // An empty root that a later hook cancels leaves the views that stay mounted
@@ -392,7 +395,8 @@ TEST_F(NativeStyleHooksTest, LateStopLeavesAnUnannouncedReplacementRunning) {
   auto plain = uiManager_->createNode(
       72, "View", 7, RawProps(folly::dynamic::object()), nullptr);
   ASSERT_EQ(
-      commitChildren(replacement, {plain}), ShadowTree::CommitStatus::Succeeded);
+      commitChildren(replacement, {plain}),
+      ShadowTree::CommitStatus::Succeeded);
   ASSERT_TRUE(nativeStyle_->isRunning(7));
   nativeStyle_->retireSurface(*stopped);
   EXPECT_TRUE(nativeStyle_->isRunning(7));
@@ -411,7 +415,8 @@ TEST_F(NativeStyleHooksTest, RewrittenTeardownLeavesTheReplacement) {
       ShadowTree::CommitStatus::Succeeded);
   // The stopped tree commits views, as a hook that rewrote its last, empty
   // root would make it
-  ASSERT_EQ(commitChildren(*stopped, {old}), ShadowTree::CommitStatus::Succeeded);
+  ASSERT_EQ(
+      commitChildren(*stopped, {old}), ShadowTree::CommitStatus::Succeeded);
   EXPECT_TRUE(committedViewIsTracked(replacement));
   nativeStyle_->setEnvironment(folly::dynamic::object("colorScheme", "dark"));
   EXPECT_FLOAT_EQ(committedOpacity(replacement), 0.5);
@@ -430,10 +435,12 @@ TEST_F(NativeStyleHooksTest, LateStopOfARewrittenTeardownLeavesTheReplacement) {
       ShadowTree::CommitStatus::Succeeded);
   // Present the nonempty candidate an earlier commit hook could pass to
   // StyleX, both while its stop listener is pending and after it runs
-  ASSERT_EQ(commitChildren(*stopped, {old}), ShadowTree::CommitStatus::Succeeded);
+  ASSERT_EQ(
+      commitChildren(*stopped, {old}), ShadowTree::CommitStatus::Succeeded);
   EXPECT_TRUE(committedViewIsTracked(replacement));
   nativeStyle_->retireSurface(*stopped);
-  ASSERT_EQ(commitChildren(*stopped, {old}), ShadowTree::CommitStatus::Succeeded);
+  ASSERT_EQ(
+      commitChildren(*stopped, {old}), ShadowTree::CommitStatus::Succeeded);
   EXPECT_TRUE(committedViewIsTracked(replacement));
   nativeStyle_->setEnvironment(folly::dynamic::object("colorScheme", "dark"));
   EXPECT_FLOAT_EQ(committedOpacity(replacement), 0.5);
@@ -454,7 +461,8 @@ TEST_F(NativeStyleHooksTest, DelayedTeardownLeavesTheSurfaceAfterNext) {
       commitChildren(third, {createStyledView(123, 12, darkHandle_)}),
       ShadowTree::CommitStatus::Succeeded);
   nativeStyle_->retireSurface(*stopped);
-  ASSERT_EQ(commitChildren(*stopped, {old}), ShadowTree::CommitStatus::Succeeded);
+  ASSERT_EQ(
+      commitChildren(*stopped, {old}), ShadowTree::CommitStatus::Succeeded);
   EXPECT_TRUE(committedViewIsTracked(third));
   nativeStyle_->setEnvironment(folly::dynamic::object("colorScheme", "dark"));
   EXPECT_FLOAT_EQ(committedOpacity(third), 0.5);
@@ -463,7 +471,9 @@ TEST_F(NativeStyleHooksTest, DelayedTeardownLeavesTheSurfaceAfterNext) {
 // Focus a surface started again under an ID records before any of its views
 // is styled survives the stopped tree's last, empty commit: a `:focus-within`
 // style attached afterwards matches
-TEST_F(NativeStyleHooksTest, ReplacementKeepsFocusThroughTheStoppedTreesLastCommit) {
+TEST_F(
+    NativeStyleHooksTest,
+    ReplacementKeepsFocusThroughTheStoppedTreesLastCommit) {
   auto runtime = hermes::makeHermesRuntime();
   auto& first = startSurface(9);
   ASSERT_EQ(
@@ -478,7 +488,8 @@ TEST_F(NativeStyleHooksTest, ReplacementKeepsFocusThroughTheStoppedTreesLastComm
       93, "View", 9, RawProps(folly::dynamic::object()), nullptr);
   uiManager_->appendChild(group, input);
   ASSERT_EQ(
-      commitChildren(replacement, {group}), ShadowTree::CommitStatus::Succeeded);
+      commitChildren(replacement, {group}),
+      ShadowTree::CommitStatus::Succeeded);
   auto handle =
       std::make_shared<InstanceHandle>(*runtime, jsi::Object(*runtime), 93);
   nativeStyle_->handleEvent(RawEvent(
@@ -493,7 +504,8 @@ TEST_F(NativeStyleHooksTest, ReplacementKeepsFocusThroughTheStoppedTreesLastComm
       nullptr,
       RawProps(folly::dynamic::object("nativeStyle", focusWithinHandle_)));
   ASSERT_EQ(
-      commitChildren(replacement, {styled}), ShadowTree::CommitStatus::Succeeded);
+      commitChildren(replacement, {styled}),
+      ShadowTree::CommitStatus::Succeeded);
   EXPECT_FLOAT_EQ(committedOpacity(replacement), 0.5);
 }
 
@@ -503,7 +515,8 @@ TEST(NativeStyleInstallTest, OnePropsHookPerUIManager) {
   auto contextContainer = std::make_shared<ContextContainer>();
   RuntimeExecutor runtimeExecutor =
       [](std::function<void(jsi::Runtime&)>&& /*callback*/) {};
-  auto uiManager = std::make_shared<UIManager>(runtimeExecutor, contextContainer);
+  auto uiManager =
+      std::make_shared<UIManager>(runtimeExecutor, contextContainer);
   auto first = NativeStyle::install(*uiManager, runtimeExecutor);
   ASSERT_NE(first, nullptr);
   EXPECT_EQ(NativeStyle::install(*uiManager, runtimeExecutor), first);

@@ -28,11 +28,7 @@ class StyleXModule : public TurboModule {
   explicit StyleXModule(std::shared_ptr<CallInvoker> jsInvoker);
 
  private:
-  static jsi::Value install(
-      jsi::Runtime& runtime,
-      TurboModule& turboModule,
-      const jsi::Value* arguments,
-      size_t count);
+  static jsi::Value install(jsi::Runtime &runtime, TurboModule &turboModule, const jsi::Value *arguments, size_t count);
 
   std::shared_ptr<NativeStyle> nativeStyle_;
 };

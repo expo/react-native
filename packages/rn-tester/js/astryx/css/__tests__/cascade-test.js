@@ -108,7 +108,11 @@ describe('withoutOutrankedBoxEdges', () => {
 it('marks native style edges covered by an inline shorthand', () => {
   const names = propertiesOutrankedBy({padding: 0});
   expect(names).toEqual(
-    expect.arrayContaining(['paddingLeft', 'paddingRight', 'paddingInlineStart']),
+    expect.arrayContaining([
+      'paddingLeft',
+      'paddingRight',
+      'paddingInlineStart',
+    ]),
   );
   expect(names).not.toContain('marginLeft');
 });

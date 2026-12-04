@@ -98,7 +98,10 @@ const buttonStyles = stylex.create({
     alignSelf: 'flex-start',
     fontWeight: '600',
     borderWidth: 2,
-    borderColor: {default: 'transparent', ':focus-visible': 'var(--color-icon-blue)'},
+    borderColor: {
+      default: 'transparent',
+      ':focus-visible': 'var(--color-icon-blue)',
+    },
     // The declarations Astryx's own Button writes (background-image aside).
     // They pass through the runtime to the renderer, so the :active swap
     // below ANIMATES natively — press and hold to see the fade in, release
@@ -764,12 +767,7 @@ const gridStyles = stylex.create({
 });
 
 function GridCell({children, extra}: {children: React.Node, extra?: unknown}) {
-  return (
-    <div
-      {...stylex.props(gridStyles.cell, extra)}>
-      {children}
-    </div>
-  );
+  return <div {...stylex.props(gridStyles.cell, extra)}>{children}</div>;
 }
 
 // stylex.keyframes() registers the stops; the runtime resolves them through the
@@ -1357,7 +1355,7 @@ export default {
       render: (): React.Node => (
         <DemoContent
           code={
-                        '\n' +
+            '\n' +
             '<button\n' +
             '  onClick={onClick}\n' +
             '  {...stylex.props(buttonStyles.base)}>\n' +

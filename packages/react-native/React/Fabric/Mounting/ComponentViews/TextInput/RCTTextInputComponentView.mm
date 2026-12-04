@@ -90,8 +90,7 @@ RCTAttributedStringWithLineHeights(NSAttributedString *string, CGFloat minimum, 
                      inRange:NSMakeRange(0, string.length)
                      options:0
                   usingBlock:^(NSParagraphStyle *style, NSRange range, BOOL *stop) {
-                    if (style != nil &&
-                        (style.minimumLineHeight != minimum || style.maximumLineHeight != maximum)) {
+                    if (style != nil && (style.minimumLineHeight != minimum || style.maximumLineHeight != maximum)) {
                       [copy addAttribute:NSParagraphStyleAttributeName
                                    value:RCTParagraphStyleWithLineHeights(style, minimum, maximum)
                                    range:range];
@@ -387,8 +386,7 @@ RCTAttributedStringWithLineHeights(NSAttributedString *string, CGFloat minimum, 
     _backedTextInputView.defaultTextAttributes = defaultAttributes;
     // The text the view holds, drawn as the field now draws it: a view that
     // changed kind copied it from one that drew it the other way
-    if (newTextInputProps.multiline != oldTextInputProps.multiline &&
-        _backedTextInputView.attributedText.length > 0) {
+    if (newTextInputProps.multiline != oldTextInputProps.multiline && _backedTextInputView.attributedText.length > 0) {
       if (_maximumLineHeight > 0 || _minimumLineHeight > 0) {
         _backedTextInputView.attributedText =
             RCTAttributedStringWithLineHeights(_backedTextInputView.attributedText, 0, 0);

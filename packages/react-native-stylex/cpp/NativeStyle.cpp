@@ -10,15 +10,15 @@
 #include "NativeStyleRegistry.h"
 #include "NativeStyleValues.h"
 
-#include <cxxreact/TraceSection.h>
-#include <folly/ScopeGuard.h>
-#include <glog/logging.h>
-#include <react/renderer/uimanager/UIManager.h>
-#include <react/renderer/components/root/RootShadowNode.h>
 #include <React/Graphics.h>
 #include <React/RendererCore.h>
 #include <React/View.h>
+#include <cxxreact/TraceSection.h>
+#include <folly/ScopeGuard.h>
+#include <glog/logging.h>
+#include <react/renderer/components/root/RootShadowNode.h>
 #include <react/renderer/core/DynamicPointerEvent.h>
+#include <react/renderer/uimanager/UIManager.h>
 #ifndef RN_STRICT_API
 #include <react/featureflags/ReactNativeFeatureFlags.h>
 #endif
@@ -310,8 +310,7 @@ std::optional<Input::Condition> parseCondition(const folly::dynamic& encoded) {
 
 bool patchNeedsResolution(const folly::dynamic& patch) {
   for (const auto& [key, value] : patch.items()) {
-    if (value.isString() &&
-        nativestyle::needsResolution(value.getString())) {
+    if (value.isString() && nativestyle::needsResolution(value.getString())) {
       return true;
     }
   }
@@ -324,7 +323,8 @@ void noteCondition(Input& input, const Input::Condition& condition) {
   input.readsStructure |= !condition.nth.empty();
   input.readsRelations |= !condition.relations.empty();
   for (const auto& relation : condition.relations) {
-    input.readsSiblingRelations |= relation.kind == RelationKind::SiblingBefore ||
+    input.readsSiblingRelations |=
+        relation.kind == RelationKind::SiblingBefore ||
         relation.kind == RelationKind::SiblingAfter ||
         relation.kind == RelationKind::AnySibling;
   }
@@ -466,7 +466,8 @@ bool evaluateNth(const Input::NthTest& test, size_t position) {
 
 // A declaration without a value is invalid at computed-value time: it shadows
 // what its name would inherit, and a reader's fallback applies
-using Declarations = std::unordered_map<std::string, std::optional<std::string>>;
+using Declarations =
+    std::unordered_map<std::string, std::optional<std::string>>;
 
 struct Scope {
   std::shared_ptr<const Scope> parent;
@@ -474,10 +475,8 @@ struct Scope {
   Declarations values;
 };
 
-const std::optional<std::string>* findInScope(
-    const Scope* scope,
-    std::string_view name,
-    Tag& provider) {
+const std::optional<std::string>*
+findInScope(const Scope* scope, std::string_view name, Tag& provider) {
   for (; scope != nullptr; scope = scope->parent.get()) {
     auto found = scope->values.find(std::string{name});
     if (found != scope->values.end()) {
@@ -497,7 +496,8 @@ const std::optional<std::string>* findInScope(
 Declarations resolveDeclarations(
     const std::unordered_map<std::string, std::string>& raw,
     nativestyle::ValueContext base,
-    const std::function<std::optional<std::string>(std::string_view)>& inherited) {
+    const std::function<std::optional<std::string>(std::string_view)>&
+        inherited) {
   Declarations done;
   std::vector<std::string> stack;
   std::unordered_set<std::string> cyclic;
@@ -533,7 +533,8 @@ Declarations resolveDeclarations(
 
 } // namespace
 
-// --- Per-surface state ---------------------------------------------------------
+// --- Per-surface state
+// ---------------------------------------------------------
 
 // How many patched props a surface shares before it starts over
 constexpr size_t kSharedPatchLimit = 512;
@@ -766,7 +767,8 @@ struct NativeStyle::Surface {
       }
     }
     for (auto provider : record.providers) {
-      if (auto found = tokenReaders.find(provider); found != tokenReaders.end()) {
+      if (auto found = tokenReaders.find(provider);
+          found != tokenReaders.end()) {
         found->second.erase(tag);
         if (found->second.empty()) {
           tokenReaders.erase(found);
@@ -797,9 +799,8 @@ struct NativeStyle::Surface {
     if (props.size() < 2 * propsAtLastPrune + 64) {
       return;
     }
-    std::erase_if(props, [](const auto& entry) {
-      return entry.second.props.expired();
-    });
+    std::erase_if(
+        props, [](const auto& entry) { return entry.second.props.expired(); });
     for (auto it = records.begin(); it != records.end();) {
       if (it->second.family.expired()) {
         forget(it->first, it->second);
@@ -1003,7 +1004,8 @@ std::shared_ptr<const NativeStyleInput> NativeStyle::parse(
     input->colorScheme = scheme->getString();
     input->readsMedia = true;
   }
-  if (auto container = payload.get_ptr("c"); container && container->isObject()) {
+  if (auto container = payload.get_ptr("c");
+      container && container->isObject()) {
     input->container = true;
     if (auto type = container->get_ptr("t"); type && type->isString()) {
       input->containerType = type->getString();
@@ -1028,7 +1030,8 @@ std::shared_ptr<const NativeStyleInput> NativeStyle::parse(
   }
   input->readsStructure |= (input->ownStates & kStructureStates) != 0;
   input->interactionSource = !input->markers.empty() ||
-      (input->ownStates & (kPointerStates | kFocusStates | kHasHover | kHasActive)) != 0;
+      (input->ownStates &
+       (kPointerStates | kFocusStates | kHasHover | kHasActive)) != 0;
   return input;
 }
 
@@ -1036,7 +1039,8 @@ const folly::dynamic& NativeStyle::references(const NativeStyleInput& input) {
   return input.refs;
 }
 
-// --- Tracking ------------------------------------------------------------------
+// --- Tracking
+// ------------------------------------------------------------------
 
 NativeStyle::NativeStyle(
     const UIManager& uiManager,
@@ -1189,7 +1193,8 @@ void NativeStyle::retireSurface(const ShadowTree& tree) {
   }
 }
 
-// --- Resolution ------------------------------------------------------------------
+// --- Resolution
+// ------------------------------------------------------------------
 
 namespace {
 
@@ -1226,7 +1231,8 @@ std::optional<int32_t> colorOf(const Props& props) {
   }
   auto components = colorComponentsFromColor(view->inheritedColor);
   auto channel = [](float value) {
-    return static_cast<uint32_t>(std::lround(std::clamp(value, 0.0f, 1.0f) * 255));
+    return static_cast<uint32_t>(
+        std::lround(std::clamp(value, 0.0f, 1.0f) * 255));
   };
   uint32_t argb = (channel(components.alpha) << 24) |
       (channel(components.red) << 16) | (channel(components.green) << 8) |
@@ -1371,7 +1377,8 @@ size_t nthPosition(
   const auto& siblings = parent->getChildren();
   const auto* name = node.getComponentName();
   auto counts = [&](size_t i) {
-    return ((flags & kNthOfType) == 0 || siblings[i]->getComponentName() == name) &&
+    return ((flags & kNthOfType) == 0 ||
+            siblings[i]->getComponentName() == name) &&
         !isGenerated(surface, *siblings[i]);
   };
   size_t position = 1;
@@ -1386,7 +1393,6 @@ size_t nthPosition(
   }
   return position;
 }
-
 
 bool hasMarker(const Input& input, const std::string& marker) {
   return std::find(input.markers.begin(), input.markers.end(), marker) !=
@@ -1452,7 +1458,8 @@ class Resolver {
     // view's first payload changes them from none
     static const std::vector<std::string> kNone;
     if (existed &&
-        (record.input != nullptr ? record.input->markers : kNone) != input->markers) {
+        (record.input != nullptr ? record.input->markers : kNone) !=
+            input->markers) {
       invalidateBelow(pass_, surface.ancestorReaders, tag);
     }
 
@@ -1471,7 +1478,8 @@ class Resolver {
     // The container declaration in effect: the last holding variant's type
     // and names, else the view's own. One that changes changes what the
     // container queries below match.
-    const std::string* containerType = input->container ? &input->containerType : nullptr;
+    const std::string* containerType =
+        input->container ? &input->containerType : nullptr;
     const std::vector<std::string>* containerNames = &input->containerNames;
     for (const auto* variant : pass_.holding) {
       if (variant->containerType) {
@@ -1485,9 +1493,11 @@ class Resolver {
       containerType = nullptr;
     }
     if (existed) {
-      auto describe = [](const std::string* type, const std::vector<std::string>* names) {
-        return type == nullptr ? std::pair<std::string, std::vector<std::string>>{}
-                               : std::pair{*type, *names};
+      auto describe = [](const std::string* type,
+                         const std::vector<std::string>* names) {
+        return type == nullptr
+            ? std::pair<std::string, std::vector<std::string>>{}
+            : std::pair{*type, *names};
       };
       if (describe(record.containerType, record.containerNames) !=
           describe(containerType, containerNames)) {
@@ -1510,7 +1520,8 @@ class Resolver {
         scheme = &value->getString();
       }
     }
-    if (existed && (record.scheme == nullptr ? std::string_view{} : *record.scheme) !=
+    if (existed &&
+        (record.scheme == nullptr ? std::string_view{} : *record.scheme) !=
             (scheme == nullptr ? std::string_view{} : *scheme)) {
       invalidateBelow(pass_, surface.inheritedReaders, tag);
     }
@@ -1557,7 +1568,8 @@ class Resolver {
     // walks through hold the last resolution's
     if (fontSize.isNumber()) {
       ownFontSize_ = static_cast<float>(fontSize.asDouble());
-    } else if (auto authoredSize = ownFontSizeOf(*authored); !std::isnan(authoredSize)) {
+    } else if (auto authoredSize = ownFontSizeOf(*authored);
+               !std::isnan(authoredSize)) {
       ownFontSize_ = authoredSize;
     }
     auto color = variantColor != nullptr
@@ -1644,7 +1656,8 @@ class Resolver {
     for (const auto& marker : entry->input->markers) {
       context_.markers.push_back({&marker, &node, parent, index});
     }
-    if (record != surface.records.end() && record->second.containerType != nullptr) {
+    if (record != surface.records.end() &&
+        record->second.containerType != nullptr) {
       context_.containers.push_back(
           {&node, record->second.containerType, record->second.containerNames});
     }
@@ -1688,7 +1701,8 @@ class Resolver {
       if (surface.sharedPatchCount >= kSharedPatchLimit) {
         surface.sharedPatches.clear();
         surface.sharedPatchCount = 0;
-        surface.sharedPatches[authored.get()].push_back({authored, patch, props});
+        surface.sharedPatches[authored.get()].push_back(
+            {authored, patch, props});
       } else {
         shared.push_back({authored, patch, props});
       }
@@ -1737,8 +1751,10 @@ class Resolver {
   }
 
   const LayoutableShadowNode* queryContainer(
-      std::string_view name, bool blockAxis) {
-    for (auto it = context_.containers.rbegin(); it != context_.containers.rend();
+      std::string_view name,
+      bool blockAxis) {
+    for (auto it = context_.containers.rbegin();
+         it != context_.containers.rend();
          ++it) {
       if (it->node == node_ ||
           (*it->type != "size" && (*it->type != "inline-size" || blockAxis)) ||
@@ -1747,7 +1763,8 @@ class Resolver {
                it->names->end())) {
         continue;
       }
-      const auto* container = dynamic_cast<const LayoutableShadowNode*>(it->node);
+      const auto* container =
+          dynamic_cast<const LayoutableShadowNode*>(it->node);
       if (container != nullptr) {
         const auto tag = container->getTag();
         if (pass_.surface.containerReadersBySource[tag].insert(tag_).second) {
@@ -1763,8 +1780,10 @@ class Resolver {
     const auto& metrics = container.getLayoutMetrics();
     const auto& insets = metrics.contentInsets;
     return {
-        static_cast<float>(metrics.frame.size.width - insets.left - insets.right),
-        static_cast<float>(metrics.frame.size.height - insets.top - insets.bottom),
+        static_cast<float>(
+            metrics.frame.size.width - insets.left - insets.right),
+        static_cast<float>(
+            metrics.frame.size.height - insets.top - insets.bottom),
         1};
   }
 
@@ -1780,12 +1799,12 @@ class Resolver {
         : ownFontSize_.value_or(inheritedFontSizeOf(context_));
     context.containerSize = [this](bool blockAxis) {
       const auto* ancestor = queryContainer({}, blockAxis);
-      const auto viewport = ancestor != nullptr
-          ? contentViewport(*ancestor)
-          : pass_.surface.viewport;
+      const auto viewport = ancestor != nullptr ? contentViewport(*ancestor)
+                                                : pass_.surface.viewport;
       return blockAxis ? viewport.height : viewport.width;
     };
-    context.lookup = [this](std::string_view name) -> std::optional<std::string> {
+    context.lookup =
+        [this](std::string_view name) -> std::optional<std::string> {
       Tag provider = 0;
       const auto* value = findInScope(context_.scope.get(), name, provider);
       if (value == nullptr) {
@@ -1806,7 +1825,9 @@ class Resolver {
     return context;
   }
 
-  folly::dynamic resolveValue(const std::string& property, const folly::dynamic& value) {
+  folly::dynamic resolveValue(
+      const std::string& property,
+      const folly::dynamic& value) {
     if (!value.isString()) {
       return value;
     }
@@ -1870,8 +1891,9 @@ class Resolver {
     }
     auto argb = std::bit_cast<uint32_t>(currentColor(property));
     auto replacement = "rgba(" + std::to_string((argb >> 16) & 0xFF) + ", " +
-        std::to_string((argb >> 8) & 0xFF) + ", " + std::to_string(argb & 0xFF) +
-        ", " + std::to_string(((argb >> 24) & 0xFF) / 255.0) + ")";
+        std::to_string((argb >> 8) & 0xFF) + ", " +
+        std::to_string(argb & 0xFF) + ", " +
+        std::to_string(((argb >> 24) & 0xFF) / 255.0) + ")";
     while (at != std::string::npos) {
       text.replace(at, kKeyword.size(), replacement);
       at = find(at + replacement.size());
@@ -1906,7 +1928,8 @@ class Resolver {
       for (const auto& [key, value] : variant.patch.items()) {
         if (key.isString() && key.getString().starts_with("--") &&
             !value.isNull()) {
-          raw[key.getString()] = value.isString() ? value.getString() : value.asString();
+          raw[key.getString()] =
+              value.isString() ? value.getString() : value.asString();
         }
       }
     }
@@ -1961,7 +1984,8 @@ class Resolver {
     if (!existed_) {
       return;
     }
-    for (const auto* scope = inherited; scope != nullptr; scope = scope->parent.get()) {
+    for (const auto* scope = inherited; scope != nullptr;
+         scope = scope->parent.get()) {
       invalidate(scope->provider, true);
     }
     invalidate(0, true);
@@ -1994,7 +2018,10 @@ class Resolver {
       }
     }
     for (const auto& test : condition.nth) {
-      if (!evaluateNth(test, nthPosition(pass_.surface, parent_, index_, *node_, test.flags))) {
+      if (!evaluateNth(
+              test,
+              nthPosition(
+                  pass_.surface, parent_, index_, *node_, test.flags))) {
         return false;
       }
     }
@@ -2093,7 +2120,9 @@ class Resolver {
     return false;
   }
 
-  bool anyDescendant(const ShadowNode& node, const Input::RelationTest& relation) {
+  bool anyDescendant(
+      const ShadowNode& node,
+      const Input::RelationTest& relation) {
     const auto& children = node.getChildren();
     for (size_t i = 0; i < children.size(); ++i) {
       const auto& child = *children[i];
@@ -2133,7 +2162,8 @@ class Resolver {
       }
     }
     for (const auto* query : queries) {
-      const auto* container = queryContainer(query->container, query->blockAxis);
+      const auto* container =
+          queryContainer(query->container, query->blockAxis);
       if (container == nullptr) {
         return false;
       }
@@ -2176,7 +2206,8 @@ bool inheritedChanged(
   auto sizeAfter = ownFontSizeOf(after);
   // A changed color scheme is found where the view resolves
   return colorOf(before) != colorOf(after) ||
-      !(sizeBefore == sizeAfter || (std::isnan(sizeBefore) && std::isnan(sizeAfter)));
+      !(sizeBefore == sizeAfter ||
+        (std::isnan(sizeBefore) && std::isnan(sizeAfter)));
 }
 
 /*
@@ -2216,13 +2247,15 @@ Shared visit(
     } else {
       resolver.enter(*node, parent, index);
     }
-  } else if (oldNode != nullptr && changed &&
-             oldNode->getTraits().check(ShadowNodeTraits::Trait::PropsHook)) {
+  } else if (
+      oldNode != nullptr && changed &&
+      oldNode->getTraits().check(ShadowNodeTraits::Trait::PropsHook)) {
     // The view no longer carries a payload: what read its declarations, its
     // markers or its container reads from elsewhere now
     if (auto record = pass.surface.records.find(tag);
         record != pass.surface.records.end()) {
-      for (auto* readers : {&pass.surface.tokenReaders, &pass.surface.readersBySource}) {
+      for (auto* readers :
+           {&pass.surface.tokenReaders, &pass.surface.readersBySource}) {
         if (auto found = readers->find(tag); found != readers->end()) {
           auto dependents = std::move(found->second);
           readers->erase(found);
@@ -2236,7 +2269,8 @@ Shared visit(
       if (record->second.containerType != nullptr) {
         invalidateBelow(pass, pass.surface.containerReaders, tag);
       }
-      if (record->second.input != nullptr && !record->second.input->markers.empty()) {
+      if (record->second.input != nullptr &&
+          !record->second.input->markers.empty()) {
         invalidateBelow(pass, pass.surface.ancestorReaders, tag);
       }
       if (record->second.scheme != nullptr) {
@@ -2276,13 +2310,12 @@ Shared visit(
     if (!sameList && oldChildren != nullptr &&
         (siblingReaders || !pass.surface.readersBySource.empty())) {
       bool moved = oldChildren->size() != newChildren.size() ||
-          !std::equal(
-              oldChildren->begin(),
-              oldChildren->end(),
-              newChildren.begin(),
-              [](const auto& a, const auto& b) {
-                return a->getTag() == b->getTag();
-              });
+          !std::equal(oldChildren->begin(),
+                      oldChildren->end(),
+                      newChildren.begin(),
+                      [](const auto& a, const auto& b) {
+                        return a->getTag() == b->getTag();
+                      });
       for (const auto& child : newChildren) {
         if (!child->getTraits().check(ShadowNodeTraits::Trait::PropsHook)) {
           continue;
@@ -2300,7 +2333,8 @@ Shared visit(
         if (moved && !entry->input->markers.empty()) {
           if (auto readers = pass.surface.readersBySource.find(child->getTag());
               readers != pass.surface.readersBySource.end()) {
-            std::vector<Tag> dependents(readers->second.begin(), readers->second.end());
+            std::vector<Tag> dependents(
+                readers->second.begin(), readers->second.end());
             for (auto reader : dependents) {
               markDirty(pass, reader);
             }
@@ -2322,7 +2356,8 @@ Shared visit(
               oldIndex.emplace((*oldChildren)[j]->getTag(), j);
             }
           }
-          if (auto found = oldIndex.find(child->getTag()); found != oldIndex.end()) {
+          if (auto found = oldIndex.find(child->getTag());
+              found != oldIndex.end()) {
             oldChild = &(*oldChildren)[found->second];
           }
         }
@@ -2331,7 +2366,8 @@ Shared visit(
         auto result = visit(*oldChild, child, node.get(), i, context, pass);
         if (result != child) {
           if (!children) {
-            children = std::make_shared<std::vector<std::shared_ptr<const ShadowNode>>>(newChildren);
+            children = std::make_shared<
+                std::vector<std::shared_ptr<const ShadowNode>>>(newChildren);
           }
           (*children)[i] = result;
         }
@@ -2366,7 +2402,8 @@ Shared visit(
   }
   return node->clone({
       .props = props ? props : ShadowNodeFragment::propsPlaceholder(),
-      .children = children ? children : ShadowNodeFragment::childrenPlaceholder(),
+      .children =
+          children ? children : ShadowNodeFragment::childrenPlaceholder(),
   });
 }
 
@@ -2461,7 +2498,8 @@ namespace {
 Environment prepareRootScope(NativeStyle::Surface& surface) {
   auto& global = globals();
   std::scoped_lock lock{global.mutex};
-  if (surface.rootScope == nullptr || surface.rootScopeVersion != global.version ||
+  if (surface.rootScope == nullptr ||
+      surface.rootScopeVersion != global.version ||
       surface.rootScopeViewport.width != surface.viewport.width ||
       surface.rootScopeViewport.height != surface.viewport.height) {
     surface.rootScope =
@@ -2507,7 +2545,8 @@ RootShadowNode::Unshared NativeStyle::willCommit(
   bool resized = false;
   const auto& rootProps = newRoot->getConcreteProps();
   if (rootProps.layoutConstraints.maximumSize.width != surface.viewport.width ||
-      rootProps.layoutConstraints.maximumSize.height != surface.viewport.height ||
+      rootProps.layoutConstraints.maximumSize.height !=
+          surface.viewport.height ||
       rootProps.layoutContext.pointScaleFactor != surface.viewport.scale) {
     surface.viewport = viewportOf(*newRoot);
     resized = true;
@@ -2517,8 +2556,7 @@ RootShadowNode::Unshared NativeStyle::willCommit(
   if (!resized && source == ShadowTree::CommitSource::React &&
       surface.confirmed && surface.pending == 0 && surface.modified == 0 &&
       surface.siblingReaders == 0 && surface.inheritedReaders.empty() &&
-      surface.deferred.empty() &&
-      !commitBranching()) {
+      surface.deferred.empty() && !commitBranching()) {
     return newRoot;
   }
   auto environment = prepareRootScope(surface);
@@ -2544,7 +2582,12 @@ RootShadowNode::Unshared NativeStyle::willCommit(
   Shared newRootShared = newRoot;
   static const Shared none;
   auto result = visit(
-      pass.full ? none : Shared{oldRoot}, newRootShared, nullptr, 0, context, pass);
+      pass.full ? none : Shared{oldRoot},
+      newRootShared,
+      nullptr,
+      0,
+      context,
+      pass);
   if (result == newRootShared) {
     return newRoot;
   }
@@ -2587,90 +2630,100 @@ bool NativeStyle::restyleOnce(
   bool stale = false;
   const RootShadowNode* noOpRoot = nullptr;
   uint64_t noOpWalk = 0;
-  uiManager_.getShadowTreeRegistry().visit(surfaceId, [&](const ShadowTree& tree) {
-    visited = true;
-    auto instanceId = tree.getInstanceId();
-    auto restyleCommit = folly::makeGuard(
-        [outer = tRestyleRoot] { tRestyleRoot = outer; });
-    tree.commit(
-        [&](const RootShadowNode& oldRoot) -> RootShadowNode::Unshared {
+  uiManager_.getShadowTreeRegistry().visit(
+      surfaceId, [&](const ShadowTree& tree) {
+        visited = true;
+        auto instanceId = tree.getInstanceId();
+        auto restyleCommit =
+            folly::makeGuard([outer = tRestyleRoot] { tRestyleRoot = outer; });
+        tree.commit(
+            [&](const RootShadowNode& oldRoot) -> RootShadowNode::Unshared {
+              auto lock = std::scoped_lock{mutex_};
+              auto registration = registrations_.find(surfaceId);
+              if (registration == registrations_.end() ||
+                  registration->second != instanceId) {
+                return nullptr;
+              }
+              auto found = surfaces_.find(surfaceId);
+              if (found == surfaces_.end()) {
+                return nullptr;
+              }
+              TraceSection trace("NativeStyle::restyle");
+              auto& surface = *found->second;
+              // The committed tree's viewport: a cancelled resize may have left
+              // another one here
+              auto viewport = viewportOf(oldRoot);
+              bool resized = viewport.width != surface.viewport.width ||
+                  viewport.height != surface.viewport.height ||
+                  viewport.scale != surface.viewport.scale;
+              surface.viewport = viewport;
+              auto environment = prepareRootScope(surface);
+              PropsParserContext parserContext{
+                  surfaceId, *uiManager_.getContextContainer()};
+              Pass pass{
+                  .surface = surface,
+                  .parserContext = parserContext,
+                  .environment = environment,
+                  .rootScope = surface.rootScope,
+                  .dirty = dirty};
+              beginWalk(pass, instanceId, false);
+              if (resized && !pass.full) {
+                pass.dirty.insert(
+                    surface.environmentReaders.begin(),
+                    surface.environmentReaders.end());
+                if (auto readers = surface.tokenReaders.find(0);
+                    readers != surface.tokenReaders.end()) {
+                  pass.dirty.insert(
+                      readers->second.begin(), readers->second.end());
+                }
+              }
+              computeVisit(pass);
+              auto root = std::make_shared<RootShadowNode>(
+                  oldRoot, ShadowNodeFragment{});
+              Shared rootShared = root;
+              // The committed root, not owned here: only compared against
+              const Shared committed{Shared{}, &oldRoot};
+              static const Shared none;
+              Context context;
+              auto result = visit(
+                  pass.full ? none : committed,
+                  rootShared,
+                  nullptr,
+                  0,
+                  context,
+                  pass);
+              if (result == rootShared) {
+                // Nothing to commit. The records describe the walked tree; once
+                // the commit returns, outside this lock, they are confirmed if
+                // that tree is still the tree's revision and no walk ran since
+                noOpRoot = &oldRoot;
+                noOpWalk = takeWalk(instanceId);
+                return nullptr;
+              }
+              auto resolved = std::static_pointer_cast<RootShadowNode>(
+                  std::const_pointer_cast<ShadowNode>(result));
+              tRestyleRoot = resolved.get();
+              return resolved;
+            },
+            {.enableStateReconciliation = false,
+             .mountSynchronously = true,
+             .source = ShadowTree::CommitSource::Unknown});
+        if (noOpRoot != nullptr) {
+          // A newer revision means a commit landed since Fabric read the tree:
+          // the walk runs again on it. The revision lock is taken without
+          // NativeStyle's, as Fabric takes them in the other order.
+          bool current =
+              tree.getCurrentRevision().rootShadowNode.get() == noOpRoot;
           auto lock = std::scoped_lock{mutex_};
-          auto registration = registrations_.find(surfaceId);
-          if (registration == registrations_.end() ||
-              registration->second != instanceId) {
-            return nullptr;
-          }
           auto found = surfaces_.find(surfaceId);
-          if (found == surfaces_.end()) {
-            return nullptr;
+          if (current && found != surfaces_.end() &&
+              found->second->walks == noOpWalk) {
+            found->second->confirmed = true;
+          } else {
+            stale = true;
           }
-          TraceSection trace("NativeStyle::restyle");
-          auto& surface = *found->second;
-          // The committed tree's viewport: a cancelled resize may have left
-          // another one here
-          auto viewport = viewportOf(oldRoot);
-          bool resized = viewport.width != surface.viewport.width ||
-              viewport.height != surface.viewport.height ||
-              viewport.scale != surface.viewport.scale;
-          surface.viewport = viewport;
-          auto environment = prepareRootScope(surface);
-          PropsParserContext parserContext{
-              surfaceId, *uiManager_.getContextContainer()};
-          Pass pass{
-              .surface = surface,
-              .parserContext = parserContext,
-              .environment = environment,
-              .rootScope = surface.rootScope,
-              .dirty = dirty};
-          beginWalk(pass, instanceId, false);
-          if (resized && !pass.full) {
-            pass.dirty.insert(
-                surface.environmentReaders.begin(), surface.environmentReaders.end());
-            if (auto readers = surface.tokenReaders.find(0);
-                readers != surface.tokenReaders.end()) {
-              pass.dirty.insert(readers->second.begin(), readers->second.end());
-            }
-          }
-          computeVisit(pass);
-          auto root = std::make_shared<RootShadowNode>(oldRoot, ShadowNodeFragment{});
-          Shared rootShared = root;
-          // The committed root, not owned here: only compared against
-          const Shared committed{Shared{}, &oldRoot};
-          static const Shared none;
-          Context context;
-          auto result = visit(
-              pass.full ? none : committed, rootShared, nullptr, 0, context, pass);
-          if (result == rootShared) {
-            // Nothing to commit. The records describe the walked tree; once
-            // the commit returns, outside this lock, they are confirmed if
-            // that tree is still the tree's revision and no walk ran since
-            noOpRoot = &oldRoot;
-            noOpWalk = takeWalk(instanceId);
-            return nullptr;
-          }
-          auto resolved = std::static_pointer_cast<RootShadowNode>(
-              std::const_pointer_cast<ShadowNode>(result));
-          tRestyleRoot = resolved.get();
-          return resolved;
-        },
-        {.enableStateReconciliation = false,
-         .mountSynchronously = true,
-         .source = ShadowTree::CommitSource::Unknown});
-    if (noOpRoot != nullptr) {
-      // A newer revision means a commit landed since Fabric read the tree:
-      // the walk runs again on it. The revision lock is taken without
-      // NativeStyle's, as Fabric takes them in the other order.
-      bool current = tree.getCurrentRevision().rootShadowNode.get() == noOpRoot;
-      auto lock = std::scoped_lock{mutex_};
-      auto found = surfaces_.find(surfaceId);
-      if (current && found != surfaces_.end() &&
-          found->second->walks == noOpWalk) {
-        found->second->confirmed = true;
-      } else {
-        stale = true;
-      }
-    }
-  });
+        }
+      });
   if (stale && retry) {
     // The records are unconfirmed now, so this walk is a full one
     return restyleOnce(surfaceId, {}, false);
@@ -2731,14 +2784,16 @@ void NativeStyle::didCommit(
     if (dirty.empty() && !interfered) {
       return;
     }
-    auto repeats = std::count(surface.followUps.begin(), surface.followUps.end(), hash);
+    auto repeats =
+        std::count(surface.followUps.begin(), surface.followUps.end(), hash);
     if (repeats >= kMaxRepeats || surface.followUps.size() >= kMaxFollowUps) {
       if (!surface.followUps.empty() && surface.followUps.back() != 0) {
         surface.followUps.push_back(0);
-        LOG(WARNING) << "StyleX: the container queries of surface " << surfaceId
-                     << " kept changing the size of their containers, and the "
-                        "native side stopped restyling them. Give the containers "
-                        "a size that does not depend on their content.";
+        LOG(WARNING)
+            << "StyleX: the container queries of surface " << surfaceId
+            << " kept changing the size of their containers, and the "
+               "native side stopped restyling them. Give the containers "
+               "a size that does not depend on their content.";
       }
       return;
     }
@@ -2748,8 +2803,9 @@ void NativeStyle::didCommit(
     return;
   }
   ++tDidCommitDepth;
-  runtimeExecutor_([weak = weak_from_this(), surfaceId, dirty = std::move(dirty)](
-                       jsi::Runtime&) mutable {
+  runtimeExecutor_([weak = weak_from_this(),
+                    surfaceId,
+                    dirty = std::move(dirty)](jsi::Runtime&) mutable {
     auto self = weak.lock();
     if (self == nullptr) {
       return;
@@ -2769,14 +2825,21 @@ void NativeStyle::didCommit(
   --tDidCommitDepth;
 }
 
-// --- Process-wide inputs -----------------------------------------------------------
+// --- Process-wide inputs
+// -----------------------------------------------------------
 
 namespace {
 
 // The media feature keywords the environment takes, as static literals
 std::string_view keyword(const std::string& value) {
   for (std::string_view known :
-       {"none", "hover", "coarse", "fine", "no-preference", "more", "less",
+       {"none",
+        "hover",
+        "coarse",
+        "fine",
+        "no-preference",
+        "more",
+        "less",
         "custom"}) {
     if (value == known) {
       return known;
@@ -2821,7 +2884,8 @@ void NativeStyle::setEnvironment(const folly::dynamic& environment) {
         field = value->getBool();
       }
     };
-    if (auto scheme = environment.get_ptr("colorScheme"); scheme && scheme->isString()) {
+    if (auto scheme = environment.get_ptr("colorScheme");
+        scheme && scheme->isString()) {
       next.dark = scheme->getString() == "dark";
     }
     flag("reducedMotion", next.reducedMotion);
@@ -2836,10 +2900,12 @@ void NativeStyle::setEnvironment(const folly::dynamic& environment) {
     text("anyHover", next.anyHover);
     text("anyPointer", next.anyPointer);
     auto& current = global.environment;
-    if (next.dark == current.dark && next.reducedMotion == current.reducedMotion &&
+    if (next.dark == current.dark &&
+        next.reducedMotion == current.reducedMotion &&
         next.rtl == current.rtl && next.contrast == current.contrast &&
         next.hover == current.hover && next.pointer == current.pointer &&
-        next.anyHover == current.anyHover && next.anyPointer == current.anyPointer) {
+        next.anyHover == current.anyHover &&
+        next.anyPointer == current.anyPointer) {
       return;
     }
     global.environment = next;
@@ -2876,7 +2942,8 @@ void NativeStyle::restyleAll(bool tokensChanged) {
   }
 }
 
-// --- Native input -------------------------------------------------------------------
+// --- Native input
+// -------------------------------------------------------------------
 
 void NativeStyle::handleEvent(const RawEvent& event) {
   const auto& type = event.type;
@@ -2998,7 +3065,9 @@ void NativeStyle::pointer(
     surface.followUps.clear();
     // Each changed tag with its bits before the change
     std::unordered_map<Tag, uint32_t> changed;
-    auto note = [&](Tag tag) { changed.try_emplace(tag, surface.interactionBits(tag)); };
+    auto note = [&](Tag tag) {
+      changed.try_emplace(tag, surface.interactionBits(tag));
+    };
 
     if (focus || blur) {
       // The focused view's path, which `:focus-within` and `:has(:focus)`

@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<79ed9631d86322ef8347ee43b01e6847>>
+ * @generated SignedSource<<d2fcd75104e8b5e69cb74660a57c6a60>>
  */
 
 /**
@@ -1037,24 +1037,6 @@ bool ReactNativeFeatureFlagsAccessor::enableResizeObserverByDefault() {
   return flagValue.value();
 }
 
-bool ReactNativeFeatureFlagsAccessor::enableStringChildren() {
-  auto flagValue = enableStringChildren_.load();
-
-  if (!flagValue.has_value()) {
-    // This block is not exclusive but it is not necessary.
-    // If multiple threads try to initialize the feature flag, we would only
-    // be accessing the provider multiple times but the end state of this
-    // instance and the returned flag value would be the same.
-
-    markFlagAsAccessed(56, "enableStringChildren");
-
-    flagValue = currentProvider_->enableStringChildren();
-    enableStringChildren_ = flagValue;
-  }
-
-  return flagValue.value();
-}
-
 bool ReactNativeFeatureFlagsAccessor::enableSharedIdenticalProps() {
   auto flagValue = enableSharedIdenticalProps_.load();
 
@@ -1064,10 +1046,28 @@ bool ReactNativeFeatureFlagsAccessor::enableSharedIdenticalProps() {
     // be accessing the provider multiple times but the end state of this
     // instance and the returned flag value would be the same.
 
-    markFlagAsAccessed(57, "enableSharedIdenticalProps");
+    markFlagAsAccessed(56, "enableSharedIdenticalProps");
 
     flagValue = currentProvider_->enableSharedIdenticalProps();
     enableSharedIdenticalProps_ = flagValue;
+  }
+
+  return flagValue.value();
+}
+
+bool ReactNativeFeatureFlagsAccessor::enableStringChildren() {
+  auto flagValue = enableStringChildren_.load();
+
+  if (!flagValue.has_value()) {
+    // This block is not exclusive but it is not necessary.
+    // If multiple threads try to initialize the feature flag, we would only
+    // be accessing the provider multiple times but the end state of this
+    // instance and the returned flag value would be the same.
+
+    markFlagAsAccessed(57, "enableStringChildren");
+
+    flagValue = currentProvider_->enableStringChildren();
+    enableStringChildren_ = flagValue;
   }
 
   return flagValue.value();

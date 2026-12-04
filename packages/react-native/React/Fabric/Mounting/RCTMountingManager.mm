@@ -385,8 +385,8 @@ static void RCTPerformMountInstructions(
           auto updateLayoutMetrics = ^{
             [newChildComponentView updateLayoutMetrics:*newLayoutMetrics oldLayoutMetrics:*oldLayoutMetrics];
           };
-          withoutAnimation = UIView.inheritedAnimationDuration > 0 &&
-              RCTViewMovesUnseen(newChildComponentView, *newLayoutMetrics);
+          withoutAnimation =
+              UIView.inheritedAnimationDuration > 0 && RCTViewMovesUnseen(newChildComponentView, *newLayoutMetrics);
           if (withoutAnimation) {
             [UIView performWithoutAnimation:updateLayoutMetrics];
           } else {

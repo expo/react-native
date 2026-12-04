@@ -5,8 +5,8 @@
 
 #import "ExpoFabricViewObjC+SynchronousEvents.h"
 
-#import <ExpoModulesCore/ExpoViewEventEmitter.h>
 #import <ExpoModulesCore/EXJSIConversions.h>
+#import <ExpoModulesCore/ExpoViewEventEmitter.h>
 
 // The name Expo's own `dispatchEvent:payload:` sends: `onModeChange` is `modeChange`.
 static NSString *EventNameWithoutOn(NSString *eventName)

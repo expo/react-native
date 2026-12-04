@@ -39,7 +39,9 @@ void define(
           runtime,
           id,
           argumentCount,
-          [name = std::string(name), argumentCount, function = std::move(function)](
+          [name = std::string(name),
+           argumentCount,
+           function = std::move(function)](
               jsi::Runtime& runtime,
               const jsi::Value& /*thisValue*/,
               const jsi::Value* arguments,
@@ -112,9 +114,10 @@ jsi::Object NativeStyle::createBinding(
       "registerStyleBase",
       2,
       [nativeStyle](jsi::Runtime& runtime, const jsi::Value* arguments) {
-        return jsi::Value(static_cast<double>(nativeStyle->registry().addBase(
-            jsi::dynamicFromValue(runtime, arguments[0]),
-            jsi::dynamicFromValue(runtime, arguments[1]))));
+        return jsi::Value(
+            static_cast<double>(nativeStyle->registry().addBase(
+                jsi::dynamicFromValue(runtime, arguments[0]),
+                jsi::dynamicFromValue(runtime, arguments[1]))));
       });
 
   // The handle of a style over an element base, compiled once, as
