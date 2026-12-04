@@ -28,6 +28,35 @@ function rectOf(ref: {current: HostInstance | null}) {
   ).getBoundingClientRect();
 }
 
+it('keeps an in-flow sibling laid out when an inline attachment is replaced', () => {
+  const sibling = createRef<HostInstance>();
+  const attachment = createRef<HostInstance>();
+  const root = Fantom.createRoot();
+  const render = (width: number) => {
+    Fantom.runTask(() => {
+      root.render(
+        <View style={{display: 'block', position: 'relative', width}}>
+          <View style={{display: 'block', position: 'static'}}>
+            <View ref={sibling} style={{height: 20}} />
+            {/* $FlowExpectedError[not-a-component] */}
+            <inline
+              ref={attachment}
+              style={{display: 'inline-block', width: 40}}>
+              {'Attachment'}
+            </inline>
+            <View style={{position: 'absolute', right: 0, top: 0, width: 8}} />
+          </View>
+        </View>,
+      );
+    });
+  };
+  render(150);
+  expect(rectOf(sibling).width).toBe(150);
+  render(200);
+  expect(rectOf(sibling).width).toBe(200);
+  expect(rectOf(attachment).y).toBeGreaterThanOrEqual(rectOf(sibling).bottom);
+});
+
 describe('inline-flex chip (css-display-3 §2)', () => {
   it('lays its children out like a flex row', () => {
     const inlineRef = createRef<HostInstance>();

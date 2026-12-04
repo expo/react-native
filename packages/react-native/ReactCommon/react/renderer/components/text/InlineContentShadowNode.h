@@ -58,11 +58,12 @@ class InlineContentShadowNode final
         // dropping to the default font on re-render.
         paragraphAttributes_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).paragraphAttributes_),
         inheritedCascade_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).inheritedCascade_),
+        isSelectable_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).isSelectable_),
         // Content depends only on children (fixed at construction; state
         // clones keep them), the cascade, and the list marker — the clone
         // shares its source's memoized build until either changes.
         cachedContent_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).cachedContent_),
-        isSelectable_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).isSelectable_)
+        listMarker_(static_cast<const InlineContentShadowNode &>(sourceShadowNode).listMarker_)
   {
   }
 
@@ -95,6 +96,11 @@ class InlineContentShadowNode final
     return paragraphAttributes_;
   }
 
+  bool isContentSelectable() const override
+  {
+    return isSelectable_;
+  }
+
   /*
    * The line limit and ellipsis the owning block decided for its text
    * (`text-overflow`, `line-clamp`), stamped by its configure pass beside the
@@ -111,6 +117,7 @@ class InlineContentShadowNode final
    * measure time, so it stores its own copy; ordinary Views do not.
    */
   std::shared_ptr<const TextAttributes> inheritedCascade_{YogaLayoutableShadowNode::defaultCascadeTextAttributes()};
+  bool isSelectable_{false};
 
   /*
    * The inherited cascade with this box's RESOLVED inline direction stamped
@@ -309,11 +316,6 @@ class InlineContentShadowNode final
       Point contentOrigin,
       const LayoutMetrics &ownerLayoutMetrics) const override;
 
-  bool isContentSelectable() const override
-  {
-    return isSelectable_;
-  }
-
   void dispatchTextLayoutIfNeeded(const LayoutContext &layoutContext) const override;
 
  private:
@@ -328,15 +330,18 @@ class InlineContentShadowNode final
       Point contentOrigin,
       const LayoutMetrics &ownerLayoutMetrics) const;
 
-  bool preservesVerbatimWhitespace() const;
-  void collapseWhitespaceIfNeeded(AttributedString &attributedString) const;
-  void initFromVirtualTextChild();
-  ParagraphAttributes resolveParagraphAttributes(const ParagraphAttributes &containerAttributes) const;
-
-  bool isSelectable_{false};
-
   // The baseline of the run's first or last line.
   Float lineBaseline(const LayoutContext &layoutContext, Size size, bool lastLine) const;
+
+  // A blockified authored <Text> (RCTVirtualText) preserves spaces and newlines
+  // verbatim like ParagraphShadowNode rather than collapsing CSS whitespace.
+  bool preservesVerbatimWhitespace() const;
+
+  void collapseWhitespaceIfNeeded(AttributedString &attributedString) const;
+
+  void initFromVirtualTextChild();
+
+  ParagraphAttributes resolveParagraphAttributes(const ParagraphAttributes &containerAttributes) const;
 
   void appendListMarkerIfNeeded(AttributedString &attributedString, const TextAttributes &textAttributes) const;
 
