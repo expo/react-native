@@ -28,6 +28,10 @@ export const STOP_IMMEDIATE_PROPAGATION_FLAG_KEY = Symbol(
 export const STOP_PROPAGATION_FLAG_KEY = Symbol('stopPropagationFlag');
 export const TARGET_KEY = Symbol('target');
 
+export const EMPTY_COMPOSED_PATH: ReadonlyArray<EventTarget> = Object.freeze(
+  [],
+);
+
 // For internal construction of events using a custom timestamp (instead of
 // event object creation), for use cases like dispatching events from the host
 // platform using the original timestamps.

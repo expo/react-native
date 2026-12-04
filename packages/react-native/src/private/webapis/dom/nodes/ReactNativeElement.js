@@ -34,7 +34,6 @@ import {
 } from '../events/internals/EventInternals';
 import {EVENT_TARGET_GET_DECLARATIVE_LISTENER_KEY} from '../events/internals/EventTargetInternals';
 import {
-  getCurrentProps,
   getNativeElementReference,
   getPublicInstanceFromInstanceHandle,
   setInstanceHandle,
@@ -292,14 +291,19 @@ class ReactNativeElement extends ReadOnlyElement {
   [EVENT_TARGET_GET_DECLARATIVE_LISTENER_KEY](
     event: Event,
     isCapture: boolean,
+    preResolvedPropName?: string | null | void,
   ): ((event: Event) => void) | null {
-    const currentProps = getCurrentProps(this);
+    // $FlowExpectedError[incompatible-use] instanceHandle is opaque
+    const currentProps = this.__internalInstanceHandle?.stateNode?.canonical?.currentProps;
     if (currentProps == null) {
       return null;
     }
-    let propName = isCapture
-      ? getCapturedPropName(event)
-      : getBubbledPropName(event);
+    let propName =
+      preResolvedPropName !== undefined
+        ? preResolvedPropName
+        : isCapture
+          ? getCapturedPropName(event)
+          : getBubbledPropName(event);
     if (propName === undefined) {
       // The event wasn't created via `dispatchNativeEvent` (e.g.,
       // user-dispatched). Fall back to the mapping table.

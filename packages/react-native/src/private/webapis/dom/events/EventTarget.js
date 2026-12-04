@@ -19,6 +19,9 @@ import type {EventPhase} from './Event';
 import {setPlatformObject} from '../../webidl/PlatformObjects';
 import Event from './Event';
 import {
+  EMPTY_COMPOSED_PATH,
+  getBubbledPropName,
+  getCapturedPropName,
   getStopImmediatePropagationFlag,
   getStopPropagationFlag,
   setComposedPath,
@@ -310,6 +313,8 @@ function dispatch(
   const errorState: ListenerErrorState | null = rethrowErrors
     ? {hasError: false, error: undefined}
     : null;
+  const capturedPropName = getCapturedPropName(event);
+  const bubbledPropName = getBubbledPropName(event);
 
   for (let i = eventPath.length - 1; i >= 0; i--) {
     if (getStopPropagationFlag(event)) {
@@ -321,7 +326,7 @@ function dispatch(
       event,
       target === eventTarget ? Event.AT_TARGET : Event.CAPTURING_PHASE,
     );
-    invoke(target, event, Event.CAPTURING_PHASE, errorState);
+    invoke(target, event, Event.CAPTURING_PHASE, capturedPropName, errorState);
   }
 
   for (const target of eventPath) {
@@ -339,12 +344,12 @@ function dispatch(
       event,
       target === eventTarget ? Event.AT_TARGET : Event.BUBBLING_PHASE,
     );
-    invoke(target, event, Event.BUBBLING_PHASE, errorState);
+    invoke(target, event, Event.BUBBLING_PHASE, bubbledPropName, errorState);
   }
 
   setEventPhase(event, Event.NONE);
   setCurrentTarget(event, null);
-  setComposedPath(event, []);
+  setComposedPath(event, EMPTY_COMPOSED_PATH);
 
   setEventDispatchFlag(event, false);
   setStopImmediatePropagationFlag(event, false);
@@ -395,6 +400,7 @@ function invoke(
   eventTarget: EventTarget,
   event: Event,
   eventPhase: EventPhase,
+  propName: string | null | void,
   errorState: ListenerErrorState | null,
 ) {
   const isCapture = eventPhase === Event.CAPTURING_PHASE;
@@ -408,7 +414,7 @@ function invoke(
   // $FlowExpectedError[prop-missing]
   const propListener: EventCallback | null = eventTarget[
     EVENT_TARGET_GET_DECLARATIVE_LISTENER_KEY
-  ](event, isCapture);
+  ](event, isCapture, propName);
 
   const listenersByType = getListenersForPhase(eventTarget, isCapture);
   const maybeListeners = listenersByType?.get(event.type);
