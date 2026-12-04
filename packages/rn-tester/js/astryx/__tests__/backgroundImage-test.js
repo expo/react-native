@@ -83,6 +83,7 @@ describe('a block with a background image', () => {
       left: 0,
       right: 0,
       bottom: 0,
+      zIndex: -1,
     });
     expect(style.width).toBe(undefined);
     expect(style.height).toBe(undefined);
@@ -105,5 +106,7 @@ describe('a block with a background image', () => {
     expect(style.backgroundImage).toBe(undefined);
     expect(style.backgroundSize).toBe(undefined);
     expect(style.minHeight).toBe(200);
+    expect(style.position).toBe('relative');
+    expect(style.isolation).toBe('isolate');
   });
 });
