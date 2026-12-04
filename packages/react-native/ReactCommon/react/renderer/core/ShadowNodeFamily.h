@@ -9,6 +9,7 @@
 
 #include <react/cxxstableapi/UmbrellaGuard.h>
 
+#include <atomic>
 #include <memory>
 #include <mutex>
 
@@ -135,15 +136,6 @@ class ShadowNodeFamily final : public jsi::NativeState {
     std::shared_ptr<const Props> appliedProps = nullptr;
   };
 
-  /*
-   * Holds currently applied native props. `nullptr` if setNativeProps API is
-   * not used. It is used to backport setNativeProps API from the old
-   * architecture and will be removed in the future. Guarded by
-   * `nativePropsMutex`.
-   */
-  mutable std::unique_ptr<NativeProps_DEPRECATED> nativeProps_DEPRECATED;
-  mutable std::mutex nativePropsMutex;
-
   /**
    * @return tag for the ShadowNodeFamily.
    */
@@ -161,6 +153,16 @@ class ShadowNodeFamily final : public jsi::NativeState {
  private:
   friend ShadowNode;
   friend State;
+  friend class UIManager;
+
+  struct NativePropsHolder {
+    std::mutex mutex;
+    std::unique_ptr<NativeProps_DEPRECATED> nativeProps;
+  };
+
+  NativePropsHolder *getNativePropsHolder() const noexcept;
+  NativePropsHolder &getOrCreateNativePropsHolder() const;
+  mutable std::atomic<NativePropsHolder *> nativePropsHolder_{nullptr};
 
   /*
    * Returns the most recent state if the given `state` is obsolete,
