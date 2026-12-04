@@ -219,7 +219,8 @@ void extractMeta(folly::dynamic& style, folly::dynamic& result) {
     result["$$colorScheme"] = *scheme;
     style.erase("$colorScheme");
   }
-  if (style.count("$containerType") != 0 || style.count("$containerName") != 0) {
+  if (style.count("$containerType") != 0 ||
+      style.count("$containerName") != 0) {
     const auto* typePointer = field(style, "$containerType");
     folly::dynamic type =
         typePointer != nullptr ? *typePointer : folly::dynamic("normal");
@@ -610,7 +611,8 @@ folly::dynamic mergeNamespaces(
     auto finished = finishBox(*box);
     const auto* style = field(finished, "style");
     if (name == "::placeholder") {
-      if (const auto* color = style != nullptr ? field(*style, "color") : nullptr) {
+      if (const auto* color =
+              style != nullptr ? field(*style, "color") : nullptr) {
         result["placeholderTextColor"] = *color;
       }
     } else if (name == "::selection") {

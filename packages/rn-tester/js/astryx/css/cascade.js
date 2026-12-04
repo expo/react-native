@@ -109,9 +109,7 @@ const BOX_FAMILIES: ReadonlyArray<Map<string, ReadonlyArray<Edge>>> = [
 ];
 
 const BOX_PROPERTIES = Object.fromEntries(
-  BOX_FAMILIES.flatMap(family =>
-    Array.from(family.keys(), key => [key, null]),
-  ),
+  BOX_FAMILIES.flatMap(family => Array.from(family.keys(), key => [key, null])),
 );
 
 export function propertiesOutrankedBy(higher: {

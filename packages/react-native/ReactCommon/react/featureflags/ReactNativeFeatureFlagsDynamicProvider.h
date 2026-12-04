@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<47fbb2e1eb46d8185f2ca69cc161f3c6>>
+ * @generated SignedSource<<9912bbb174d0457d4b187d3eb1e8471a>>
  */
 
 /**
@@ -551,15 +551,6 @@ class ReactNativeFeatureFlagsDynamicProvider : public ReactNativeFeatureFlagsDef
     return ReactNativeFeatureFlagsDefaults::enableResizeObserverByDefault();
   }
 
-  bool enableStringChildren() override {
-    auto value = values_["enableStringChildren"];
-    if (!value.isNull()) {
-      return value.getBool();
-    }
-
-    return ReactNativeFeatureFlagsDefaults::enableStringChildren();
-  }
-
   bool enableSharedIdenticalProps() override {
     auto value = values_["enableSharedIdenticalProps"];
     if (!value.isNull()) {
@@ -567,6 +558,15 @@ class ReactNativeFeatureFlagsDynamicProvider : public ReactNativeFeatureFlagsDef
     }
 
     return ReactNativeFeatureFlagsDefaults::enableSharedIdenticalProps();
+  }
+
+  bool enableStringChildren() override {
+    auto value = values_["enableStringChildren"];
+    if (!value.isNull()) {
+      return value.getBool();
+    }
+
+    return ReactNativeFeatureFlagsDefaults::enableStringChildren();
   }
 
   bool enableSwiftUIBasedFilters() override {

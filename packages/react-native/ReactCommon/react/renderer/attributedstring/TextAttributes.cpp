@@ -310,8 +310,7 @@ bool TextAttributes::equals(const TextAttributes& rhs) const {
              rhs.dynamicRangeLimit,
              rhs.textEffects) &&
       equal(maxFontSizeMultiplier, rhs.maxFontSizeMultiplier) &&
-      equal(opacity, rhs.opacity) &&
-      equal(fontSize, rhs.fontSize) &&
+      equal(opacity, rhs.opacity) && equal(fontSize, rhs.fontSize) &&
       equal(fontSizeEm, rhs.fontSizeEm) &&
       equal(fontSizeRem, rhs.fontSizeRem) &&
       equal(uaFontSizeEm, rhs.uaFontSizeEm) &&

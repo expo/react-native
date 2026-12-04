@@ -494,9 +494,10 @@ YogaLayoutableShadowNode::YogaLayoutableShadowNode(
     } else {
       updateYogaChildren();
     }
-  } else if (!fragment.props &&
-             !static_cast<const YogaLayoutableShadowNode&>(sourceShadowNode)
-                  .anonymousTextContentChildren_.empty()) {
+  } else if (
+      !fragment.props &&
+      !static_cast<const YogaLayoutableShadowNode&>(sourceShadowNode)
+           .anonymousTextContentChildren_.empty()) {
     const auto& source =
         static_cast<const YogaLayoutableShadowNode&>(sourceShadowNode);
     // An exact clone may be created during absolute layout, after Yoga laid

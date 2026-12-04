@@ -52,10 +52,10 @@
 #include <react/renderer/scheduler/SchedulerToolbox.h>
 #include <react/renderer/scheduler/SurfaceHandler.h>
 
-#include <optional>
 #include <react/renderer/telemetry/TransactionTelemetry.h>
 #include <react/renderer/uimanager/primitives.h>
 #include <react/utils/ContextContainer.h>
+#include <optional>
 
 #include <folly/dynamic.h>
 #include <cstdint>
@@ -659,7 +659,9 @@ TEST_F(
   EXPECT_EQ(delegate_->shouldRenderTransactionsCount(), 1);
 }
 
-TEST_F(SchedulerDelegateInvalidationTest, EmptySurfaceListenersSeeTreeLifetime) {
+TEST_F(
+    SchedulerDelegateInvalidationTest,
+    EmptySurfaceListenersSeeTreeLifetime) {
   setUp();
   std::vector<uint64_t> started;
   std::vector<uint64_t> stopped;

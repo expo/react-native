@@ -954,7 +954,8 @@ void FabricUIManagerBinding::registerNatives() {
   registerHybrid({
       makeNativeMethod("initHybrid", FabricUIManagerBinding::initHybrid),
       makeNativeMethod(
-          "dispatchNativePointer", FabricUIManagerBinding::dispatchNativePointer),
+          "dispatchNativePointer",
+          FabricUIManagerBinding::dispatchNativePointer),
       makeNativeMethod(
           "installFabricUIManager",
           FabricUIManagerBinding::installFabricUIManager),

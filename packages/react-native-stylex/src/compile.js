@@ -8,6 +8,8 @@
  * @format
  */
 
+/* eslint-disable no-bitwise -- the name hash and the edge sets use bitwise arithmetic */
+
 'use strict';
 
 /**
@@ -121,20 +123,24 @@ const REJECTED_SHORTHANDS = {
   animation: 'use animationName, animationDuration and the other longhands',
   background: 'use backgroundColor, backgroundImage and the other longhands',
   border: 'use borderWidth, borderStyle and borderColor',
-  borderInline: 'use borderInlineWidth, borderInlineStyle and borderInlineColor',
+  borderInline:
+    'use borderInlineWidth, borderInlineStyle and borderInlineColor',
   borderBlock: 'use borderBlockWidth, borderBlockStyle and borderBlockColor',
   borderTop: 'use borderTopWidth, borderTopStyle and borderTopColor',
   borderRight: 'use borderRightWidth, borderRightStyle and borderRightColor',
-  borderBottom: 'use borderBottomWidth, borderBottomStyle and borderBottomColor',
+  borderBottom:
+    'use borderBottomWidth, borderBottomStyle and borderBottomColor',
   borderLeft: 'use borderLeftWidth, borderLeftStyle and borderLeftColor',
   borderInlineStart:
     'use borderInlineStartWidth, borderInlineStartStyle and borderInlineStartColor',
   borderInlineEnd:
     'use borderInlineEndWidth, borderInlineEndStyle and borderInlineEndColor',
-  borderHorizontal: 'use borderInlineWidth, borderInlineStyle and borderInlineColor',
+  borderHorizontal:
+    'use borderInlineWidth, borderInlineStyle and borderInlineColor',
   borderVertical: 'use borderBlockWidth, borderBlockStyle and borderBlockColor',
   borderBlockStart: 'use borderTopWidth, borderTopStyle and borderTopColor',
-  borderBlockEnd: 'use borderBottomWidth, borderBottomStyle and borderBottomColor',
+  borderBlockEnd:
+    'use borderBottomWidth, borderBottomStyle and borderBottomColor',
   borderStart:
     'use borderInlineStartWidth, borderInlineStartStyle and borderInlineStartColor',
   borderEnd:
@@ -392,7 +398,6 @@ delete UNSUPPORTED.rotate;
 delete UNSUPPORTED.scale;
 delete UNSUPPORTED.translate;
 
-
 const GLOBAL_KEYWORDS = new Set([
   'inherit',
   'initial',
@@ -450,12 +455,19 @@ function lowerDeclaration(target, property, value, context) {
     // Fallbacks (`firstThatWorks`): the first one React Native accepts
     for (const candidate of value) {
       const probe = fragment();
-      if (lowerDeclaration(probe, property, candidate, {...context, report: () => {}})) {
+      if (
+        lowerDeclaration(probe, property, candidate, {
+          ...context,
+          report: () => {},
+        })
+      ) {
         Object.assign(target, mergeFragments(target, probe));
         return true;
       }
     }
-    context.report(`no value of ${property} is supported: ${JSON.stringify(value)}`);
+    context.report(
+      `no value of ${property} is supported: ${JSON.stringify(value)}`,
+    );
     return false;
   }
   if (typeof value === 'number') {
@@ -506,7 +518,11 @@ function mergeFragments(a, b) {
 function rnProps(property) {
   switch (property) {
     case 'textDecoration':
-      return ['textDecorationLine', 'textDecorationStyle', 'textDecorationColor'];
+      return [
+        'textDecorationLine',
+        'textDecorationStyle',
+        'textDecorationColor',
+      ];
     case 'flex':
       return ['flexGrow', 'flexShrink', 'flexBasis'];
     case 'transition':
@@ -531,7 +547,13 @@ function rnProps(property) {
     case 'fontVariantNumeric':
       return ['fontVariant'];
     case 'font':
-      return ['fontStyle', 'fontWeight', 'fontSize', 'lineHeight', 'fontFamily'];
+      return [
+        'fontStyle',
+        'fontWeight',
+        'fontSize',
+        'lineHeight',
+        'fontFamily',
+      ];
     default:
       return [RN_NAMES[property] ?? property];
   }
@@ -578,7 +600,11 @@ function lowerNativeExpression(target, property, text, context) {
   // A single `em` length on a property other than `font-size` waits for the
   // merged font size; everything else is finished natively
   const em = /^([+-]?(?:\d+\.?\d*|\.\d+))em$/.exec(text);
-  if (em != null && property !== 'fontSize' && LENGTH_PROPERTIES.has(property)) {
+  if (
+    em != null &&
+    property !== 'fontSize' &&
+    LENGTH_PROPERTIES.has(property)
+  ) {
     setPending(target, property, Number(em[1]));
     return true;
   }
@@ -681,9 +707,12 @@ function expandShorthand(property, text) {
 // Box shorthands: the longhands for 1-4 values, and the pair React Native
 // reads for two values
 const BOX_SHORTHANDS = {
-  margin: Object.assign(['marginTop', 'marginRight', 'marginBottom', 'marginLeft'], {
-    pair: ['marginBlock', 'marginInline'],
-  }),
+  margin: Object.assign(
+    ['marginTop', 'marginRight', 'marginBottom', 'marginLeft'],
+    {
+      pair: ['marginBlock', 'marginInline'],
+    },
+  ),
   padding: Object.assign(
     ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'],
     {pair: ['paddingBlock', 'paddingInline']},
@@ -692,11 +721,21 @@ const BOX_SHORTHANDS = {
     pair: ['insetBlock', 'insetInline'],
   }),
   borderWidth: Object.assign(
-    ['borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth'],
+    [
+      'borderTopWidth',
+      'borderRightWidth',
+      'borderBottomWidth',
+      'borderLeftWidth',
+    ],
     {pair: ['borderBlockWidth', 'borderInlineWidth']},
   ),
   borderColor: Object.assign(
-    ['borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor'],
+    [
+      'borderTopColor',
+      'borderRightColor',
+      'borderBottomColor',
+      'borderLeftColor',
+    ],
     {pair: ['borderBlockColor', 'borderInlineColor']},
   ),
   borderStyle: ['borderStyle', 'borderStyle', 'borderStyle', 'borderStyle'],
@@ -728,7 +767,9 @@ function lowerString(target, property, text, context) {
     let ok = true;
     for (const [longhand, part] of expanded) {
       if (longhand === 'borderStyle' && part !== expanded[0][1]) {
-        context.report('borderStyle: React Native draws one style on every side');
+        context.report(
+          'borderStyle: React Native draws one style on every side',
+        );
         ok = false;
         continue;
       }
@@ -744,7 +785,9 @@ function lowerString(target, property, text, context) {
   }
   switch (property) {
     case 'opacity': {
-      const opacity = text.endsWith('%') ? parseFloat(text) / 100 : Number(text);
+      const opacity = text.endsWith('%')
+        ? parseFloat(text) / 100
+        : Number(text);
       if (Number.isNaN(opacity)) {
         break;
       }
@@ -771,7 +814,12 @@ function lowerString(target, property, text, context) {
       return true;
     }
     case 'fontWeight': {
-      const weights = {normal: '400', bold: '700', lighter: '300', bolder: '700'};
+      const weights = {
+        normal: '400',
+        bold: '700',
+        lighter: '300',
+        bolder: '700',
+      };
       setStatic(target, 'fontWeight', weights[text] ?? text);
       return true;
     }
@@ -801,10 +849,20 @@ function lowerString(target, property, text, context) {
         setStatic(target, 'flexBasis', 'auto');
         return true;
       }
-      const numbers = parts.filter(part => /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(part));
+      const numbers = parts.filter(part =>
+        /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(part),
+      );
       const basis = parts.find(part => !numbers.includes(part));
-      setStatic(target, 'flexGrow', numbers.length > 0 ? Number(numbers[0]) : 1);
-      setStatic(target, 'flexShrink', numbers.length > 1 ? Number(numbers[1]) : 1);
+      setStatic(
+        target,
+        'flexGrow',
+        numbers.length > 0 ? Number(numbers[0]) : 1,
+      );
+      setStatic(
+        target,
+        'flexShrink',
+        numbers.length > 1 ? Number(numbers[1]) : 1,
+      );
       if (basis != null) {
         return lowerLength(target, 'flexBasis', basis, context);
       }
@@ -841,7 +899,13 @@ function lowerString(target, property, text, context) {
     case 'overflow':
     case 'overflowX':
     case 'overflowY': {
-      const map = {clip: 'hidden', auto: 'scroll', hidden: 'hidden', scroll: 'scroll', visible: 'visible'};
+      const map = {
+        clip: 'hidden',
+        auto: 'scroll',
+        hidden: 'hidden',
+        scroll: 'scroll',
+        visible: 'visible',
+      };
       if (!(text in map)) {
         break;
       }
@@ -895,7 +959,10 @@ function lowerString(target, property, text, context) {
       if (shadow == null) {
         break;
       }
-      setStatic(target, 'textShadowOffset', {width: shadow.x, height: shadow.y});
+      setStatic(target, 'textShadowOffset', {
+        width: shadow.x,
+        height: shadow.y,
+      });
       setStatic(target, 'textShadowRadius', shadow.blur);
       if (shadow.color != null) {
         setStatic(target, 'textShadowColor', shadow.color);
@@ -908,7 +975,11 @@ function lowerString(target, property, text, context) {
         return true;
       }
       for (const part of splitTopLevel(text, ' ')) {
-        if (/^(none|solid|dashed|dotted|double|groove|ridge|inset|outset|auto)$/.test(part)) {
+        if (
+          /^(none|solid|dashed|dotted|double|groove|ridge|inset|outset|auto)$/.test(
+            part,
+          )
+        ) {
           setStatic(target, 'outlineStyle', part === 'auto' ? 'solid' : part);
         } else if (parseLength(part, null) != null) {
           lowerLength(target, 'outlineWidth', part, context);
@@ -919,7 +990,9 @@ function lowerString(target, property, text, context) {
       return true;
     }
     case 'transition': {
-      const items = splitTopLevel(text, ',').map(item => splitTopLevel(item, ' '));
+      const items = splitTopLevel(text, ',').map(item =>
+        splitTopLevel(item, ' '),
+      );
       const properties = [];
       const durations = [];
       const delays = [];
@@ -932,7 +1005,9 @@ function lowerString(target, property, text, context) {
           if (/^[+-]?(?:\d+\.?\d*|\.\d+)m?s$/.test(part)) {
             times.push(part);
           } else if (
-            /^(ease|ease-in|ease-out|ease-in-out|linear|step-start|step-end)$/.test(part) ||
+            /^(ease|ease-in|ease-out|ease-in-out|linear|step-start|step-end)$/.test(
+              part,
+            ) ||
             /^(cubic-bezier|steps|linear)\(/.test(part)
           ) {
             easing = part;
@@ -967,10 +1042,16 @@ function lowerString(target, property, text, context) {
         );
       }
       if (!names[0].startsWith(KEYFRAMES_PREFIX)) {
-        context.report(`animationName "${names[0]}" is not a stylex.keyframes() name`);
+        context.report(
+          `animationName "${names[0]}" is not a stylex.keyframes() name`,
+        );
         return false;
       }
-      setStatic(target, 'animationKeyframes', names[0].slice(KEYFRAMES_PREFIX.length));
+      setStatic(
+        target,
+        'animationKeyframes',
+        names[0].slice(KEYFRAMES_PREFIX.length),
+      );
       return true;
     }
     case 'fontVariant':
@@ -1021,7 +1102,9 @@ function lowerString(target, property, text, context) {
         return true;
       }
       if (text === 'sticky') {
-        context.report('position: sticky is not supported; use a ScrollView sticky header');
+        context.report(
+          'position: sticky is not supported; use a ScrollView sticky header',
+        );
         setStatic(target, 'position', 'relative');
         return true;
       }
@@ -1035,7 +1118,10 @@ function lowerString(target, property, text, context) {
         return true;
       }
       if (property in RN_NAMES) {
-        if (RN_NAMES[property] === 'borderStyle' && property !== 'borderStyle') {
+        if (
+          RN_NAMES[property] === 'borderStyle' &&
+          property !== 'borderStyle'
+        ) {
           // Lowered, with a note: the one style styles every side
           context.report(
             'React Native has one border style for all sides, so this styles every side',
@@ -1061,7 +1147,10 @@ function lowerLength(target, property, text, context) {
     text === 'none' ||
     text === 'normal'
   ) {
-    if (text === 'normal' && (property === 'lineHeight' || property === 'letterSpacing')) {
+    if (
+      text === 'normal' &&
+      (property === 'lineHeight' || property === 'letterSpacing')
+    ) {
       setStatic(target, property, null);
       return true;
     }
@@ -1086,7 +1175,9 @@ function lowerLength(target, property, text, context) {
       return true;
     }
     if (property === 'fontSize') {
-      context.report('fontSize: percentages of the inherited size are not supported');
+      context.report(
+        'fontSize: percentages of the inherited size are not supported',
+      );
       return false;
     }
     setStatic(target, property, `${amount}%`);
@@ -1121,7 +1212,9 @@ function lowerLength(target, property, text, context) {
   }
   const length = parseLength(text, null);
   if (length == null) {
-    context.report(`${property}: "${text}" is not a length React Native supports`);
+    context.report(
+      `${property}: "${text}" is not a length React Native supports`,
+    );
     return false;
   }
   setStatic(target, property, length);
@@ -1155,9 +1248,14 @@ function lowerColor(target, property, text, context) {
 
 function lowerFont(target, text, context) {
   // `font: [style] [variant] [weight] size[/line-height] family`
-  const match = /^((?:(?:italic|oblique|normal|small-caps|bold|bolder|lighter|\d{3})\s+)*)([^\s/]+)(?:\s*\/\s*(\S+))?\s+(.+)$/.exec(text);
+  const match =
+    /^((?:(?:italic|oblique|normal|small-caps|bold|bolder|lighter|\d{3})\s+)*)([^\s/]+)(?:\s*\/\s*(\S+))?\s+(.+)$/.exec(
+      text,
+    );
   if (match == null) {
-    context.report(`font: "${text}" is not a font shorthand React Native supports`);
+    context.report(
+      `font: "${text}" is not a font shorthand React Native supports`,
+    );
     return false;
   }
   const [, prefix, size, lineHeight, family] = match;
@@ -1166,7 +1264,12 @@ function lowerFont(target, text, context) {
   for (const part of prefix.trim().split(/\s+/).filter(Boolean)) {
     if (part === 'italic' || part === 'oblique') {
       setStatic(target, 'fontStyle', 'italic');
-    } else if (/^\d{3}$/.test(part) || part === 'bold' || part === 'bolder' || part === 'lighter') {
+    } else if (
+      /^\d{3}$/.test(part) ||
+      part === 'bold' ||
+      part === 'bolder' ||
+      part === 'lighter'
+    ) {
       lowerString(target, 'fontWeight', part, context);
     }
   }
@@ -1191,7 +1294,11 @@ function lowerContainer(target, property, text) {
     setStatic(target, '$containerType', type);
     return true;
   }
-  setStatic(target, property === 'containerType' ? '$containerType' : '$containerName', text);
+  setStatic(
+    target,
+    property === 'containerType' ? '$containerType' : '$containerName',
+    text,
+  );
   return true;
 }
 
@@ -1241,7 +1348,9 @@ function individualTransform(property, text) {
     case 'scale':
       return parseTransform(`scale(${parts.slice(0, 2).join(', ')})`, null);
     case 'rotate':
-      return parts.length === 1 ? parseTransform(`rotate(${parts[0]})`, null) : null;
+      return parts.length === 1
+        ? parseTransform(`rotate(${parts[0]})`, null)
+        : null;
   }
   return null;
 }
@@ -1333,7 +1442,15 @@ function compileNamespace(raw, context) {
       }
       for (const property of Object.keys(value)) {
         const key = `${rawKey} ${ALIASES[property] ?? property}`;
-        add(key, compileProperty(ALIASES[property] ?? property, value[property], scoped, rawKey));
+        add(
+          key,
+          compileProperty(
+            ALIASES[property] ?? property,
+            value[property],
+            scoped,
+            rawKey,
+          ),
+        );
       }
       continue;
     }
@@ -1384,7 +1501,11 @@ function compileProperty(property, value, context, pseudoElement) {
       continue;
     }
     for (const term of alternative.condition) {
-      variants.push([tier + alternative.priority, encodeCondition(term), target]);
+      variants.push([
+        tier + alternative.priority,
+        encodeCondition(term),
+        target,
+      ]);
     }
   }
   // `b`: the extra priority of the condition the base holds under, as an
@@ -1410,7 +1531,9 @@ function compileCustomProperty(name, value, context) {
   }
   const alternatives = flattenConditional(value, [ALWAYS], 0, context, []);
   const list = [];
-  for (const alternative of alternatives.sort((a, b) => a.priority - b.priority)) {
+  for (const alternative of alternatives.sort(
+    (a, b) => a.priority - b.priority,
+  )) {
     if (isAlways(alternative.condition)) {
       list.push([null, tokenText(alternative.value)]);
       continue;
@@ -1436,7 +1559,6 @@ function tokenText(value) {
 }
 
 // --- References ------------------------------------------------------------------------
-
 
 /**
  * Whether a `var()` reference as `property`'s value lowers as the value it
@@ -1562,7 +1684,13 @@ function mergeEntries(namespaces, finish) {
         result.selectionColor = color;
       }
     } else {
-      result[name === '::before' ? '$$before' : name === '::after' ? '$$after' : `$$${name.slice(2)}`] = finished;
+      result[
+        name === '::before'
+          ? '$$before'
+          : name === '::after'
+            ? '$$after'
+            : `$$${name.slice(2)}`
+      ] = finished;
     }
   }
   return result;
@@ -1599,7 +1727,11 @@ for (const [prefix, suffix] of [
   EDGE_PROPS[name('Block')] = {group: name(''), edges: T | B, rank: 1};
   EDGE_PROPS[name('Vertical')] = {group: name(''), edges: T | B, rank: 1};
   EDGE_PROPS[name('Inline')] = {group: name(''), edges: HORIZONTAL, rank: 1};
-  EDGE_PROPS[name('Horizontal')] = {group: name(''), edges: HORIZONTAL, rank: 1};
+  EDGE_PROPS[name('Horizontal')] = {
+    group: name(''),
+    edges: HORIZONTAL,
+    rank: 1,
+  };
   EDGE_PROPS[name('Left')] = {group: name(''), edges: L, rank: 2};
   EDGE_PROPS[name('Right')] = {group: name(''), edges: R, rank: 2};
   EDGE_PROPS[name('Top')] = {group: name(''), edges: T, rank: 3};
@@ -1679,7 +1811,9 @@ function finishBox(box, finish) {
   const fontSize = style.fontSize;
   const fontSizeIsFixed =
     typeof fontSize === 'number' &&
-    !variants.some(([, , f]) => f.s?.fontSize !== undefined || f.r?.fontSize !== undefined);
+    !variants.some(
+      ([, , f]) => f.s?.fontSize !== undefined || f.r?.fontSize !== undefined,
+    );
   for (const prop of Object.keys(box.pending)) {
     const factor = box.pending[prop];
     if (fontSizeIsFixed) {
@@ -1690,7 +1824,6 @@ function finishBox(box, finish) {
   }
 
   composeIndividualTransforms(style);
-
 
   const result = {};
   if (Object.keys(style).length > 0) {
@@ -1719,7 +1852,12 @@ function finishBox(box, finish) {
     nativeStyle.r = native;
   }
   if (variants.length > 0) {
-    const encoded = encodeVariants(variants, box, fontSizeIsFixed ? fontSize : null, finish);
+    const encoded = encodeVariants(
+      variants,
+      box,
+      fontSizeIsFixed ? fontSize : null,
+      finish,
+    );
     if (encoded.length > 0) {
       nativeStyle.v = encoded;
     }
@@ -1754,7 +1892,11 @@ function extractMeta(style, result) {
 }
 
 function composeIndividualTransforms(style) {
-  if (!('$translate' in style) && !('$rotate' in style) && !('$scale' in style)) {
+  if (
+    !('$translate' in style) &&
+    !('$rotate' in style) &&
+    !('$scale' in style)
+  ) {
     return;
   }
   const composed = [
@@ -1800,7 +1942,8 @@ function encodeVariants(variants, box, fontSize, finish) {
           continue;
         }
         const factor = variantFragment.p[prop];
-        patch[prop] = fontSize != null ? round(factor * fontSize) : `${factor}em`;
+        patch[prop] =
+          fontSize != null ? round(factor * fontSize) : `${factor}em`;
       }
     }
     composeIndividualTransforms(patch);
@@ -1872,7 +2015,9 @@ function compileKeyframes(frames, context, finish) {
       lowerDeclaration(target, normalized, value, context);
     }
     if (target.r != null) {
-      context.report('keyframes: values the native side resolves are not supported in keyframes');
+      context.report(
+        'keyframes: values the native side resolves are not supported in keyframes',
+      );
     }
     const props = {...target.s};
     if (target.p != null) {

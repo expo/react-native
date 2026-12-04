@@ -90,8 +90,7 @@ class ReactFontManagerTest {
     assertThat(manager.firstAvailableFontFamily("'Figtree', \"Segoe UI\", sans-serif", null))
         .isEqualTo("Figtree")
     // A generic family is always had
-    assertThat(manager.firstAvailableFontFamily("monospace, Figtree", null))
-        .isEqualTo("monospace")
+    assertThat(manager.firstAvailableFontFamily("monospace, Figtree", null)).isEqualTo("monospace")
   }
 
   @Test

@@ -34,8 +34,10 @@ internal enum class Overflow {
     fun fromString(overflow: String?, default: Overflow = VISIBLE): Overflow =
         when (overflow?.lowercase()) {
           "visible" -> VISIBLE
-          // CSS `overflow: clip` clips like `hidden`; only scrolling differs, and a view never scrolls
-          "hidden", "clip" -> HIDDEN
+          // CSS `overflow: clip` clips like `hidden`; only scrolling differs, and a view never
+          // scrolls
+          "hidden",
+          "clip" -> HIDDEN
           "scroll" -> SCROLL
           else -> default
         }

@@ -26,7 +26,7 @@ namespace facebook::react::nativestyle {
  * `placeholderTextColor`, `selectionColor`, `$$before`, `$$after` and
  * `$$content`. Variant patches are finished for the prop parsers.
  */
-folly::dynamic mergeNamespaces(std::span<const folly::dynamic* const> namespaces);
+folly::dynamic mergeNamespaces(std::span<const folly::dynamic *const> namespaces);
 
 /*
  * Props as Fabric's prop parsers read them whatever the CSS parsing flags say:
@@ -34,6 +34,6 @@ folly::dynamic mergeNamespaces(std::span<const folly::dynamic* const> namespaces
  * Values that need resolution against the view (`var()`, `em`, ...) stay
  * text for the native style primitives.
  */
-folly::dynamic finishProps(const folly::dynamic& props);
+folly::dynamic finishProps(const folly::dynamic &props);
 
 } // namespace facebook::react::nativestyle

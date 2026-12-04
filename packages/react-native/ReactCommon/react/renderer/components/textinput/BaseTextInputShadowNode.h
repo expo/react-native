@@ -90,13 +90,11 @@ class BaseTextInputShadowNode
     if (layoutConstraints.maximumSize.width <= 0) {
       auto unbounded = textConstraints;
       unbounded.maximumSize.width = std::numeric_limits<Float>::infinity();
-      auto textSize = textLayoutManager_
-                          ->measure(
-                              attributedStringBoxToMeasure(layoutContext),
-                              props.paragraphAttributes,
-                              textLayoutContext,
-                              unbounded)
-                          .size;
+      auto textSize =
+          textLayoutManager_
+              ->measure(
+                  attributedStringBoxToMeasure(layoutContext), props.paragraphAttributes, textLayoutContext, unbounded)
+              .size;
       return layoutConstraints.clamp(Size{0, textSize.height});
     }
 

@@ -24,7 +24,8 @@ final class ArrivalCheck: DemoCase {
     XCTAssertGreaterThan(early, 0, "no balloon found above the composer")
     Thread.sleep(forTimeInterval: 1.5)
     let late = lowestMessageBottom(above: composerTop)
-    XCTAssertEqual(late, early, accuracy: 1.0,
-                   "the lowest message moved from \(early) to \(late) after the push had settled")
+    XCTAssertEqual(
+      late, early, accuracy: 1.0,
+      "the lowest message moved from \(early) to \(late) after the push had settled")
   }
 }

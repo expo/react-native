@@ -12,7 +12,12 @@
 
 import type {ElementPropsResult} from './StyleX';
 
-import {__elementBase, __elementStyle, __native, __nativeBinding} from './StyleX';
+import {
+  __elementBase,
+  __elementStyle,
+  __native,
+  __nativeBinding,
+} from './StyleX';
 import * as React from 'react';
 import {StyleSheet} from 'react-native';
 // The intrinsic elements' user-agent styles, in their view configs, which no
@@ -35,7 +40,11 @@ type RuntimeOptions = {
   // Styles applied beneath an intrinsic element's own, like a reset sheet:
   // `'*'` for every element, then the element's tag
   readonly defaults?: {
-    readonly [tag: string]: ?{readonly style?: unknown, readonly nativeStyle?: unknown, ...},
+    readonly [tag: string]: ?{
+      readonly style?: unknown,
+      readonly nativeStyle?: unknown,
+      ...
+    },
   },
   // Components that stand in for intrinsic elements
   readonly elements?: {readonly [tag: string]: Adapter},
@@ -129,7 +138,9 @@ export function createJSXRuntime(options: RuntimeOptions = {}): JSXRuntime {
     }
     if (
       type === 'button' &&
-      (native ? hostProps.$$press === true : answersPress(hostProps.nativeStyle))
+      (native
+        ? hostProps.$$press === true
+        : answersPress(hostProps.nativeStyle))
     ) {
       // Styles that answer the finger draw the press; the platform's own
       // feedback, on another clock, would fight them
@@ -168,7 +179,11 @@ export function createJSXRuntime(options: RuntimeOptions = {}): JSXRuntime {
         return reactJsx(adapter.component, withoutChildren, key);
       }
       // $FlowFixMe[incompatible-call]
-      return (multiple ? reactJsxs : reactJsx)(adapter.component, hostProps, key);
+      return (multiple ? reactJsxs : reactJsx)(
+        adapter.component,
+        hostProps,
+        key,
+      );
     }
     // $FlowFixMe[incompatible-call]
     return (multiple ? reactJsxs : reactJsx)(type, hostProps, key);
@@ -199,7 +214,11 @@ export function createJSXRuntime(options: RuntimeOptions = {}): JSXRuntime {
     if (pseudoBase == null) {
       const id = __elementBase(userAgentStyleOf('span'), []);
       const unstyled = __elementStyle(null, id);
-      pseudoBase = {id, display: unstyled.$$baseDisplay, byHandle: new Map([[null, unstyled]])};
+      pseudoBase = {
+        id,
+        display: unstyled.$$baseDisplay,
+        byHandle: new Map([[null, unstyled]]),
+      };
     }
     return pseudoBase;
   }
@@ -227,7 +246,11 @@ export function createJSXRuntime(options: RuntimeOptions = {}): JSXRuntime {
       // whose display JavaScript has no other way to know (namespaces that
       // travel whole)
       const unstyled = __elementStyle(null, id);
-      base = {id, display: unstyled.$$baseDisplay, byHandle: new Map([[null, unstyled]])};
+      base = {
+        id,
+        display: unstyled.$$baseDisplay,
+        byHandle: new Map([[null, unstyled]]),
+      };
       nativeBases.set(type, base);
     }
     return base;
@@ -243,7 +266,9 @@ export function createJSXRuntime(options: RuntimeOptions = {}): JSXRuntime {
 
 // `aria-disabled`, `disabled` and `aria-checked` as the accessibility state
 // React Native's host views read, which `:disabled` and `:checked` match on
-function withAccessibilityState(props: {readonly [key: string]: unknown}): {readonly [key: string]: unknown} {
+function withAccessibilityState(props: {readonly [key: string]: unknown}): {
+  readonly [key: string]: unknown,
+} {
   const disabled =
     props.disabled === true ||
     props['aria-disabled'] === true ||
@@ -255,7 +280,8 @@ function withAccessibilityState(props: {readonly [key: string]: unknown}): {read
     state.disabled = true;
   }
   if (checked != null) {
-    state.checked = checked === 'mixed' ? 'mixed' : checked === true || checked === 'true';
+    state.checked =
+      checked === 'mixed' ? 'mixed' : checked === true || checked === 'true';
   }
   return {...props, accessibilityState: state};
 }
@@ -263,6 +289,7 @@ function withAccessibilityState(props: {readonly [key: string]: unknown}): {read
 const INITIAL_VALUES = {boxSizing: 'content-box', position: 'static'};
 
 // The hover and active bits of a variant condition (conditions.js `STATE`)
+// eslint-disable-next-line no-bitwise
 const PRESS_STATES = 1 | 2;
 
 const answersPressCache: WeakMap<{...}, boolean> = new WeakMap();
@@ -273,11 +300,14 @@ function answersPress(nativeStyle: unknown): boolean {
   }
   let answer = answersPressCache.get(nativeStyle);
   if (answer == null) {
-    // $FlowFixMe[incompatible-use] a payload's variants
-    // $FlowFixMe[incompatible-type] the payload the compiler built
-    const variants: ?ReadonlyArray<[ReadonlyArray<number>, unknown]> = nativeStyle.v;
+    const variants: ?ReadonlyArray<[ReadonlyArray<number>, unknown]> =
+      // $FlowFixMe[incompatible-use] a payload's variants
+      // $FlowFixMe[incompatible-type] the payload the compiler built
+      nativeStyle.v;
     answer =
-      variants?.some(([condition]) => (condition[0] & PRESS_STATES) !== 0) === true;
+      // eslint-disable-next-line no-bitwise
+      variants?.some(([condition]) => (condition[0] & PRESS_STATES) !== 0) ===
+      true;
     answersPressCache.set(nativeStyle, answer);
   }
   return answer;
@@ -305,10 +335,13 @@ function withNativeBase(
       $$baseDisplay: base.display,
     };
   }
-  // $FlowFixMe[incompatible-type] checked by the caller
-  const nativeStyle: number | ReadonlyArray<unknown> | null = props.nativeStyle ?? null;
-  // $FlowFixMe[incompatible-type] a handle
-  const handle: number | null = Array.isArray(nativeStyle) ? nativeStyle[0] : nativeStyle;
+  const nativeStyle: number | ReadonlyArray<unknown> | null =
+    // $FlowFixMe[incompatible-type] checked by the caller
+    props.nativeStyle ?? null;
+  const handle: number | null = Array.isArray(nativeStyle)
+    ? // $FlowFixMe[incompatible-type] a handle
+      nativeStyle[0]
+    : nativeStyle;
   let style = base.byHandle.get(handle);
   if (style == null) {
     style = __elementStyle(handle, base.id);
@@ -376,15 +409,43 @@ function withBase(
 // The widths a styled border side takes when no layer sets one
 // (css-backgrounds-3 §3.3: `medium`, which every browser draws as 3px)
 const BORDER_SIDES: ReadonlyArray<[string, ReadonlyArray<string>]> = [
-  ['borderTopWidth', ['borderWidth', 'borderBlockWidth', 'borderTopWidth', 'borderBlockStartWidth']],
-  ['borderBottomWidth', ['borderWidth', 'borderBlockWidth', 'borderBottomWidth', 'borderBlockEndWidth']],
+  [
+    'borderTopWidth',
+    [
+      'borderWidth',
+      'borderBlockWidth',
+      'borderTopWidth',
+      'borderBlockStartWidth',
+    ],
+  ],
+  [
+    'borderBottomWidth',
+    [
+      'borderWidth',
+      'borderBlockWidth',
+      'borderBottomWidth',
+      'borderBlockEndWidth',
+    ],
+  ],
   [
     'borderInlineStartWidth',
-    ['borderWidth', 'borderInlineWidth', 'borderLeftWidth', 'borderStartWidth', 'borderInlineStartWidth'],
+    [
+      'borderWidth',
+      'borderInlineWidth',
+      'borderLeftWidth',
+      'borderStartWidth',
+      'borderInlineStartWidth',
+    ],
   ],
   [
     'borderInlineEndWidth',
-    ['borderWidth', 'borderInlineWidth', 'borderRightWidth', 'borderEndWidth', 'borderInlineEndWidth'],
+    [
+      'borderWidth',
+      'borderInlineWidth',
+      'borderRightWidth',
+      'borderEndWidth',
+      'borderInlineEndWidth',
+    ],
   ],
 ];
 
@@ -392,10 +453,17 @@ function mediumBorders(
   base: {readonly [key: string]: unknown},
   style: {readonly [key: string]: unknown} | ReadonlyArray<unknown>,
 ): ?{[key: string]: number} {
-  // $FlowFixMe[incompatible-type] a style of any host component
-  const flat: {[key: string]: unknown} = {...base, ...StyleSheet.flatten(style)};
+  const flat: {[key: string]: unknown} = {
+    ...base,
+    // $FlowFixMe[incompatible-type] a style of any host component
+    ...StyleSheet.flatten(style),
+  };
   const borderStyle = flat.borderStyle;
-  if (borderStyle == null || borderStyle === 'none' || borderStyle === 'hidden') {
+  if (
+    borderStyle == null ||
+    borderStyle === 'none' ||
+    borderStyle === 'hidden'
+  ) {
     return null;
   }
   const medium: {[side: string]: number} = {};
@@ -421,18 +489,24 @@ function pseudoElement(
   // $FlowFixMe[incompatible-type] a props result
   const result: ElementPropsResult = box;
   const content = result.$$content;
-  const children = typeof content === 'string' && content !== '' ? content : null;
+  const children =
+    typeof content === 'string' && content !== '' ? content : null;
   const boxStyle = result.nativeStyle;
   if (
     base != null &&
     (typeof boxStyle === 'number' ||
       // $FlowFixMe[incompatible-use] checked as an object
-      (boxStyle != null && typeof boxStyle === 'object' && Array.isArray(boxStyle.ns)))
+      (boxStyle != null &&
+        typeof boxStyle === 'object' &&
+        Array.isArray(boxStyle.ns)))
   ) {
     // The registry marked the box's style as generated
     return reactJsx(
       'span',
-      withNativeBase({nativeStyle: boxStyle, $$display: result.$$display, children}, base),
+      withNativeBase(
+        {nativeStyle: boxStyle, $$display: result.$$display, children},
+        base,
+      ),
       which,
     );
   }

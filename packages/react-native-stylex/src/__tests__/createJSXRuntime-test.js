@@ -10,13 +10,16 @@
 
 'use strict';
 
-const {StyleSheet} = require('react-native');
 const {createJSXRuntime} = require('../createJSXRuntime');
+const {StyleSheet} = require('react-native');
 
 describe('createJSXRuntime', () => {
   test('initial values and defaults sit beneath the element style', () => {
     const {jsx} = createJSXRuntime({
-      defaults: {'*': {style: {boxSizing: 'border-box'}}, p: {style: {marginTop: 0}}},
+      defaults: {
+        '*': {style: {boxSizing: 'border-box'}},
+        p: {style: {marginTop: 0}},
+      },
     });
     const style = {width: 10};
     const first = jsx('p', {style});
@@ -36,7 +39,9 @@ describe('createJSXRuntime', () => {
 
   test('a styled border side with no width is medium', () => {
     const {jsx} = createJSXRuntime();
-    const element = jsx('div', {style: {borderStyle: 'solid', borderTopWidth: 0}});
+    const element = jsx('div', {
+      style: {borderStyle: 'solid', borderTopWidth: 0},
+    });
     expect(StyleSheet.flatten(element.props.style)).toEqual(
       expect.objectContaining({
         borderTopWidth: 0,
@@ -61,7 +66,11 @@ describe('createJSXRuntime', () => {
     expect(element.props.children).toHaveLength(4);
     // Generated boxes are marked, so selectors do not count them
     expect(element.props.children[0].props).toEqual(
-      expect.objectContaining({style: {width: 4}, nativeStyle: {g: true}, children: '*'}),
+      expect.objectContaining({
+        style: {width: 4},
+        nativeStyle: {g: true},
+        children: '*',
+      }),
     );
     expect(element.props.children[3].props.children).toBe(null);
     expect(jsx(function Component() {}, {a: 1}).props).toEqual({a: 1});

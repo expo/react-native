@@ -369,8 +369,10 @@ public class JSPointerDispatcher(private val rootViewGroup: ViewGroup) {
     if (eventDispatcher is FabricEventDispatcher) {
       val type =
           when (action) {
-            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> "topPointerDown"
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> "topPointerUp"
+            MotionEvent.ACTION_DOWN,
+            MotionEvent.ACTION_POINTER_DOWN -> "topPointerDown"
+            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_POINTER_UP -> "topPointerUp"
             MotionEvent.ACTION_MOVE,
             MotionEvent.ACTION_HOVER_ENTER,
             MotionEvent.ACTION_HOVER_MOVE -> "topPointerMove"

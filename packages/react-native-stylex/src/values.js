@@ -8,6 +8,8 @@
  * @format
  */
 
+/* eslint-disable no-bitwise -- colors are packed into 32-bit integers */
+
 'use strict';
 
 /**
@@ -148,7 +150,8 @@ function parseSum(parser) {
       return null;
     }
     left = {
-      value: operator === '+' ? left.value + right.value : left.value - right.value,
+      value:
+        operator === '+' ? left.value + right.value : left.value - right.value,
       unit: left.unit,
     };
   }
@@ -266,8 +269,11 @@ function foldMathFunctions(text, fontSize) {
       return null;
     }
     const replacement =
-      folded.unit === '%' ? `${round(folded.value)}%` : `${round(folded.value)}px`;
-    result = result.slice(0, call.start) + replacement + result.slice(call.end + 1);
+      folded.unit === '%'
+        ? `${round(folded.value)}%`
+        : `${round(folded.value)}px`;
+    result =
+      result.slice(0, call.start) + replacement + result.slice(call.end + 1);
     cursor = call.start + replacement.length;
   }
 }
@@ -452,7 +458,10 @@ function parseWideColor(name, body) {
       rgb = predefinedToSrgb(space, values);
     }
   }
-  if (rgb == null || rgb.some(component => component == null || Number.isNaN(component))) {
+  if (
+    rgb == null ||
+    rgb.some(component => component == null || Number.isNaN(component))
+  ) {
     return null;
   }
   return {
@@ -639,13 +648,19 @@ const MIX_SPACES = {
   },
   'xyz-d50': {
     to: rgb =>
-      multiply(XYZ65_TO_XYZ50, multiply(LINEAR_SRGB_TO_XYZ65, rgb.map(srgbToLinear))),
+      multiply(
+        XYZ65_TO_XYZ50,
+        multiply(LINEAR_SRGB_TO_XYZ65, rgb.map(srgbToLinear)),
+      ),
     from: values => xyz50ToSrgb(values),
   },
   lab: {
     to: rgb =>
       xyz50ToLab(
-        multiply(XYZ65_TO_XYZ50, multiply(LINEAR_SRGB_TO_XYZ65, rgb.map(srgbToLinear))),
+        multiply(
+          XYZ65_TO_XYZ50,
+          multiply(LINEAR_SRGB_TO_XYZ65, rgb.map(srgbToLinear)),
+        ),
       ),
     from: values => xyz50ToSrgb(labToXyz50(...values)),
   },
@@ -654,7 +669,10 @@ const MIX_SPACES = {
     to: rgb =>
       rectToPolar(
         xyz50ToLab(
-          multiply(XYZ65_TO_XYZ50, multiply(LINEAR_SRGB_TO_XYZ65, rgb.map(srgbToLinear))),
+          multiply(
+            XYZ65_TO_XYZ50,
+            multiply(LINEAR_SRGB_TO_XYZ65, rgb.map(srgbToLinear)),
+          ),
         ),
       ),
     from: values => xyz50ToSrgb(labToXyz50(...polarToRect(...values))),
@@ -759,9 +777,10 @@ function colorMix(body) {
   if (args.length !== 3) {
     return null;
   }
-  const method = /^in\s+([a-z0-9-]+)(?:\s+(shorter|longer|increasing|decreasing)\s+hue)?$/.exec(
-    args[0].trim(),
-  );
+  const method =
+    /^in\s+([a-z0-9-]+)(?:\s+(shorter|longer|increasing|decreasing)\s+hue)?$/.exec(
+      args[0].trim(),
+    );
   if (method == null || MIX_SPACES[method[1]] == null) {
     return null;
   }
@@ -900,7 +919,8 @@ function foldColors(text) {
       continue;
     }
     const replacement = serializeColor(color);
-    result = result.slice(0, call.start) + replacement + result.slice(call.end + 1);
+    result =
+      result.slice(0, call.start) + replacement + result.slice(call.end + 1);
     cursor = call.start + replacement.length;
   }
 }
@@ -943,7 +963,11 @@ function parseTransform(text, fontSize) {
   const result = [];
   const pattern = /([a-zA-Z0-9]+)\(([^()]*)\)/g;
   let consumed = '';
-  for (let match = pattern.exec(value); match != null; match = pattern.exec(value)) {
+  for (
+    let match = pattern.exec(value);
+    match != null;
+    match = pattern.exec(value)
+  ) {
     consumed += match[0];
     const name = match[1];
     if (!TRANSFORM_FUNCTIONS.has(name)) {
@@ -1046,7 +1070,24 @@ function parseTransform(text, fontSize) {
           if (m.length !== 6 || m.some(entry => entry == null)) {
             return null;
           }
-          push('matrix', [m[0], m[1], 0, 0, m[2], m[3], 0, 0, 0, 0, 1, 0, m[4], m[5], 0, 1]);
+          push('matrix', [
+            m[0],
+            m[1],
+            0,
+            0,
+            m[2],
+            m[3],
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            m[4],
+            m[5],
+            0,
+            1,
+          ]);
           break;
         }
         case 'matrix3d': {
@@ -1064,7 +1105,10 @@ function parseTransform(text, fontSize) {
       return null;
     }
   }
-  if (consumed.length === 0 || value.replace(/\s+/g, '').length !== consumed.replace(/\s+/g, '').length) {
+  if (
+    consumed.length === 0 ||
+    value.replace(/\s+/g, '').length !== consumed.replace(/\s+/g, '').length
+  ) {
     return null;
   }
   return result;

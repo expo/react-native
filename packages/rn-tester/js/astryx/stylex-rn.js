@@ -47,9 +47,7 @@ type RawStyle = {readonly [key: string]: unknown};
 const tokenTable: Map<string, unknown> = new Map();
 let linkedRootToken: (name: string) => unknown = () => undefined;
 
-export function setLinkedRootToken(
-  lookup: (name: string) => unknown,
-): void {
+export function setLinkedRootToken(lookup: (name: string) => unknown): void {
   linkedRootToken = lookup;
 }
 
@@ -254,7 +252,7 @@ function lookupVar(
   const raw = scope.has(name)
     ? scope.get(name)
     : final
-      ? tokenTable.get(name) ?? linkedRootToken(name)
+      ? (tokenTable.get(name) ?? linkedRootToken(name))
       : undefined;
   // A custom property declared `initial` holds the guaranteed-invalid value
   // (css-variables-1 §2.1), so a `var()` of it takes its fallback, as for a
