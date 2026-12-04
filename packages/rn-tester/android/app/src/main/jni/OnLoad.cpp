@@ -20,6 +20,7 @@
 #ifdef REACT_NATIVE_APP_COMPONENT_DESCRIPTORS_HEADER
 #include REACT_NATIVE_APP_COMPONENT_DESCRIPTORS_HEADER
 #endif
+#include "autolinking.h"
 
 namespace facebook::react {
 
@@ -28,6 +29,7 @@ void registerComponents(
 #ifdef REACT_NATIVE_APP_COMPONENT_REGISTRATION
   REACT_NATIVE_APP_COMPONENT_REGISTRATION(registry);
 #endif
+  autolinking_registerProviders(registry);
 }
 
 std::shared_ptr<TurboModule> cxxModuleProvider(
@@ -36,7 +38,7 @@ std::shared_ptr<TurboModule> cxxModuleProvider(
   if (name == NativeCxxModuleExample::kModuleName) {
     return std::make_shared<NativeCxxModuleExample>(jsInvoker);
   }
-  return nullptr;
+  return autolinking_cxxModuleProvider(name, jsInvoker);
 }
 
 std::shared_ptr<TurboModule> javaModuleProvider(
@@ -53,7 +55,7 @@ std::shared_ptr<TurboModule> javaModuleProvider(
     return module;
   }
 
-  return nullptr;
+  return autolinking_ModuleProvider(name, params);
 }
 
 } // namespace facebook::react
