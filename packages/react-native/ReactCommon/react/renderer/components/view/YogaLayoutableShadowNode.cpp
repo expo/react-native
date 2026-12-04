@@ -11,6 +11,7 @@
 #include <react/renderer/components/view/ViewPropsOf.h>
 
 #include <cxxreact/TraceSection.h>
+#include <folly/container/small_vector.h>
 #include <glog/logging.h>
 #include <logger/react_native_log.h>
 #include <react/debug/flags.h>
@@ -34,7 +35,6 @@
 #include <limits>
 #include <memory>
 #include <string_view>
-#include <unordered_set>
 
 namespace facebook::react {
 
@@ -856,18 +856,14 @@ void YogaLayoutableShadowNode::updateYogaChildren() {
    * seal is compiled out — so the loop below clones each one before adopting
    * it, keeping its state.
    */
-  std::unordered_set<const yoga::Node*> childrenSharedWithAnotherTree;
-  for (const auto& childToScan : getChildren()) {
-    // Dereferenced: the shared_ptr overload would take a reference on every
-    // child and drop it again, two atomic operations apiece, to read a pointer
-    // this scan only compares.
-    if (const auto* yogaChildToScan =
-            YogaLayoutableShadowNode::asYogaLayoutable(*childToScan)) {
-      const auto* owner = YGNodeGetOwner(&yogaChildToScan->yogaNode_);
-      if (owner != nullptr && owner != &yogaNode_) {
-        childrenSharedWithAnotherTree.insert(&yogaChildToScan->yogaNode_);
-      }
-    }
+  folly::small_vector<bool> childrenSharedWithAnotherTree;
+  childrenSharedWithAnotherTree.reserve(getChildren().size());
+  for (const auto& child : getChildren()) {
+    const auto* yogaChild = YogaLayoutableShadowNode::asYogaLayoutable(*child);
+    const auto* owner =
+        yogaChild != nullptr ? YGNodeGetOwner(&yogaChild->yogaNode_) : nullptr;
+    childrenSharedWithAnotherTree.push_back(
+        owner != nullptr && owner != &yogaNode_);
   }
 
   yogaNode_.setChildren({});
@@ -980,11 +976,7 @@ void YogaLayoutableShadowNode::updateYogaChildren() {
       if (interruptsInlineContent) {
         flushInlineRun();
       }
-      // Empty is the ordinary case — no child belongs to another tree — and
-      // testing it first skips hashing a pointer per child.
-      if (!childrenSharedWithAnotherTree.empty() &&
-          childrenSharedWithAnotherTree.count(
-              &yogaLayoutableChild->yogaNode_) != 0) {
+      if (childrenSharedWithAnotherTree[i]) {
         // See the note above the detach: this child belongs to another tree,
         // and the detach hid that from `adoptYogaChild`. Clone it here, with
         // the same fragment `cloneChildInPlace` uses, so the adoption below
