@@ -49,7 +49,10 @@ import {StyleSheet} from 'react-native';
  * block (`baseline` is `top`); cells are not aligned on a shared baseline.
  */
 
-type Column = {readonly width: number | string | null};
+type Column = {
+  readonly width: number | string | null,
+  readonly minWidth?: number,
+};
 
 // `border-spacing`'s two axes, between columns and between rows
 type Spacing = {readonly inline: number, readonly block: number};
@@ -74,7 +77,7 @@ type TableState = {
 
 // What a cell tells its row, kept in the order the cells mounted and updated
 // in place, so a change to one cell's width does not move its column
-type CellEntry = {span: number, width: unknown};
+type CellEntry = {span: number, width: unknown, minWidth: number};
 
 type RowCells = {
   readonly register: (cell: CellEntry) => void,
@@ -156,22 +159,32 @@ export function columnTemplate(columns: ReadonlyArray<Column>): string {
   return columns
     .map(column => {
       const pixels = pixelsOf(column);
+      const minimum = column.minWidth ?? 0;
+      const lowerTrackSize = minimum === 0 ? '0' : `${minimum}px`;
       if (pixels != null) {
+        const size = Math.max(pixels, minimum);
         return anyAuto || anyPercent || pixels === 0
-          ? `${pixels}px`
-          : `minmax(${pixels}px, ${pixels}fr)`;
+          ? `${size}px`
+          : `minmax(${size}px, ${pixels}fr)`;
       }
       const percent = percentOf(column);
       if (percent != null) {
-        return anyAuto ? `${percent}%` : `minmax(0, ${percent}fr)`;
+        if (anyAuto && minimum === 0) {
+          return `${percent}%`;
+        }
+        const upperTrackSize = anyAuto ? `${percent}%` : `${percent}fr`;
+        return `minmax(${lowerTrackSize}, ${upperTrackSize})`;
       }
-      return 'minmax(0, 1fr)';
+      return `minmax(${lowerTrackSize}, 1fr)`;
     })
     .join(' ');
 }
 
 function pixelsOf(column: Column): ?number {
-  const width = column.width;
+  return pixelLength(column.width);
+}
+
+function pixelLength(width: unknown): ?number {
   if (typeof width === 'number') {
     return width;
   }
@@ -204,9 +217,8 @@ function columnsMinWidth(
       if (anyAuto) {
         return null;
       }
-      continue;
     }
-    sum += pixelsOf(column) ?? 0;
+    sum += Math.max(pixelsOf(column) ?? 0, column.minWidth ?? 0);
   }
   return sum;
 }
@@ -219,8 +231,10 @@ function mergeColumns(
   const merged: Array<Column> = [];
   const count = Math.max(fromCols.length, fromRow.length);
   for (let i = 0; i < count; i++) {
-    const width = fromCols[i]?.width ?? null;
-    merged.push(width != null ? {width} : (fromRow[i] ?? {width: null}));
+    merged.push({
+      width: fromCols[i]?.width ?? fromRow[i]?.width ?? null,
+      minWidth: Math.max(fromCols[i]?.minWidth ?? 0, fromRow[i]?.minWidth ?? 0),
+    });
   }
   return merged;
 }
@@ -232,7 +246,10 @@ function sameColumns(
   return (
     a != null &&
     a.length === b.length &&
-    a.every((column, i) => column.width === b[i].width)
+    a.every(
+      (column, i) =>
+        column.width === b[i].width && column.minWidth === b[i].minWidth,
+    )
   );
 }
 
@@ -260,7 +277,7 @@ function appendColumnsOf(entry: CellEntry, columns: Array<Column>): void {
     }
   }
   for (let i = 0; i < span; i++) {
-    columns.push({width: each});
+    columns.push({width: each, minWidth: entry.minWidth / span});
   }
 }
 
@@ -353,8 +370,7 @@ export function makeTable(): React.ComponentType<ElementProps> {
                 }
               : null,
             withoutTableProperties(flat),
-            minWidth != null &&
-            !(typeof flat.minWidth === 'number' && flat.minWidth >= minWidth)
+            minWidth != null && (pixelLength(flat.minWidth) ?? 0) < minWidth
               ? {minWidth}
               : null,
           ]}>
@@ -492,7 +508,8 @@ export function makeCell(tag: 'td' | 'th'): React.ComponentType<CellProps> {
       (StyleSheet.flatten(style as $FlowFixMe) as $FlowFixMe) ?? {};
     const span = spanOf(colSpan);
     const width = flat.width ?? null;
-    const entry = useRef<CellEntry>({span, width}).current;
+    const minWidth = pixelLength(flat.minWidth) ?? 0;
+    const entry = useRef<CellEntry>({span, width, minWidth}).current;
     // Registered once, so the cell keeps its place among the row's cells
     useLayoutEffect(() => {
       row?.register(entry);
@@ -502,17 +519,20 @@ export function makeCell(tag: 'td' | 'th'): React.ComponentType<CellProps> {
       };
     }, [row, entry]);
     useLayoutEffect(() => {
-      if (entry.span !== span || entry.width !== width) {
+      if (
+        entry.span !== span ||
+        entry.width !== width ||
+        entry.minWidth !== minWidth
+      ) {
         entry.span = span;
         entry.width = width;
+        entry.minWidth = minWidth;
         row?.changed();
       }
-    }, [row, entry, span, width]);
+    }, [row, entry, span, width, minWidth]);
     // The cell's width is its column's (§17.5.2.1): the box itself fills the
-    // track it is placed in. `min-width` and `max-width` on a cell are
-    // undefined in CSS 2.1 (§17.5) and browsers do not apply `max-width`,
-    // which `max-width: 0` with an ellipsis relies on; applied to the box,
-    // they squeezed it to its padding.
+    // track it is placed in. A minimum sizes the track, while `max-width: 0`
+    // must leave the cell stretched so its ellipsis can use the column.
     const {
       width: _width,
       minWidth: _minWidth,
@@ -558,18 +578,24 @@ export function makeCol(): React.ComponentType<ColProps> {
       (StyleSheet.flatten(style as $FlowFixMe) as $FlowFixMe) ?? {};
     const span = spanOf(spanProp);
     const width = flat.width ?? null;
-    const entry = useRef<CellEntry>({span, width}).current;
+    const minWidth = pixelLength(flat.minWidth) ?? 0;
+    const entry = useRef<CellEntry>({span, width, minWidth}).current;
     useLayoutEffect(() => {
       tableRows?.registerCol(entry);
       return () => tableRows?.unregisterCol(entry);
     }, [tableRows, entry]);
     useLayoutEffect(() => {
-      if (entry.span !== span || entry.width !== width) {
+      if (
+        entry.span !== span ||
+        entry.width !== width ||
+        entry.minWidth !== minWidth
+      ) {
         entry.span = span;
         entry.width = width;
+        entry.minWidth = minWidth;
         tableRows?.colChanged();
       }
-    }, [tableRows, entry, span, width]);
+    }, [tableRows, entry, span, width, minWidth]);
     return <Host {...rest} nodeName="col" style={style} />;
   }
   Col.displayName = '<col>';

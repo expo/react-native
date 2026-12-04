@@ -169,6 +169,47 @@ test("a cell's max-width does not squeeze it inside its column", () => {
   expect(columns([cell])).toEqual([[0, 150]]);
 });
 
+test("a header's minimum width sizes the column in every row", () => {
+  const head = createRef<HostInstance>();
+  const body = createRef<HostInstance>();
+  const root = Fantom.createRoot();
+
+  Fantom.runTask(() => {
+    root.render(
+      // $FlowFixMe[prop-missing] elements from the catalog
+      <table style={{width: 300, borderCollapse: 'collapse'}}>
+        {/* $FlowFixMe[prop-missing] */}
+        <thead>
+          {/* $FlowFixMe[prop-missing] */}
+          <tr>
+            {/* $FlowFixMe[prop-missing] */}
+            <th ref={head} style={{width: '20%', minWidth: 220}}>
+              Job
+            </th>
+            {/* $FlowFixMe[prop-missing] */}
+            <th style={{width: '80%'}}>Status</th>
+          </tr>
+        </thead>
+        {/* $FlowFixMe[prop-missing] */}
+        <tbody>
+          {/* $FlowFixMe[prop-missing] */}
+          <tr>
+            {/* $FlowFixMe[prop-missing] */}
+            <td ref={body}>Ice machine not producing</td>
+            {/* $FlowFixMe[prop-missing] */}
+            <td>Scheduled</td>
+          </tr>
+        </tbody>
+      </table>,
+    );
+  });
+
+  expect(columns([head, body])).toEqual([
+    [0, 220],
+    [0, 220],
+  ]);
+});
+
 test('a cell places its content in the middle of its row by default', () => {
   const middle = createRef<HostInstance>();
   const top = createRef<HostInstance>();
