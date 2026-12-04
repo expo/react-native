@@ -22,6 +22,7 @@ struct DynamicPointerEvent : public DynamicEventPayload {
   explicit DynamicPointerEvent(folly::dynamic &&payload);
 
   const std::optional<std::vector<Tag>> &getHitPathForEventListener() const;
+  bool isDirectTouch() const;
 
  private:
   std::optional<std::vector<Tag>> hitPathForEventListener_;

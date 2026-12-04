@@ -27,4 +27,9 @@ DynamicPointerEvent::getHitPathForEventListener() const {
   return hitPathForEventListener_;
 }
 
+bool DynamicPointerEvent::isDirectTouch() const {
+  auto type = payload_.find("pointerType");
+  return type != payload_.items().end() && type->second == "touch";
+}
+
 } // namespace facebook::react
