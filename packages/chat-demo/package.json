@@ -6,7 +6,7 @@
   "scripts": {
     "start": "react-native start",
     "android": "../../gradlew :packages:chat-demo:android:app:installDebug",
-    "ios": "cd ios && xcodegen generate && bundle exec pod install"
+    "ios": "cd ios && xcodegen generate && pod install"
   },
   "codegenConfig": {
     "name": "ChatDemoSpecs",
@@ -17,7 +17,7 @@
     }
   },
   "dependencies": {
-    "react-native-screens": "4.30.0"
+    "react-native-screens": "4.30.1"
   },
   "devDependencies": {
     "@react-native-community/cli": "21.0.0-alpha.1",
