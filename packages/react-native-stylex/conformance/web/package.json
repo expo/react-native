@@ -1,0 +1,19 @@
+{
+  "name": "stylex-conformance-web",
+  "private": true,
+  "description": "Renders the StyleX conformance corpus in Chrome and records the expected boxes and computed styles.",
+  "type": "module",
+  "scripts": {
+    "oracle": "node oracle.mjs"
+  },
+  "dependencies": {
+    "@babel/core": "7.29.17",
+    "@babel/preset-react": "7.29.17",
+    "@stylexjs/babel-plugin": "0.19.2",
+    "@stylexjs/stylex": "0.19.2",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.65.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}
