@@ -273,6 +273,7 @@ void collapseWhitespace(AttributedString& attributedString) {
     const bool keepNewlines = preservesNewlines(whiteSpace);
     const auto& source = fragment.string;
     const size_t size = source.size();
+    const char* data = source.data();
 
     // Copy-on-write state machine, hand-inlined: `matched` counts characters
     // emitted while byte-identical to the source prefix; a fresh string is
@@ -280,48 +281,77 @@ void collapseWhitespace(AttributedString& attributedString) {
     // (dropped trailing white space) resize in place. Tidy content — the
     // overwhelmingly common case — runs the loop allocation-free.
     //
+    // Once materialized, writing into a pre-sized buffer (`outLen <= index <=
+    // size`, since collapsing never expands) lets the 8-byte SWAR fast path
+    // stay active for the rest of the fragment instead of dropping to
+    // per-byte `push_back` after the first newline or collapsed space.
+    //
     // A per-byte loop rather than std::string::find probes: a space occurs
     // every few characters in prose, so probes anchored on it degrade into
     // many short memchr calls.
     std::string collapsed;
+    char* out = nullptr;
+    size_t outLen = 0;
     size_t matched = 0;
     bool materialized = false;
     size_t index = 0;
+    auto materialize = [&]() {
+      collapsed.resize(size);
+      out = collapsed.data();
+      if (matched > 0) {
+        std::memcpy(out, data, matched);
+      }
+      outLen = matched;
+      materialized = true;
+    };
     while (index < size) {
-      // SWAR fast path (lazy mode): classify 8 bytes at once. A block is
-      // benign — provably emitted verbatim — when it contains no
-      // always-transformed bytes (tab/CR/FF; and under newline-collapsing
-      // modes, any newline), and no two ADJACENT white-space bytes (an
-      // isolated space, or an isolated newline under `pre-line`, passes
-      // through unchanged). Cross-block adjacency and leading-edge trims are
-      // covered by the `pendingCollapse` guard: a block whose first byte is
-      // white space while a collapse is pending needs the slow path.
-      // The block advance asserts the pure-prefix state: `matched == index`
-      // means everything so far was emitted verbatim, so claiming the next 8
-      // bytes wholesale is sound. After a lazily-dropped byte (a collapsed
-      // space) matched trails index until the next emit materializes — the
-      // fast path must stand down there or it splices the wrong prefix.
-      if (!materialized && matched == index && size - index >= 8) {
+      // SWAR fast path: classify 8 bytes at once. A block is benign when it
+      // contains no always-transformed bytes (tab/CR/FF) and no two ADJACENT
+      // space/newline bytes (an isolated space passes through unchanged; an
+      // isolated newline passes through under `pre-line` and flips in-register
+      // to `' '` under `normal`/`nowrap`). Cross-block adjacency and leading-
+      // edge trims are covered by the `pendingCollapse` guard: a block whose
+      // first byte is white space while a collapse is pending needs the slow
+      // path. Before materializing, the pure-prefix guard (`matched == index`)
+      // guarantees claiming the next 8 bytes in place does not skip an earlier
+      // lazily-dropped byte.
+      if ((materialized || matched == index) && size - index >= 8) {
         uint64_t word;
-        std::memcpy(&word, source.data() + index, 8);
+        std::memcpy(&word, data + index, 8);
         const uint64_t spaces = swarEq(word, ' ');
         const uint64_t newlines = swarEq(word, '\n');
         const uint64_t always =
             swarEq(word, '\t') | swarEq(word, '\r') | swarEq(word, '\f');
-        const uint64_t whitespace = keepNewlines ? (spaces | newlines) : spaces;
+        const uint64_t whitespace = spaces | newlines;
         const uint64_t adjacent = whitespace & (whitespace >> 8);
-        const bool benign = always == 0 && (keepNewlines || newlines == 0) &&
-            adjacent == 0 &&
-            !(pendingCollapse && isCollapsibleWhitespace(source[index]));
-        if (benign) {
-          matched += 8;
+        if (always == 0 && adjacent == 0 &&
+            !(pendingCollapse && isCollapsibleWhitespace(data[index]))) {
+          if (!materialized) {
+            if (keepNewlines || newlines == 0) {
+              matched += 8;
+              index += 8;
+              const char last = data[index - 1];
+              pendingCollapse = last == ' ' || last == '\n';
+              continue;
+            }
+            materialize();
+          }
+          // Each `newlines` lane is 0x80 for `'\n'` and 0x00 otherwise, so
+          // shifting right by 7 and multiplying by `'\n' ^ ' '` (0x2A < 0x80)
+          // translates every isolated newline to `' '` without cross-lane
+          // carry.
+          const uint64_t outWord = keepNewlines
+              ? word
+              : (word ^ ((newlines >> 7) * static_cast<uint64_t>('\n' ^ ' ')));
+          std::memcpy(out + outLen, &outWord, 8);
+          outLen += 8;
           index += 8;
-          const char last = source[index - 1];
-          pendingCollapse = last == ' ' || (keepNewlines && last == '\n');
+          const char last = data[index - 1];
+          pendingCollapse = last == ' ' || last == '\n';
           continue;
         }
       }
-      const char character = source[index];
+      const char character = data[index];
       index++;
       // `pre-line` is the one value that splits the two axes: a segment break
       // is content that ends the line, while spaces and tabs around it still
@@ -329,14 +359,13 @@ void collapseWhitespace(AttributedString& attributedString) {
       // end of a line) and `pendingCollapse` stays set afterwards so the ones
       // after it are dropped too (they would lead the next line).
       if (keepNewlines && isSegmentBreak(character)) {
-        const bool emittedEmpty =
-            materialized ? collapsed.empty() : matched == 0;
+        const bool emittedEmpty = materialized ? outLen == 0 : matched == 0;
         if (!emittedEmpty) {
           const char emittedBack =
-              materialized ? collapsed.back() : source[matched - 1];
+              materialized ? out[outLen - 1] : data[matched - 1];
           if (emittedBack == ' ') {
             if (materialized) {
-              collapsed.pop_back();
+              outLen--;
             } else {
               matched--;
             }
@@ -349,16 +378,14 @@ void collapseWhitespace(AttributedString& attributedString) {
         }
         // emit('\n')
         if (!materialized) {
-          if (matched < size && source[matched] == '\n') {
+          if (matched < size && data[matched] == '\n') {
             matched++;
           } else {
-            collapsed.reserve(size);
-            collapsed.assign(source, 0, matched);
-            collapsed.push_back('\n');
-            materialized = true;
+            materialize();
+            out[outLen++] = '\n';
           }
         } else {
-          collapsed.push_back('\n');
+          out[outLen++] = '\n';
         }
         pendingCollapse = true;
         continue;
@@ -367,37 +394,34 @@ void collapseWhitespace(AttributedString& attributedString) {
         if (!pendingCollapse) {
           // emit(' ')
           if (!materialized) {
-            if (matched < size && source[matched] == ' ') {
+            if (matched < size && data[matched] == ' ') {
               matched++;
             } else {
-              collapsed.reserve(size);
-              collapsed.assign(source, 0, matched);
-              collapsed.push_back(' ');
-              materialized = true;
+              materialize();
+              out[outLen++] = ' ';
             }
           } else {
-            collapsed.push_back(' ');
+            out[outLen++] = ' ';
           }
           pendingCollapse = true;
         }
       } else {
         // emit(character)
         if (!materialized) {
-          if (matched < size && source[matched] == character) {
+          if (matched < size && data[matched] == character) {
             matched++;
           } else {
-            collapsed.reserve(size);
-            collapsed.assign(source, 0, matched);
-            collapsed.push_back(character);
-            materialized = true;
+            materialize();
+            out[outLen++] = character;
           }
         } else {
-          collapsed.push_back(character);
+          out[outLen++] = character;
         }
         pendingCollapse = false;
       }
     }
     if (materialized) {
+      collapsed.resize(outLen);
       fragment.string = std::move(collapsed);
     } else if (matched != size) {
       // Everything emitted matched the source prefix; only trailing
