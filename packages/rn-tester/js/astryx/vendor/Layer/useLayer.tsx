@@ -1218,6 +1218,7 @@ function useLayerImplementation(
           role={role}
           aria-label={ariaLabel}
           popover={lightDismiss ? 'auto' : 'manual'}
+          {...stylexResult}
           className={combinedClassName}
           style={{
             ...stylexResult.style,
@@ -1288,6 +1289,7 @@ function useLayerImplementation(
           ref={popoverRefCallback}
           id={id}
           popover={lightDismiss ? 'auto' : 'manual'}
+          {...stylexResult}
           className={combinedClassName}
           style={{...stylexResult.style, ...positionStyle, ...extraStyle}}>
           <LayerContentBoundary>{children}</LayerContentBoundary>
