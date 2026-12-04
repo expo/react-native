@@ -25,6 +25,7 @@ import {LayoutDividerContext} from './LayoutDividerContext';
 import {stack} from '../Stack/stack.stylex';
 import {stackItem} from '../Stack/stackItem.stylex';
 import {mergeProps} from '../utils';
+import {useMediaQuery} from '../hooks/useMediaQuery';
 import type {BaseProps} from '../BaseProps';
 import type {SizeValue, SpacingStep} from '../utils/types';
 import {themeProps} from '../utils/themeProps';
@@ -357,9 +358,23 @@ export function Layout({
   const hasSinglePanel = hasStart !== hasEnd;
   const usesInternalContentWidth =
     contentWidth != null && supportsInternalContentWidthAlignment(contentWidth);
+  // A layout bounded by a narrower viewport has no space for an alignment gutter
+  const isNarrowerThanContentWidth = useMediaQuery(
+    typeof contentWidth === 'number' && style?.width == null
+      ? `(max-width: ${contentWidth}px)`
+      : '(max-width: 0px)',
+  );
+  const addsContentAlignmentGutter =
+    usesInternalContentWidth && !isNarrowerThanContentWidth;
   const slotsValue = useMemo<LayoutSlots>(
-    () => ({hasHeader, hasFooter, hasStart, hasEnd, usesInternalContentWidth}),
-    [hasHeader, hasFooter, hasStart, hasEnd, usesInternalContentWidth],
+    () => ({
+      hasHeader,
+      hasFooter,
+      hasStart,
+      hasEnd,
+      usesInternalContentWidth: addsContentAlignmentGutter,
+    }),
+    [hasHeader, hasFooter, hasStart, hasEnd, addsContentAlignmentGutter],
   );
 
   const tree = (
