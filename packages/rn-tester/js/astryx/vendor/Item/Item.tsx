@@ -439,6 +439,7 @@ const styles = stylex.create({
     lineHeight: typeScaleVars['--text-body-leading'],
   },
   labelSingleTruncate: {
+    display: 'block',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -455,6 +456,7 @@ const styles = stylex.create({
     lineHeight: typeScaleVars['--text-supporting-leading'],
   },
   descriptionSingleTruncate: {
+    display: 'block',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',

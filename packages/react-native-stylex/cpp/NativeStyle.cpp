@@ -1736,6 +1736,38 @@ class Resolver {
     }
   }
 
+  const LayoutableShadowNode* queryContainer(
+      std::string_view name, bool blockAxis) {
+    for (auto it = context_.containers.rbegin(); it != context_.containers.rend();
+         ++it) {
+      if (it->node == node_ ||
+          (*it->type != "size" && (*it->type != "inline-size" || blockAxis)) ||
+          (!name.empty() &&
+           std::find(it->names->begin(), it->names->end(), name) ==
+               it->names->end())) {
+        continue;
+      }
+      const auto* container = dynamic_cast<const LayoutableShadowNode*>(it->node);
+      if (container != nullptr) {
+        const auto tag = container->getTag();
+        if (pass_.surface.containerReadersBySource[tag].insert(tag_).second) {
+          record_->containers.push_back(tag);
+        }
+        return container;
+      }
+    }
+    return nullptr;
+  }
+
+  static Viewport contentViewport(const LayoutableShadowNode& container) {
+    const auto& metrics = container.getLayoutMetrics();
+    const auto& insets = metrics.contentInsets;
+    return {
+        static_cast<float>(metrics.frame.size.width - insets.left - insets.right),
+        static_cast<float>(metrics.frame.size.height - insets.top - insets.bottom),
+        1};
+  }
+
   // `fontSize` resolves `em` against the font size the view inherits; other
   // properties against the view's own
   nativestyle::ValueContext valueContext(bool forFontSize = false) {
@@ -1746,6 +1778,13 @@ class Resolver {
     context.fontSize = forFontSize
         ? inheritedFontSizeOf(context_)
         : ownFontSize_.value_or(inheritedFontSizeOf(context_));
+    context.containerSize = [this](bool blockAxis) {
+      const auto* ancestor = queryContainer({}, blockAxis);
+      const auto viewport = ancestor != nullptr
+          ? contentViewport(*ancestor)
+          : pass_.surface.viewport;
+      return blockAxis ? viewport.height : viewport.width;
+    };
     context.lookup = [this](std::string_view name) -> std::optional<std::string> {
       Tag provider = 0;
       const auto* value = findInScope(context_.scope.get(), name, provider);
@@ -2094,41 +2133,11 @@ class Resolver {
       }
     }
     for (const auto* query : queries) {
-      const ShadowNode* container = nullptr;
-      for (auto it = context_.containers.rbegin(); it != context_.containers.rend(); ++it) {
-        if (it->node == node_) {
-          continue;
-        }
-        bool named = query->container.empty() ||
-            std::find(it->names->begin(), it->names->end(), query->container) !=
-                it->names->end();
-        bool eligible = *it->type == "size" ||
-            (*it->type == "inline-size" && !query->blockAxis);
-        if (named && eligible) {
-          container = it->node;
-          break;
-        }
-      }
+      const auto* container = queryContainer(query->container, query->blockAxis);
       if (container == nullptr) {
         return false;
       }
-      auto& readers = pass_.surface.containerReadersBySource[container->getTag()];
-      if (readers.insert(tag_).second) {
-        record_->containers.push_back(container->getTag());
-      }
-      auto layoutable = dynamic_cast<const LayoutableShadowNode*>(container);
-      if (layoutable == nullptr) {
-        return false;
-      }
-      const auto& metrics = layoutable->getLayoutMetrics();
-      const auto& insets = metrics.contentInsets;
-      // `Float` is a double on Apple platforms
-      Viewport viewport{
-          static_cast<float>(
-              metrics.frame.size.width - insets.left - insets.right),
-          static_cast<float>(
-              metrics.frame.size.height - insets.top - insets.bottom),
-          1};
+      const auto viewport = contentViewport(*container);
       for (const auto& test : tests) {
         if (test.query == query->query &&
             !evaluateMedia(test, pass_.environment, viewport)) {
