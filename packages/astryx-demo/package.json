@@ -5,8 +5,7 @@
   "description": "Astryx template gallery with native previews and adaptive navigation.",
   "scripts": {
     "start": "react-native start",
-    "ios": "cd ios && xcodegen generate && bundle exec pod install",
-    "postinstall": "node ./scripts/link-expo.js"
+    "ios": "cd ios && xcodegen generate && bundle exec pod install"
   },
   "codegenConfig": {
     "name": "AppSpecs",
@@ -27,8 +26,17 @@
     }
   },
   "dependencies": {
-    "@react-native/stylex": "0.1.0",
+    "@expo/log-box": "58.0.14",
+    "@expo/metro-runtime": "58.0.16",
     "@heroicons/react": "^2.2.0",
+    "@react-native/stylex": "0.1.0",
+    "expo": "58.0.22",
+    "expo-constants": "58.0.14",
+    "expo-glass-effect": "58.0.5",
+    "expo-image": "58.0.18",
+    "expo-linking": "58.0.15",
+    "expo-modules-core": "58.0.29",
+    "expo-router": "58.0.29",
     "intl-messageformat": "^11.2.9",
     "lucide-react": "^1.57.0",
     "react-native-safe-area-context": "^5.6.1",
@@ -37,19 +45,5 @@
   "devDependencies": {
     "@react-native-community/cli": "21.0.0-alpha.1",
     "@react-native/community-cli-plugin": "0.87.0-main"
-  },
-  "peerDependencies": {
-    "@expo/log-box": "*",
-    "@expo/metro-runtime": "*",
-    "expo": "*",
-    "expo-constants": "*",
-    "expo-glass-effect": "*",
-    "expo-image": "*",
-    "expo-linking": "*",
-    "expo-modules-core": "*",
-    "expo-router": "*"
-  },
-  "peerDependenciesMeta": {
-    "//": "Peer, not regular, dependencies: scripts/link-expo.js links these from the sibling expo checkout (see there for why Yarn cannot), and Expo's autolinking walks peer dependencies, which is how their pods reach the Podfile."
   }
 }

@@ -10,9 +10,6 @@
     "packages/react-native/ReactAndroid/hermes-engine/build",
     "node_modules/.cache",
     "packages/react-native/node_modules/.cache",
-    "packages/rn-tester/node_modules/.cache",
-    "node_modules/expo",
-    "node_modules/expo-image",
-    "node_modules/expo-modules-autolinking"
+    "packages/rn-tester/node_modules/.cache"
   ]
 }
