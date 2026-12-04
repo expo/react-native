@@ -584,3 +584,81 @@ TEST(RawPropsTest, copyJSIRawProps) {
   EXPECT_NEAR(
       copyProps->derivedFloatValue, originalProps->derivedFloatValue, 0.00001);
 }
+
+// Four floats, each 0 by default, to read the values the layers leave
+class PropsLayered : public Props {
+ public:
+  PropsLayered() = default;
+  PropsLayered(
+      const PropsParserContext& context,
+      const PropsLayered& sourceProps,
+      const RawProps& rawProps)
+      : a(convertRawProp(context, rawProps, "a", sourceProps.a, 0)),
+        b(convertRawProp(context, rawProps, "b", sourceProps.b, 0)),
+        c(convertRawProp(context, rawProps, "c", sourceProps.c, 0)),
+        d(convertRawProp(context, rawProps, "d", sourceProps.d, 0)) {}
+
+  const float a{0};
+  const float b{0};
+  const float c{0};
+  const float d{0};
+};
+
+static std::shared_ptr<PropsLayered> parseLayered(RawProps& raw) {
+  ContextContainer contextContainer{};
+  PropsParserContext parserContext{-1, contextContainer};
+  auto parser = RawPropsParser();
+  parser.prepare<PropsLayered>();
+  raw.parse(parser);
+  return std::make_shared<PropsLayered>(parserContext, PropsLayered(), raw);
+}
+
+// A style's values stand over the source's and where it has none, recording
+// the source's values they replace; the overlay wins over both; the underlay
+// stands where no layer has a value or the source's is null
+TEST(RawPropsTest, layersParseWithTheSource) {
+  auto raw =
+      RawProps(folly::dynamic::object("a", 1.0)("b", nullptr)("c", 3.0));
+  auto shadowed = std::make_shared<folly::dynamic>(nullptr);
+  raw.style(folly::dynamic::object("c", 30.0), true, shadowed);
+  raw.overlay(folly::dynamic::object("a", 10.0));
+  raw.underlay(folly::dynamic::object("b", 20.0)("d", 40.0));
+  EXPECT_TRUE(raw.has("d"));
+  EXPECT_FALSE(raw.has("e"));
+  // Each property as parsing reads it, through the layers
+  EXPECT_FLOAT_EQ((float)*raw.findUnparsed("a"), 10.0);
+  EXPECT_FLOAT_EQ((float)*raw.findUnparsed("b"), 20.0);
+  EXPECT_FLOAT_EQ((float)*raw.findUnparsed("c"), 30.0);
+  EXPECT_FLOAT_EQ((float)*raw.findUnparsed("d"), 40.0);
+
+  auto props = parseLayered(raw);
+  EXPECT_FLOAT_EQ(props->a, 10.0);
+  EXPECT_FLOAT_EQ(props->b, 20.0);
+  EXPECT_FLOAT_EQ(props->c, 30.0);
+  EXPECT_FLOAT_EQ(props->d, 40.0);
+  EXPECT_EQ(*shadowed, folly::dynamic(folly::dynamic::object("c", 3.0)));
+}
+
+// Without `add`, a style's values stand only where the source has one; the
+// defaults stand only where the source's value is null
+TEST(RawPropsTest, styleWithoutAddAndDefaults) {
+  auto raw = RawProps(folly::dynamic::object("a", 1.0)("b", nullptr));
+  auto shadowed = std::make_shared<folly::dynamic>(nullptr);
+  raw.style(folly::dynamic::object("a", 5.0)("c", 7.0), false, shadowed);
+  raw.defaults(folly::dynamic::object("b", 2.0)("d", 4.0));
+
+  auto props = parseLayered(raw);
+  EXPECT_FLOAT_EQ(props->a, 5.0);
+  EXPECT_FLOAT_EQ(props->b, 2.0);
+  EXPECT_FLOAT_EQ(props->c, 0.0);
+  EXPECT_FLOAT_EQ(props->d, 0.0);
+  EXPECT_EQ(*shadowed, folly::dynamic(folly::dynamic::object("a", 1.0)));
+}
+
+TEST(RawPropsTest, hasOnly) {
+  EXPECT_TRUE(
+      RawProps(folly::dynamic::object("nativeStyle", 1)).hasOnly("nativeStyle"));
+  EXPECT_FALSE(RawProps(folly::dynamic::object("nativeStyle", 1)("a", 1))
+                   .hasOnly("nativeStyle"));
+  EXPECT_FALSE(RawProps(folly::dynamic::object("a", 1)).hasOnly("nativeStyle"));
+}
