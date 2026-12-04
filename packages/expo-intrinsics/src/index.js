@@ -1685,7 +1685,15 @@ function resolveInlineElementComponent(
     // The UA display counts too: `<button>`'s inline-block comes from the
     // stylesheet, and box selection has to see it or the element would resolve
     // as text-backed and its padding would have nowhere to apply.
+    const nativeDisplay = props?.$$display;
+    const baseDisplay = props?.$$baseDisplay;
     const style = props?.style;
+    if (style == null && typeof nativeDisplay === 'string') {
+      return BOX_DISPLAYS.has(nativeDisplay) ? boxComponentName : uiViewClassName;
+    }
+    if (style == null && typeof baseDisplay === 'string') {
+      return BOX_DISPLAYS.has(baseDisplay) ? boxComponentName : uiViewClassName;
+    }
     if (style == null) {
       const uaDisplay = uaStyle?.display;
       return typeof uaDisplay === 'string' && BOX_DISPLAYS.has(uaDisplay)
@@ -1756,7 +1764,10 @@ function resolveInlineElementComponent(
       return boxComponentName;
     }
 
-    const display = flat?.display ?? uaStyle?.display;
+    const display =
+      (typeof nativeDisplay === 'string' ? nativeDisplay : null) ??
+      flat?.display ??
+      (typeof baseDisplay === 'string' ? baseDisplay : uaStyle?.display);
     return typeof display === 'string' && BOX_DISPLAYS.has(display)
       ? boxComponentName
       : uiViewClassName;
