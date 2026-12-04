@@ -172,7 +172,7 @@ template <typename T, typename U = T>
 T convertRawProp(
     const PropsParserContext &context,
     const RawProps &rawProps,
-    const char *name,
+    std::string_view name,
     const T &sourceValue,
     const U &defaultValue)
 {

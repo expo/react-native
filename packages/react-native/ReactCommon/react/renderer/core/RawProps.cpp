@@ -110,6 +110,10 @@ bool RawProps::isEmpty() const noexcept {
  * Returns `nullptr` if a prop with the given name does not exist.
  */
 const RawValue* RawProps::at(const char* name) const noexcept {
+  return at(std::string_view{name});
+}
+
+const RawValue* RawProps::at(std::string_view name) const noexcept {
   react_native_assert(
       parser_ &&
       "The object is not parsed. `parse` must be called before `at`.");

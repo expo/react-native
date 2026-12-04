@@ -217,6 +217,19 @@ TEST(RawPropsTest, handleRawPropsSingleFloat) {
   EXPECT_NEAR(value, 42.42, 0.00001);
 }
 
+TEST(RawPropsTest, acceptsPropertyNameWithExplicitLength) {
+  auto raw = RawProps(folly::dynamic::object("floatValue", 12.0));
+  auto parser = RawPropsParser();
+  parser.prepare<PropsSingleFloat>();
+  raw.parse(parser);
+
+  const std::string_view key =
+      std::string_view{"floatValue_suffix"}.substr(0, 10);
+  const auto* value = raw.at(key);
+  ASSERT_NE(value, nullptr);
+  EXPECT_EQ(static_cast<double>(*value), 12.0);
+}
+
 TEST(RawPropsTest, handleRawPropsSingleDouble) {
   ContextContainer contextContainer{};
   PropsParserContext parserContext{-1, contextContainer};
