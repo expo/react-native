@@ -9,8 +9,10 @@
 
 #include <react/cxxstableapi/UmbrellaGuard.h>
 
+#include <memory>
 #include <shared_mutex>
 #include <string>
+#include <vector>
 
 #include <react/renderer/core/RawEvent.h>
 
@@ -33,11 +35,20 @@ class EventListenerContainer {
   bool willDispatchEvent(const RawEvent &event);
 
   void addListener(std::shared_ptr<const EventListener> listener);
+  /*
+   * Leaves `listener` out of the dispatches that start after this returns. A
+   * dispatch that has started can still invoke it: what it refers to must
+   * outlive that dispatch.
+   */
   void removeListener(const std::shared_ptr<const EventListener> &listener);
 
  private:
+  using Listeners = std::vector<std::shared_ptr<const EventListener>>;
+
+  // Guards the pointer, not the list: a list is never changed once set, so
+  // listeners run without the lock and may dispatch, add or remove listeners
   std::shared_mutex mutex_;
-  std::vector<std::shared_ptr<const EventListener>> eventListeners_;
+  std::shared_ptr<const Listeners> eventListeners_;
 };
 
 } // namespace facebook::react
