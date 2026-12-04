@@ -931,4 +931,28 @@ std::shared_ptr<UIManagerPropsHook> UIManager::getPropsHook() const {
   return propsHookOwner_;
 }
 
+void UIManager::addNativePointerListener(NativePointerListener listener) {
+  std::unique_lock lock(nativePointerListenersMutex_);
+  auto listeners = nativePointerListeners_ != nullptr
+      ? std::make_shared<NativePointerListeners>(*nativePointerListeners_)
+      : std::make_shared<NativePointerListeners>();
+  listeners->push_back(
+      std::make_shared<const NativePointerListener>(std::move(listener)));
+  nativePointerListeners_ = std::move(listeners);
+}
+
+void UIManager::dispatchNativePointer(const NativePointerEvent& event) const {
+  std::shared_ptr<const NativePointerListeners> listeners;
+  {
+    std::shared_lock lock(nativePointerListenersMutex_);
+    listeners = nativePointerListeners_;
+  }
+  if (listeners == nullptr) {
+    return;
+  }
+  for (const auto& listener : *listeners) {
+    (*listener)(event);
+  }
+}
+
 } // namespace facebook::react
