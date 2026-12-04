@@ -81,6 +81,10 @@ class AndroidTextInputComponentDescriptor final : public ConcreteComponentDescri
       const auto &theme = surfaceIdToThemePaddingMap_[surfaceId];
 
       const auto &textInputProps = textInputShadowNode.getConcreteProps();
+      const auto start = yoga::StyleLength::points(theme.start);
+      const auto end = yoga::StyleLength::points(theme.end);
+      const auto top = yoga::StyleLength::points(theme.top);
+      const auto bottom = yoga::StyleLength::points(theme.bottom);
 
       // Override padding on a fresh copy so shared Props are never mutated in place.
       // Node is still unsealed during adoption, before layout is complete.
@@ -88,13 +92,17 @@ class AndroidTextInputComponentDescriptor final : public ConcreteComponentDescri
       // paddingStart, and vice-versa with paddingRight/paddingEnd.
       // For now this assumes no RTL.
       const bool needStart = !textInputProps.hasPadding && !textInputProps.hasPaddingStart &&
-          !textInputProps.hasPaddingLeft && !textInputProps.hasPaddingHorizontal;
+          !textInputProps.hasPaddingLeft && !textInputProps.hasPaddingHorizontal &&
+          textInputProps.yogaStyle.padding(yoga::Edge::Start) != start;
       const bool needEnd = !textInputProps.hasPadding && !textInputProps.hasPaddingEnd &&
-          !textInputProps.hasPaddingRight && !textInputProps.hasPaddingHorizontal;
+          !textInputProps.hasPaddingRight && !textInputProps.hasPaddingHorizontal &&
+          textInputProps.yogaStyle.padding(yoga::Edge::End) != end;
       const bool needTop =
-          !textInputProps.hasPadding && !textInputProps.hasPaddingTop && !textInputProps.hasPaddingVertical;
+          !textInputProps.hasPadding && !textInputProps.hasPaddingTop && !textInputProps.hasPaddingVertical &&
+          textInputProps.yogaStyle.padding(yoga::Edge::Top) != top;
       const bool needBottom =
-          !textInputProps.hasPadding && !textInputProps.hasPaddingBottom && !textInputProps.hasPaddingVertical;
+          !textInputProps.hasPadding && !textInputProps.hasPaddingBottom && !textInputProps.hasPaddingVertical &&
+          textInputProps.yogaStyle.padding(yoga::Edge::Bottom) != bottom;
 
       // If the TextInput initially does not have paddingLeft or paddingStart, a
       // paddingStart may be set from the theme. If that happens, when there's a
@@ -111,22 +119,17 @@ class AndroidTextInputComponentDescriptor final : public ConcreteComponentDescri
       if (needStart || needEnd || needTop || needBottom || clearStart || clearEnd) {
         auto copiedProps = std::make_shared<AndroidTextInputProps>(textInputProps);
         auto &style = copiedProps->yogaStyle;
-        bool changedPadding = false;
         if (needStart) {
-          changedPadding = true;
-          style.setPadding(yoga::Edge::Start, yoga::StyleLength::points(theme.start));
+          style.setPadding(yoga::Edge::Start, start);
         }
         if (needEnd) {
-          changedPadding = true;
-          style.setPadding(yoga::Edge::End, yoga::StyleLength::points(theme.end));
+          style.setPadding(yoga::Edge::End, end);
         }
         if (needTop) {
-          changedPadding = true;
-          style.setPadding(yoga::Edge::Top, yoga::StyleLength::points(theme.top));
+          style.setPadding(yoga::Edge::Top, top);
         }
         if (needBottom) {
-          changedPadding = true;
-          style.setPadding(yoga::Edge::Bottom, yoga::StyleLength::points(theme.bottom));
+          style.setPadding(yoga::Edge::Bottom, bottom);
         }
         if (clearStart) {
           style.setPadding(yoga::Edge::Start, yoga::StyleLength::undefined());
@@ -137,13 +140,7 @@ class AndroidTextInputComponentDescriptor final : public ConcreteComponentDescri
 
         textInputShadowNode.props_ = std::move(copiedProps);
 
-        // Note that this is expensive: on every adopt, we need to set the Yoga
-        // props again, which normally only happens during prop parsing. Every
-        // commit, state update, etc, will incur this cost.
-        if (changedPadding) {
-          // Communicate new props to Yoga part of the node
-          textInputShadowNode.updateYogaProps();
-        }
+        textInputShadowNode.updateYogaProps();
       }
     }
 
