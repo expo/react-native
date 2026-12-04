@@ -2,7 +2,7 @@
 
 /**
  * @file VisuallyHidden.tsx
- * @input Uses React createElement/ElementType, stylex
+ * @input Uses React ElementType and StyleX
  * @output Exports VisuallyHidden component and VisuallyHiddenProps
  * @position Accessibility primitive; renders content in the a11y tree while
  *   hiding it visually (icon-only labels, aria-live regions, SR-only context)
@@ -14,7 +14,7 @@
  * - /packages/cli/assets/templates/blocks/components/VisuallyHidden/ (showcase blocks)
  */
 
-import {createElement, type ElementType, type ReactNode, type Ref} from 'react';
+import type {ElementType, ReactNode, Ref} from 'react';
 import type {BaseProps} from '../BaseProps';
 import * as stylex from '@stylexjs/stylex';
 
@@ -53,12 +53,14 @@ const styles = stylex.create({
   // pointer/selection are disabled so the hidden node can't catch clicks or be
   // text-selected.
   visuallyHidden: {
+    display: 'block',
     position: 'absolute',
     width: 1,
     height: 1,
     margin: -1,
     padding: 0,
     overflow: 'hidden',
+    color: 'transparent',
     clip: 'rect(0, 0, 0, 0)',
     whiteSpace: 'nowrap',
     borderStyle: 'none',
@@ -88,21 +90,17 @@ const styles = stylex.create({
  */
 export function VisuallyHidden({
   children,
-  as: element = 'span',
+  as: Component = 'span',
   ref,
   ...props
 }: VisuallyHiddenProps) {
-  return createElement(
-    element,
-    {
-      ref: ref as Ref<Element>,
-      // Spread consumer props (aria-*, role, id, data-*, handlers) first, then
-      // the fixed clip styles, so the visually-hidden class can never be
-      // displaced. There is no consumer className/style to merge — by design.
-      ...props,
-      ...stylex.props(styles.visuallyHidden),
-    },
-    children,
+  return (
+    <Component
+      {...props}
+      ref={ref as Ref<Element>}
+      {...stylex.props(styles.visuallyHidden)}>
+      {children}
+    </Component>
   );
 }
 
