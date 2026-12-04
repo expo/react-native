@@ -91,13 +91,11 @@ const styles = stylex.create({
     '--_press-overlay': {
       default: 'transparent',
       ':where(:not(:disabled,[aria-disabled="true"]))': {
-        default: null,
         ':active': {
           default: colorVars['--color-overlay-pressed'],
           '@media (pointer: coarse)': 'transparent',
         },
         '@media (hover: hover)': {
-          default: null,
           ':hover:where(:not(:disabled,[aria-disabled="true"]))':
             colorVars['--color-overlay-hover'],
           ':active': colorVars['--color-overlay-pressed'],
