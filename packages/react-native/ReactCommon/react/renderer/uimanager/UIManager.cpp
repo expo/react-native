@@ -325,14 +325,7 @@ void UIManager::startSurface(
   TraceSection s("UIManager::startSurface");
 
   auto surfaceId = shadowTree->getSurfaceId();
-  shadowTreeRegistry_.add(std::move(shadowTree));
-
-  shadowTreeRegistry_.visit(
-      surfaceId, [delegate = delegate_](const ShadowTree& shadowTree) {
-        if (delegate != nullptr) {
-          delegate->uiManagerDidStartSurface(shadowTree);
-        }
-      });
+  registerSurface(std::move(shadowTree));
 
   runtimeExecutor_([surfaceId,
                     moduleName = std::move(moduleName),
@@ -347,7 +340,22 @@ void UIManager::startSurface(
 void UIManager::startEmptySurface(
     ShadowTree::Unique&& shadowTree) const noexcept {
   TraceSection s("UIManager::startEmptySurface");
+  registerSurface(std::move(shadowTree));
+}
+
+void UIManager::registerSurface(ShadowTree::Unique&& shadowTree) const {
+  auto surfaceId = shadowTree->getSurfaceId();
+  auto instanceId = shadowTree->getInstanceId();
   shadowTreeRegistry_.add(std::move(shadowTree));
+  if (delegate_ != nullptr) {
+    shadowTreeRegistry_.visit(
+        surfaceId,
+        [delegate = delegate_, instanceId](const ShadowTree& registeredTree) {
+          if (registeredTree.getInstanceId() == instanceId) {
+            delegate->uiManagerDidStartSurface(registeredTree);
+          }
+        });
+  }
 }
 
 void UIManager::setSurfaceProps(
