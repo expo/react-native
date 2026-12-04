@@ -15,6 +15,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <type_traits>
 
 #include <folly/dynamic.h>
 #include <jsi/JSIDynamic.h>
@@ -112,6 +113,17 @@ class RawProps final {
     return mode_ == Mode::Dynamic ? &dynamic_ : nullptr;
   }
 
+  bool hasLayers() const noexcept
+  {
+    return overlay_.isObject() || underlay_.isObject() ||
+        style_.isObject() || defaults_.isObject();
+  }
+
+  jsi::Runtime *getRuntime() const noexcept
+  {
+    return mode_ == Mode::JSI ? runtime_ : nullptr;
+  }
+
   /*
    * Returns `true` if the object is empty.
    * Empty `RawProps` does not have any stored data.
@@ -182,17 +194,28 @@ class RawProps final {
    * (no `folly::dynamic` materialization). For `Mode::Dynamic` it walks
    * `dynamic_.items()`. For `Mode::Empty` it is a no-op.
    *
-   * The callback signature is `void(std::string_view name, const RawValue &value)`.
-   * The view points into storage owned by `forEachItem` for the duration of
-   * the call and is null-terminated (i.e. `name.data()` is a valid C string).
+   * The callback signature is either `void(std::string_view name, const RawValue &value)`
+   * or `bool(std::string_view name, const RawValue &value)` (returning `false` stops
+   * iteration early). The view points into storage owned by `forEachItem` for the
+   * duration of the call and is null-terminated (i.e. `name.data()` is a valid C string).
    */
   template <typename Fn>
   void forEachItem(Fn fn) const
   {
+    auto visit = [&](std::string_view name, const RawValue &value) {
+      if constexpr (std::is_same_v<std::invoke_result_t<Fn, std::string_view, const RawValue &>, bool>) {
+        return fn(name, value);
+      } else {
+        fn(name, value);
+        return true;
+      }
+    };
     // The underlay first, so the other layers' values of the same name win
     if (underlay_.isObject()) {
       for (const auto &pair : underlay_.items()) {
-        fn(std::string_view{pair.first.getString()}, RawValue{pair.second});
+        if (!visit(std::string_view{pair.first.getString()}, RawValue{pair.second})) {
+          return;
+        }
       }
     }
     // The style's value in place of the source's, recording the source's;
@@ -235,17 +258,23 @@ class RawProps final {
           auto nameUtf8 = name.utf8(*runtime_);
           RawValue source{*runtime_, std::move(propValue)};
           if (const auto *value = replace(nameUtf8, source, !source.hasValue())) {
-            fn(std::string_view{nameUtf8}, RawValue{*value});
+            if (!visit(std::string_view{nameUtf8}, RawValue{*value})) {
+              return;
+            }
             continue;
           }
-          fn(std::string_view{nameUtf8}, source);
+          if (!visit(std::string_view{nameUtf8}, source)) {
+            return;
+          }
         }
         break;
       }
       case Mode::Dynamic:
         for (const auto &pair : dynamic_.items()) {
           const auto *value = replace(pair.first.getString(), RawValue{pair.second}, pair.second.isNull());
-          fn(std::string_view{pair.first.getString()}, RawValue{value != nullptr ? *value : pair.second});
+          if (!visit(std::string_view{pair.first.getString()}, RawValue{value != nullptr ? *value : pair.second})) {
+            return;
+          }
         }
         break;
       default:
@@ -254,13 +283,17 @@ class RawProps final {
     if (style_.isObject() && styleAdds_) {
       for (const auto &pair : style_.items()) {
         if (!sourceHas(pair.first.getString().c_str())) {
-          fn(std::string_view{pair.first.getString()}, RawValue{pair.second});
+          if (!visit(std::string_view{pair.first.getString()}, RawValue{pair.second})) {
+            return;
+          }
         }
       }
     }
     if (overlay_.isObject()) {
       for (const auto &pair : overlay_.items()) {
-        fn(std::string_view{pair.first.getString()}, RawValue{pair.second});
+        if (!visit(std::string_view{pair.first.getString()}, RawValue{pair.second})) {
+          return;
+        }
       }
     }
   }

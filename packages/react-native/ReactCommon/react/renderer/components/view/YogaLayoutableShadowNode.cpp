@@ -2653,7 +2653,17 @@ void YogaLayoutableShadowNode::swapLeftAndRightInYogaStyleProps() {
 
 void YogaLayoutableShadowNode::swapLeftAndRightInViewProps() {
   if (getTraits().check(ShadowNodeTraits::ViewKind)) {
-    // TODO: Do not mutate props directly.
+    const auto& original = static_cast<const ViewProps&>(*props_);
+    if (!original.borderRadii.topLeft && !original.borderRadii.bottomLeft &&
+        !original.borderRadii.topRight && !original.borderRadii.bottomRight &&
+        !original.borderColors.left && !original.borderColors.right &&
+        !original.borderStyles.left && !original.borderStyles.right) {
+      return;
+    }
+    const auto& descriptor = getComponentDescriptor();
+    const PropsParserContext context{
+        getSurfaceId(), *descriptor.getContextContainer()};
+    props_ = descriptor.cloneProps(context, props_, RawProps{});
     auto& props =
         const_cast<ViewProps&>(static_cast<const ViewProps&>(*props_));
 
