@@ -7,6 +7,8 @@
 
 #include "ViewShadowNode.h"
 
+#include <react/renderer/components/text/TextNodeShadowNode.h>
+
 #include "CloneWithLayoutMetrics.h"
 
 #include <react/renderer/components/view/ViewPropsOf.h>
@@ -1066,6 +1068,19 @@ void AbstractViewShadowNode<
   auto owning = std::shared_ptr<ShadowNode>{};
 
   for (const auto& box : boxes) {
+    // Plain string-child runs contain only `#text` nodes, which carry neither
+    // stampable inline elements nor atomic inline attachments.
+    bool hasOnlyTextNodes = true;
+    for (const auto& child : box->getChildren()) {
+      if (child->getComponentHandle() != TextNodeShadowNode::Handle()) {
+        hasOnlyTextNodes = false;
+        break;
+      }
+    }
+    if (hasOnlyTextNodes) {
+      continue;
+    }
+
     const auto boxFrame = box->getLayoutMetrics().frame;
     const auto* accessor =
         dynamic_cast<const InlineTextContentAccessor*>(box.get());
@@ -1088,13 +1103,16 @@ void AbstractViewShadowNode<
       // One pass for all of them: `cloneTree` searches the subtree for its
       // family and rebuilds the spine down to it, so a call per element is
       // quadratic in the number of elements in the run.
-      LayoutMetricsByFamily stampsByFamily;
-      for (const auto& stamp : accessor->stampInlineElementMetrics(
-               layoutContext, boxFrame.origin, this->getLayoutMetrics())) {
-        stampedOrigins[stamp.family] = stamp.metrics.frame.origin;
-        stampsByFamily[stamp.family] = stamp.metrics;
-      }
-      if (!stampsByFamily.empty()) {
+      const auto pendingStamps = accessor->stampInlineElementMetrics(
+          layoutContext, boxFrame.origin, this->getLayoutMetrics());
+      if (!pendingStamps.empty()) {
+        LayoutMetricsByFamily stampsByFamily;
+        stampsByFamily.reserve(pendingStamps.size());
+        stampedOrigins.reserve(pendingStamps.size());
+        for (const auto& stamp : pendingStamps) {
+          stampedOrigins[stamp.family] = stamp.metrics.frame.origin;
+          stampsByFamily[stamp.family] = stamp.metrics;
+        }
         auto replaced = cloneWithLayoutMetrics(*current, stampsByFamily);
         if (replaced != nullptr) {
           owning = std::move(replaced);
@@ -1161,43 +1179,47 @@ void AbstractViewShadowNode<
           "an inline box cannot both flow its contents and be an atomic inline");
       return flows;
     };
-    const std::function<void(
-        const ShadowNode&, Point, const std::shared_ptr<const TextAttributes>&)>
-        collectCandidates = [&](const ShadowNode& parent,
-                                Point parentOrigin,
-                                const std::shared_ptr<const TextAttributes>&
-                                    cascade) {
-          for (const auto& child : parent.getChildren()) {
-            if (flowsIntoThisRun(*child)) {
-              auto childOrigin = parentOrigin;
-              auto childCascade = cascade;
-              if (const auto* childViewProps = viewPropsOf(*child);
-                  childViewProps != nullptr &&
-                  childViewProps->hasInheritedTextProps) {
-                auto next = std::make_shared<TextAttributes>(*cascade);
-                childViewProps->applyInheritedTextAttributes(*next);
-                childCascade = std::move(next);
-              }
-              // Only a box with a frame offsets its contents; a `#text` node
-              // has no frame for the mounting layer to compose. Prefer the
-              // origin stamped on this pass, and fall back to the node for an
-              // element this run did not stamp.
-              if (const auto* layoutableChild =
-                      dynamic_cast<const LayoutableShadowNode*>(child.get())) {
-                const auto stamped = stampedOrigins.find(&child->getFamily());
-                const auto origin = stamped != stampedOrigins.end()
-                    ? stamped->second
-                    : layoutableChild->getLayoutMetrics().frame.origin;
-                childOrigin.x += origin.x;
-                childOrigin.y += origin.y;
-              }
-              collectCandidates(*child, childOrigin, childCascade);
-            } else {
-              attachmentCandidates.push_back({child, parentOrigin, cascade});
-            }
+    auto collectCandidates = [&](auto& self,
+                                 const ShadowNode& parent,
+                                 Point parentOrigin,
+                                 const std::shared_ptr<const TextAttributes>&
+                                     cascade) -> void {
+      for (const auto& child : parent.getChildren()) {
+        if (flowsIntoThisRun(*child)) {
+          auto childOrigin = parentOrigin;
+          auto childCascade = cascade;
+          if (const auto* childViewProps = viewPropsOf(*child);
+              childViewProps != nullptr &&
+              childViewProps->hasInheritedTextProps) {
+            auto next = std::make_shared<TextAttributes>(*cascade);
+            childViewProps->applyInheritedTextAttributes(*next);
+            childCascade = std::move(next);
           }
-        };
-    collectCandidates(*box, Point{0, 0}, boxCascade);
+          // Only a box with a frame offsets its contents; a `#text` node
+          // has no frame for the mounting layer to compose. Prefer the
+          // origin stamped on this pass, and fall back to the node for an
+          // element this run did not stamp.
+          if (const auto* layoutableChild = child->asLayoutable()) {
+            const auto stamped = !stampedOrigins.empty()
+                ? stampedOrigins.find(&child->getFamily())
+                : stampedOrigins.end();
+            const auto origin = stamped != stampedOrigins.end()
+                ? stamped->second
+                : layoutableChild->getLayoutMetrics().frame.origin;
+            childOrigin.x += origin.x;
+            childOrigin.y += origin.y;
+          }
+          self(self, *child, childOrigin, childCascade);
+        } else {
+          attachmentCandidates.push_back({child, parentOrigin, cascade});
+        }
+      }
+    };
+    collectCandidates(collectCandidates, *box, Point{0, 0}, boxCascade);
+
+    if (attachmentCandidates.empty()) {
+      continue;
+    }
 
     // One attachment can be looked up per candidate; a linear scan per
     // candidate is O(attachments²) in an attachment-heavy run.
@@ -1208,8 +1230,7 @@ void AbstractViewShadowNode<
     }
 
     for (const auto& [runChild, parentOrigin, cascade] : attachmentCandidates) {
-      const auto* layoutable =
-          dynamic_cast<const LayoutableShadowNode*>(runChild.get());
+      const auto* layoutable = runChild->asLayoutable();
       if (layoutable == nullptr) {
         continue;
       }
