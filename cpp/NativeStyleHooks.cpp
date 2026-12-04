@@ -515,10 +515,6 @@ RootShadowNode::Unshared NativeStyle::shadowTreeWillCommit(
     const RootShadowNode::Shared& oldRootShadowNode,
     const RootShadowNode::Unshared& newRootShadowNode,
     const ShadowTreeCommitOptions& commitOptions) noexcept {
-  // A hook before this one cancelled the commit
-  if (newRootShadowNode == nullptr) {
-    return newRootShadowNode;
-  }
   if (isRestyleCommit(newRootShadowNode.get())) {
     // `restyle` resolved the tree in its transaction and noted its walk
     return newRootShadowNode;

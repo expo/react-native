@@ -365,6 +365,49 @@ TEST_F(NativeStyleHooksTest, RewrittenTeardownLeavesTheReplacement) {
   EXPECT_FLOAT_EQ(committedOpacity(replacement), 0.5);
 }
 
+TEST_F(NativeStyleHooksTest, LateStopOfARewrittenTeardownLeavesTheReplacement) {
+  auto& first = startSurface(10, true);
+  auto old = createStyledView(101, 10, darkHandle_);
+  ASSERT_EQ(commitChildren(first, {old}), ShadowTree::CommitStatus::Succeeded);
+  auto stopped = uiManager_->stopSurface(10);
+  std::erase(surfaces_, 10);
+
+  auto& replacement = startSurface(10, true);
+  ASSERT_EQ(
+      commitChildren(replacement, {createStyledView(102, 10, darkHandle_)}),
+      ShadowTree::CommitStatus::Succeeded);
+  // Present the nonempty candidate an earlier commit hook could pass to
+  // StyleX, both while its stop listener is pending and after it runs
+  ASSERT_EQ(commitChildren(*stopped, {old}), ShadowTree::CommitStatus::Succeeded);
+  EXPECT_TRUE(committedViewIsTracked(replacement));
+  nativeStyle_->retireSurface(*stopped);
+  ASSERT_EQ(commitChildren(*stopped, {old}), ShadowTree::CommitStatus::Succeeded);
+  EXPECT_TRUE(committedViewIsTracked(replacement));
+  nativeStyle_->setEnvironment(folly::dynamic::object("colorScheme", "dark"));
+  EXPECT_FLOAT_EQ(committedOpacity(replacement), 0.5);
+}
+
+TEST_F(NativeStyleHooksTest, DelayedTeardownLeavesTheSurfaceAfterNext) {
+  auto& first = startSurface(12, true);
+  auto old = createStyledView(121, 12, darkHandle_);
+  ASSERT_EQ(commitChildren(first, {old}), ShadowTree::CommitStatus::Succeeded);
+  auto stopped = uiManager_->stopSurface(12);
+  std::erase(surfaces_, 12);
+
+  startSurface(12, true);
+  auto secondStopped = stopSurface(12);
+  secondStopped->commitEmptyTree();
+  auto& third = startSurface(12);
+  ASSERT_EQ(
+      commitChildren(third, {createStyledView(123, 12, darkHandle_)}),
+      ShadowTree::CommitStatus::Succeeded);
+  nativeStyle_->retireSurface(*stopped);
+  ASSERT_EQ(commitChildren(*stopped, {old}), ShadowTree::CommitStatus::Succeeded);
+  EXPECT_TRUE(committedViewIsTracked(third));
+  nativeStyle_->setEnvironment(folly::dynamic::object("colorScheme", "dark"));
+  EXPECT_FLOAT_EQ(committedOpacity(third), 0.5);
+}
+
 // Focus a surface started again under an ID records before any of its views
 // is styled survives the stopped tree's last, empty commit: a `:focus-within`
 // style attached afterwards matches
