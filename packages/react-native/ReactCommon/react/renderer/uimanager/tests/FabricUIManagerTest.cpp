@@ -21,6 +21,7 @@
 #include <react/renderer/element/testUtils.h>
 #include <react/renderer/uimanager/UIManager.h>
 #include <react/renderer/uimanager/UIManagerDelegate.h>
+#include <react/renderer/uimanager/UIManagerPropsHook.h>
 #include <react/utils/OnScopeExit.h>
 
 namespace facebook::react {
@@ -77,6 +78,38 @@ class RecordingUIManagerDelegate : public UIManagerDelegate {
 };
 
 } // namespace
+
+// A library's props hook: turns a prop React Native does not parse,
+// `libraryOpacity`, into `opacity`, and keeps the trait on the nodes it made
+// props for
+class OpacityPropsHook : public UIManagerPropsHook {
+ public:
+  struct Call {
+    Operation operation;
+    const ShadowNode* source;
+    Props::Shared base;
+  };
+  std::vector<Call> calls;
+
+  Plan willMakeProps(const Request& request) noexcept override {
+    calls.push_back(
+        {.operation = request.operation,
+         .source = request.source,
+         .base = request.base});
+    auto value = request.rawProps.findUnparsed("libraryOpacity");
+    if (!value) {
+      return {};
+    }
+    request.rawProps.overlay(folly::dynamic::object(
+        "opacity", static_cast<folly::dynamic>(*value)));
+    return {.state = std::make_shared<bool>(true)};
+  }
+
+  bool didMakeNode(const ShadowNode& /*node*/, const State& state) noexcept
+      override {
+    return state != nullptr;
+  }
+};
 
 class FabricUIManagerTest : public ::testing::Test {
  public:
@@ -311,6 +344,63 @@ TEST_F(FabricUIManagerTest, CloneAppliesSetNativePropsAfterReactRender) {
   auto& props = static_cast<const ViewProps&>(*cloned->getProps());
   EXPECT_EQ(props.nativeId, "from-react");
   EXPECT_FLOAT_EQ(props.opacity, 0.5);
+}
+
+
+// A props hook adds values that parse with React's when a node is created,
+// cloned with new props and written by `setNativeProps`, and the node keeps
+// the hook's trait while the hook says so
+TEST_F(FabricUIManagerTest, PropsHookTakesPartInMakingProps) {
+  auto hook = std::make_shared<OpacityPropsHook>();
+  EXPECT_TRUE(uiManager_->setPropsHook(hook));
+  // One hook, set once
+  EXPECT_FALSE(uiManager_->setPropsHook(std::make_shared<OpacityPropsHook>()));
+  EXPECT_EQ(uiManager_->getPropsHook(), hook);
+
+  auto created = uiManager_->createNode(
+      43,
+      "View",
+      surfaceId_,
+      RawProps(folly::dynamic::object("libraryOpacity", 0.25)),
+      nullptr);
+  EXPECT_FLOAT_EQ(
+      static_cast<const ViewProps&>(*created->getProps()).opacity, 0.25);
+  EXPECT_TRUE(created->getTraits().check(ShadowNodeTraits::Trait::PropsHook));
+  ASSERT_EQ(hook->calls.size(), 1);
+  EXPECT_EQ(hook->calls[0].operation, UIManagerPropsHook::Operation::Create);
+  EXPECT_EQ(hook->calls[0].source, nullptr);
+  EXPECT_EQ(hook->calls[0].base, nullptr);
+
+  // React's update leaves the prop out: the hook adds nothing, the props keep
+  // the value parsed before, and the trait goes
+  auto cloned = uiManager_->cloneNode(
+      *created, nullptr, RawProps(folly::dynamic::object("nativeID", "x")));
+  auto& clonedProps = static_cast<const ViewProps&>(*cloned->getProps());
+  EXPECT_EQ(clonedProps.nativeId, "x");
+  EXPECT_FLOAT_EQ(clonedProps.opacity, 0.25);
+  EXPECT_FALSE(cloned->getTraits().check(ShadowNodeTraits::Trait::PropsHook));
+  ASSERT_EQ(hook->calls.size(), 2);
+  EXPECT_EQ(hook->calls[1].operation, UIManagerPropsHook::Operation::Clone);
+  EXPECT_EQ(hook->calls[1].source, created.get());
+  EXPECT_EQ(hook->calls[1].base, created->getProps());
+
+  // A clone with only new children makes no props
+  uiManager_->cloneNode(
+      *created, ShadowNode::emptySharedShadowNodeSharedList(), RawProps());
+  EXPECT_EQ(hook->calls.size(), 2);
+
+  // A write's source is the node its commit clones; its base, the props of
+  // the node in the revision it read
+  auto written = currentViewNode();
+  uiManager_->setNativeProps_DEPRECATED(
+      written, RawProps(folly::dynamic::object("libraryOpacity", 0.5)));
+  EXPECT_FLOAT_EQ(viewPropsInTree().opacity, 0.5);
+  EXPECT_TRUE(currentViewNode()->getTraits().check(
+      ShadowNodeTraits::Trait::PropsHook));
+  ASSERT_EQ(hook->calls.size(), 3);
+  EXPECT_EQ(hook->calls[2].operation, UIManagerPropsHook::Operation::Write);
+  EXPECT_EQ(hook->calls[2].source, written.get());
+  EXPECT_EQ(hook->calls[2].base, written->getProps());
 }
 
 } // namespace facebook::react
