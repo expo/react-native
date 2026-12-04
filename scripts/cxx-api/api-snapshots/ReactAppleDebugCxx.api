@@ -4016,6 +4016,7 @@ class facebook::react::BaseViewEventEmitter : public facebook::react::TouchEvent
 }
 
 class facebook::react::BaseViewProps : public facebook::react::YogaStylableProps, public facebook::react::AccessibilityProps {
+  protected void setViewProp(const facebook::react::PropsParserContext& context, facebook::react::RawPropsPropNameHash hash, const char* propName, const facebook::react::RawValue& value, bool parseInheritedTextProps);
   public BaseViewProps() = default;
   public BaseViewProps(const facebook::react::PropsParserContext& context, const facebook::react::BaseViewProps& sourceProps, const facebook::react::RawProps& rawProps, const std::function<bool(const std::string&)>& filterObjectKeys = nullptr, bool parseInheritedTextProps = true);
   public bool backgroundAttachmentFixed;
@@ -4832,6 +4833,7 @@ class facebook::react::HighResTimeStamp {
 }
 
 class facebook::react::HostPlatformViewProps : public facebook::react::BaseViewProps {
+  protected void setViewProp(const facebook::react::PropsParserContext& context, facebook::react::RawPropsPropNameHash hash, const char* propName, const facebook::react::RawValue& value, bool parseInheritedTextProps);
   public HostPlatformViewProps() = default;
   public HostPlatformViewProps(const facebook::react::PropsParserContext& context, const facebook::react::HostPlatformViewProps& sourceProps, const facebook::react::RawProps& rawProps, const std::function<bool(const std::string&)>& filterObjectKeys = nullptr, bool parseInheritedTextProps = true);
   public bool focusable;
@@ -4976,16 +4978,17 @@ class facebook::react::InlineContentShadowNode : public facebook::react::Concret
   public virtual void setContentParagraphAttributes(const facebook::react::ParagraphAttributes& paragraphAttributes) override;
   public virtual void setInheritedCascade(const std::shared_ptr<const facebook::react::TextAttributes>& cascade) override;
   public virtual void setListMarker(facebook::react::ListMarker listMarker) override;
-  public void memoize(const facebook::react::TextAttributes& textAttributes, const facebook::react::AttributedString& attributedString, bool hasAttachments, const std::vector<facebook::react::Rect>& fragmentRects, facebook::react::Float rectsAvailableWidth) const;
+  public void memoize(const facebook::react::TextAttributes& textAttributes, std::shared_ptr<const facebook::react::AttributedString> attributedString, bool hasAttachments, bool hasStampableInlineElements, std::vector<facebook::react::Rect> fragmentRects, facebook::react::Float rectsAvailableWidth) const;
   public void setTextLayoutManager(std::shared_ptr<const facebook::react::TextLayoutManager> textLayoutManager);
 }
 
 struct facebook::react::InlineContentShadowNode::CachedContent {
   public bool hasAttachments;
-  public facebook::react::AttributedString attributedString;
+  public bool hasStampableInlineElements;
   public facebook::react::Float fontSizeMultiplier;
   public facebook::react::Float rectsAvailableWidth;
   public std::optional<facebook::react::LayoutDirection> layoutDirection;
+  public std::shared_ptr<const facebook::react::AttributedString> attributedString;
   public std::vector<facebook::react::Rect> fragmentRects;
 }
 
@@ -5538,6 +5541,7 @@ class facebook::react::RawProps {
   public RawProps(facebook::react::RawProps&& other) noexcept = default;
   public RawProps(folly::dynamic dynamic) noexcept;
   public bool has(const char* name) const;
+  public bool hasLayers() const noexcept;
   public bool hasOnly(const char* name) const;
   public bool hasUnparsedKeys() const noexcept;
   public bool isEmpty() const noexcept;
@@ -5545,6 +5549,7 @@ class facebook::react::RawProps {
   public const facebook::react::RawValue* at(facebook::react::RawPropName name) const noexcept;
   public const facebook::react::RawValue* atRuntime(std::string_view name) const noexcept;
   public const folly::dynamic* getDynamic() const noexcept;
+  public facebook::jsi::Runtime* getRuntime() const noexcept;
   public facebook::react::RawProps& operator=(const facebook::react::RawProps& other) noexcept = delete;
   public facebook::react::RawProps& operator=(facebook::react::RawProps&& other) noexcept = delete;
   public folly::dynamic toDynamic(const std::function<bool(const std::string&)>& filterObjectKeys = nullptr) const;
@@ -5682,6 +5687,7 @@ class facebook::react::ShadowNodeFamily : public facebook::jsi::NativeState {
   public facebook::react::ComponentName getComponentName() const;
   public facebook::react::InstanceHandle::Shared getInstanceHandle() const;
   public facebook::react::ShadowNodeFamily::AncestorList getAncestors(const facebook::react::ShadowNode& ancestorShadowNode) const;
+  public facebook::react::ShadowNodeFamily::Weak getParent() const;
   public facebook::react::SharedEventEmitter getEventEmitter() const;
   public facebook::react::SurfaceId getSurfaceId() const;
   public facebook::react::Tag getTag() const;
@@ -6055,6 +6061,8 @@ class facebook::react::YogaStylableProps : public facebook::react::Props {
   public bool displayFlowRoot;
   public bool displayInline;
   public bool displayInlineAtomic;
+  public bool hasExplicitAlignContent;
+  public bool hasExplicitJustifyContent;
   public facebook::react::AtomicInlineVerticalAlign verticalAlign;
   public facebook::yoga::Style resolveEnvironment(const facebook::react::EnvironmentValues& environmentValues) const;
   public facebook::yoga::Style yogaStyle;
@@ -7338,13 +7346,14 @@ struct facebook::react::InlineBoxDecorations {
 
 struct facebook::react::InlineBoxProps {
   public bool isEmpty() const;
-  public bool operator==(const facebook::react::InlineBoxProps& rhs) const = default;
+  public bool operator==(const facebook::react::InlineBoxProps& rhs) const;
   public facebook::react::Float rtlMarginLeft;
   public facebook::react::Float rtlMarginRight;
   public facebook::react::Float rtlPaddingLeft;
   public facebook::react::Float rtlPaddingRight;
   public facebook::react::InlineBoxDecorations ltr;
   public facebook::react::InlineBoxDecorations resolve(std::optional<facebook::react::LayoutDirection> layoutDirection) const;
+  public void setProp(const facebook::react::PropsParserContext& context, facebook::react::RawPropsPropNameHash hash, const facebook::react::RawValue& value);
 }
 
 struct facebook::react::LayoutConstraints {

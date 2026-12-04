@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<a0eab58dbae53810cd1766dcaa6da53a>>
+ * @generated SignedSource<<b93b76d8a2944a35f30a1a22cf714a3a>>
  * @flow strict
  * @noformat
  */
@@ -106,6 +106,7 @@ export type ReactNativeFeatureFlags = Readonly<{
   enablePropsUpdateReconciliationAndroid: Getter<boolean>,
   enableResizeObserverByDefault: Getter<boolean>,
   enableStringChildren: Getter<boolean>,
+  enableSharedIdenticalProps: Getter<boolean>,
   enableSwiftUIBasedFilters: Getter<boolean>,
   enableViewCulling: Getter<boolean>,
   enableViewRecycling: Getter<boolean>,
@@ -462,6 +463,10 @@ export const enableResizeObserverByDefault: Getter<boolean> = createNativeFlagGe
  * Enables rendering bare string children of Views without an explicit <Text> wrapper, following CSS/DOM semantics (anonymous inline formatting contexts at the layout level).
  */
 export const enableStringChildren: Getter<boolean> = createNativeFlagGetter('enableStringChildren', true);
+/**
+ * Share Props on new Fabric nodes with identical primitive props.
+ */
+export const enableSharedIdenticalProps: Getter<boolean> = createNativeFlagGetter('enableSharedIdenticalProps', false);
 /**
  * When enabled, it will use SwiftUI for filter effects like blur on iOS.
  */

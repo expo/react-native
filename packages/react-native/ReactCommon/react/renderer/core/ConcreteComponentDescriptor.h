@@ -9,8 +9,16 @@
 
 #include <react/cxxstableapi/UmbrellaGuard.h>
 
+#include <cmath>
+#include <cstdint>
+#include <cstring>
 #include <memory>
+#include <mutex>
+#include <string>
+#include <string_view>
 #include <vector>
+
+#include <folly/container/F14Map.h>
 
 #include <React/Debug.h>
 #include <React/Graphics.h>
@@ -139,22 +147,219 @@ class ConcreteComponentDescriptor : public ComponentDescriptor {
     const bool useIteratorSetter =
         kSupportsIteratorSetter && ReactNativeFeatureFlags_DO_NOT_USE::enableCppPropsIteratorSetter();
 
+    // When creating fresh Props (no sourceProps), attempt to share an identical
+    // immutable Props instance across nodes with the same primitive RawProps
+    // payload and surfaceId. Small Props types (e.g. raw text leaves with
+    // mostly unique payloads), objects, arrays, NaNs, and payloads exceeding
+    // kMaxSharingKeyBytes skip sharing.
+    constexpr bool kWorthSharing = sizeof(ConcreteProps) >= 256;
+    constexpr size_t kMaxSharingKeyBytes = 512;
+    constexpr size_t kMaxSharedPropsEntries = 4096;
+    constexpr size_t kKeyHeaderSize = sizeof(SurfaceId) + sizeof(char);
+    // Layered props can carry native style state and observable shadowed values.
+    const bool tryShare = kWorthSharing && !props &&
+        ReactNativeFeatureFlags_DO_NOT_USE::enableSharedIdenticalProps() &&
+        !rawProps.hasLayers();
+
+    thread_local std::string tlsKeyBuf;
+    thread_local bool tlsKeyInUse = false;
+    std::string localKeyBuf;
+    const bool usingTls = tryShare && !tlsKeyInUse;
+    if (usingTls) {
+      tlsKeyInUse = true;
+    }
+    struct TlsKeyGuard {
+      bool active;
+      ~TlsKeyGuard()
+      {
+        if (active) {
+          tlsKeyInUse = false;
+        }
+      }
+    } tlsKeyGuard{usingTls};
+    std::string &keyBuf = usingTls ? tlsKeyBuf : localKeyBuf;
+    auto *runtime = tryShare ? rawProps.getRuntime() : nullptr;
+
+    auto replayKeyToProps = [&](auto &targetProps, size_t endPos) {
+      const char *data = keyBuf.data();
+      size_t pos = kKeyHeaderSize;
+      while (pos < endPos) {
+        uint32_t nameLen = 0;
+        std::memcpy(&nameLen, data + pos, sizeof(nameLen));
+        pos += sizeof(nameLen);
+        const char *namePtr = data + pos;
+        std::string_view nameSv{namePtr, nameLen};
+        pos += nameLen + 1;
+        const char tag = data[pos++];
+        switch (tag) {
+          case 'N':
+            targetProps.setProp(context, RAW_PROPS_KEY_HASH(nameSv), namePtr, RawValue{});
+            break;
+          case 'B': {
+            const bool b = data[pos++] != '\0';
+            targetProps.setProp(context, RAW_PROPS_KEY_HASH(nameSv), namePtr, RawValue{folly::dynamic(b)});
+            break;
+          }
+          case 'D': {
+            double d = 0.0;
+            std::memcpy(&d, data + pos, sizeof(d));
+            pos += sizeof(d);
+            if (runtime != nullptr) {
+              targetProps.setProp(context, RAW_PROPS_KEY_HASH(nameSv), namePtr, RawValue{*runtime, jsi::Value(d)});
+            } else {
+              targetProps.setProp(context, RAW_PROPS_KEY_HASH(nameSv), namePtr, RawValue{folly::dynamic(d)});
+            }
+            break;
+          }
+          case 'I': {
+            int64_t integer = 0;
+            std::memcpy(&integer, data + pos, sizeof(integer));
+            pos += sizeof(integer);
+            targetProps.setProp(context, RAW_PROPS_KEY_HASH(nameSv), namePtr, RawValue{folly::dynamic(integer)});
+            break;
+          }
+          case 'S': {
+            uint32_t strLen = 0;
+            std::memcpy(&strLen, data + pos, sizeof(strLen));
+            pos += sizeof(strLen);
+            targetProps.setProp(
+                context,
+                RAW_PROPS_KEY_HASH(nameSv),
+                namePtr,
+                RawValue{folly::dynamic(std::string(data + pos, strLen))});
+            pos += strLen;
+            break;
+          }
+          default:
+            break;
+        }
+      }
+    };
+
     std::shared_ptr<ConcreteProps> shadowNodeProps;
-    if constexpr (kSupportsIteratorSetter) {
-      if (useIteratorSetter) {
-        shadowNodeProps = ShadowNodeT::Props(props);
+    bool shareable = false;
+    bool populatedDuringScan = false;
+    if (tryShare) {
+      keyBuf.clear();
+      const SurfaceId surfaceId = context.surfaceId;
+      keyBuf.append(reinterpret_cast<const char *>(&surfaceId), sizeof(surfaceId));
+      keyBuf.push_back(runtime != nullptr ? 'J' : 'F');
+      shareable = true;
+      rawProps.forEachItem([&](std::string_view name, const RawValue &value) -> bool {
+        if (!shareable) {
+          if constexpr (kSupportsIteratorSetter) {
+            shadowNodeProps->setProp(context, RAW_PROPS_KEY_HASH(name), name.data(), value);
+          }
+          return true;
+        }
+
+        const size_t entryStart = keyBuf.size();
+        auto bailOut = [&]() -> bool {
+          shareable = false;
+          if constexpr (kSupportsIteratorSetter) {
+            if (useIteratorSetter) {
+              shadowNodeProps = ShadowNodeT::Props(props);
+              replayKeyToProps(*shadowNodeProps, entryStart);
+              shadowNodeProps->setProp(context, RAW_PROPS_KEY_HASH(name), name.data(), value);
+              populatedDuringScan = true;
+              return true;
+            }
+          }
+          return false;
+        };
+
+        if (name.size() > kMaxSharingKeyBytes ||
+            entryStart + sizeof(uint32_t) + name.size() + 2 > kMaxSharingKeyBytes) {
+          return bailOut();
+        }
+        const auto nameLen = static_cast<uint32_t>(name.size());
+        keyBuf.append(reinterpret_cast<const char *>(&nameLen), sizeof(nameLen));
+        keyBuf.append(name.data(), name.size());
+        keyBuf.push_back('\0');
+        if (!value.hasValue()) {
+          keyBuf.push_back('N');
+          return true;
+        }
+        if (value.hasType<bool>()) {
+          if (keyBuf.size() + 2 > kMaxSharingKeyBytes) {
+            return bailOut();
+          }
+          keyBuf.push_back('B');
+          keyBuf.push_back(static_cast<bool>(value) ? '\1' : '\0');
+          return true;
+        }
+        if (value.hasType<double>()) {
+          if (runtime == nullptr) {
+            auto numeric = static_cast<folly::dynamic>(value);
+            if (numeric.isInt()) {
+              const int64_t integer = numeric.getInt();
+              if (keyBuf.size() + 1 + sizeof(integer) > kMaxSharingKeyBytes) {
+                return bailOut();
+              }
+              keyBuf.push_back('I');
+              keyBuf.append(reinterpret_cast<const char *>(&integer), sizeof(integer));
+              return true;
+            }
+          }
+          const double d = static_cast<double>(value);
+          if (std::isnan(d) || keyBuf.size() + 1 + sizeof(d) > kMaxSharingKeyBytes) {
+            return bailOut();
+          }
+          keyBuf.push_back('D');
+          keyBuf.append(reinterpret_cast<const char *>(&d), sizeof(d));
+          return true;
+        }
+        if (value.hasType<std::string>()) {
+          const auto str = static_cast<std::string>(value);
+          if (str.size() > kMaxSharingKeyBytes ||
+              keyBuf.size() + 1 + sizeof(uint32_t) + str.size() > kMaxSharingKeyBytes) {
+            return bailOut();
+          }
+          const auto strLen = static_cast<uint32_t>(str.size());
+          keyBuf.push_back('S');
+          keyBuf.append(reinterpret_cast<const char *>(&strLen), sizeof(strLen));
+          keyBuf.append(str.data(), str.size());
+          return true;
+        }
+        return bailOut();
+      });
+
+      if (shareable) {
+        if (keyBuf.size() == kKeyHeaderSize) {
+          return ShadowNodeT::defaultSharedProps();
+        }
+        std::lock_guard<std::mutex> lock(sharedPropsMutex_);
+        if (auto it = sharedProps_.find(keyBuf); it != sharedProps_.end()) {
+          if (auto existing = it->second.lock()) {
+            return existing;
+          }
+        }
       }
     }
-    if (!useIteratorSetter) {
-      rawProps.parse(rawPropsParser_);
-      shadowNodeProps = ShadowNodeT::Props(context, rawProps, props);
+
+    if (!populatedDuringScan) {
+      if constexpr (kSupportsIteratorSetter) {
+        if (useIteratorSetter) {
+          shadowNodeProps = ShadowNodeT::Props(props);
+        }
+      }
+      if (!useIteratorSetter) {
+        rawProps.parse(rawPropsParser_);
+        shadowNodeProps = ShadowNodeT::Props(context, rawProps, props);
+      }
     }
 
     if constexpr (kSupportsIteratorSetter) {
-      if (useIteratorSetter) {
-        rawProps.forEachItem([&](std::string_view name, const RawValue &value) {
-          shadowNodeProps->setProp(context, RAW_PROPS_KEY_HASH(name), name.data(), value);
-        });
+      if (useIteratorSetter && !populatedDuringScan) {
+        if (shareable) {
+          // Replay directly from the serialized key buffer so a cache miss
+          // avoids walking the JSI object a second time.
+          replayKeyToProps(*shadowNodeProps, keyBuf.size());
+        } else {
+          rawProps.forEachItem([&](std::string_view name, const RawValue &value) {
+            shadowNodeProps->setProp(context, RAW_PROPS_KEY_HASH(name), name.data(), value);
+          });
+        }
       }
     }
 
@@ -178,6 +383,29 @@ class ConcreteComponentDescriptor : public ComponentDescriptor {
     }
 #endif
 
+    if (shareable) {
+      std::lock_guard<std::mutex> lock(sharedPropsMutex_);
+      if (auto it = sharedProps_.find(keyBuf); it != sharedProps_.end()) {
+        if (auto existing = it->second.lock()) {
+          return existing;
+        }
+        it->second = shadowNodeProps;
+        return shadowNodeProps;
+      }
+      if (sharedProps_.size() >= kMaxSharedPropsEntries) {
+        for (auto it = sharedProps_.begin(); it != sharedProps_.end();) {
+          if (it->second.expired()) {
+            it = sharedProps_.erase(it);
+          } else {
+            ++it;
+          }
+        }
+        if (sharedProps_.size() >= kMaxSharedPropsEntries) {
+          sharedProps_.clear();
+        }
+      }
+      sharedProps_.emplace(keyBuf, shadowNodeProps);
+    }
     return shadowNodeProps;
   };
 
@@ -221,6 +449,10 @@ class ConcreteComponentDescriptor : public ComponentDescriptor {
     // Default implementation does nothing.
     react_native_assert(shadowNode.getComponentHandle() == getComponentHandle());
   }
+
+ private:
+  mutable std::mutex sharedPropsMutex_;
+  mutable folly::F14FastMap<std::string, std::weak_ptr<const ConcreteProps>> sharedProps_;
 };
 
 template <typename TManager>
