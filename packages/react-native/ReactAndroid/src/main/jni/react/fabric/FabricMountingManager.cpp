@@ -383,6 +383,12 @@ jni::local_ref<jobject> getProps(
   serializeCSSString("boxShadow", &ViewProps::boxShadow);
   serializeCSSString("filter", &ViewProps::filter);
   serializeCSSString("backgroundImage", &ViewProps::backgroundImage);
+  if (auto* raw = props.get_ptr("transformOrigin");
+      raw != nullptr && raw->isString()) {
+    if (const auto* view = dynamic_cast<const ViewProps*>(newProps)) {
+      *raw = view->transformOrigin;
+    }
+  }
   return ReadableNativeMap::newObjectCxxArgs(std::move(props));
 }
 
