@@ -52,7 +52,7 @@ export {
 export type {BoxSize} from './match';
 
 export type {ElementDescriptor} from './match';
-export {withoutOutrankedBoxEdges} from './cascade';
+export {propertiesOutrankedBy, withoutOutrankedBoxEdges} from './cascade';
 
 // The reduce-motion preference as matchMedia answers it, so a StyleX value
 // and a stylesheet rule agree; its first answer arrives asynchronously, and
