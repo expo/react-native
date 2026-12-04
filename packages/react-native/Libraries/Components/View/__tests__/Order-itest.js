@@ -48,7 +48,11 @@ function renderItems(
           <View
             key={i}
             ref={refs[i]}
-            style={{width: 100, height: 10 * (i + 1), order}}
+            style={{
+              width: 100,
+              height: 10 * (i + 1),
+              ...(order === undefined ? null : {order}),
+            }}
           />
         ))}
       </View>,
