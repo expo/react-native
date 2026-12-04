@@ -59,6 +59,20 @@ describe('values', () => {
     });
   });
 
+  test('forwards text overflow for clipping and ellipsizing', () => {
+    expect(style({
+      overflow: 'hidden',
+      overflowWrap: 'anywhere',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+    })).toEqual({
+      overflow: 'hidden',
+      overflowWrap: 'anywhere',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+    });
+  });
+
   test('colors convert to sRGB as css-color-4 and -5 define them', () => {
     const rgba = text => serializeColor(parseColor(text));
     expect(rgba('rebeccapurple')).toBe('rgba(102, 51, 153, 1)');
