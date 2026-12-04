@@ -18,6 +18,8 @@ import {jsx} from '../jsx-runtime';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {AspectRatio} from '../vendor/AspectRatio';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
+import {Badge} from '../vendor/Badge';
+// $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {Button} from '../vendor/Button';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {HStack, VStack} from '../vendor/Layout';
@@ -324,6 +326,32 @@ test('a narrow button keeps its label within the button bounds', () => {
     button.current?.getBoundingClientRect().right ?? 0,
   );
   root.destroy();
+});
+
+test('a narrow badge keeps its label inside the colored background', () => {
+  const root = Fantom.createRoot();
+  const badge = React.createRef<$FlowFixMe>();
+  try {
+    Fantom.runTask(() =>
+      root.render(
+        jsx(InternationalizationContext.Provider, {
+          value: translations,
+          children: jsx(Badge, {
+            ref: badge,
+            label: 'LIMITED EDITION',
+            style: {width: 90},
+            variant: 'green',
+          }),
+        }) as $FlowFixMe,
+      ),
+    );
+    const label = badge.current?.firstElementChild;
+    expect(label?.getBoundingClientRect().right).toBeLessThan(
+      badge.current?.getBoundingClientRect().right ?? 0,
+    );
+  } finally {
+    root.destroy();
+  }
 });
 
 test('computed padding respects the native reserve and an inline override', () => {
