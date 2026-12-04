@@ -15,11 +15,6 @@ targets:
         # The icon's sources, from which Assets.xcassets is drawn; not shipped
         excludes:
           - icon-source/**
-      # The templates' web version (../scripts/sync-web.js), which the sheet's
-      # web view loads from the bundle (modules/template-web)
-      - path: ../web
-        type: folder
-        buildPhase: resources
     info:
       path: AstryxDemo/Info.plist
       properties:
@@ -60,18 +55,15 @@ targets:
         # animates at 120Hz, so views that follow the keyboard lag behind it. See ui-metrics.md,
         # "Keyboard reveal at the 60fps cap".
         CADisableMinimumFrameDurationOnPhone: true
-    preBuildScripts:
-      # ../web is built from a checkout of Astryx and not committed; without
-      # this an app without it builds and shows a blank sheet
-      - name: Check the templates' web version
+    postBuildScripts:
+      - name: Copy the Astryx web preview
         basedOnDependencyAnalysis: false
         script: |
           set -e
-          NODE_BINARY=$(command -v node || true)
-          [ -f "$PROJECT_DIR/.xcode.env" ] && . "$PROJECT_DIR/.xcode.env"
-          [ -f "$PROJECT_DIR/.xcode.env.local" ] && . "$PROJECT_DIR/.xcode.env.local"
-          "$NODE_BINARY" "$PROJECT_DIR/../scripts/sync-web.js" --check
-    postBuildScripts:
+          WEB_DIR="$PROJECT_DIR/../web"
+          if [ -f "$WEB_DIR/index.html" ]; then
+            /usr/bin/ditto "$WEB_DIR" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/web"
+          fi
       # Read by RenderStatsModule.mm (`buildCommit`, `buildStamp`). A `+` after the
       # commit means the tree had uncommitted changes.
       - name: Stamp the build into Info.plist
