@@ -191,7 +191,6 @@ const RELEASE_EASE = 'cubic-bezier(0, 0, 0.2, 1)';
  * literal keys equal PRESSED_ON and PRESSED_FADING above.
  */
 const pressStrength = {
-  default: null,
   '[data-astryx-press="on"]': 1,
   '[data-astryx-press="fading"]': 1,
 };
