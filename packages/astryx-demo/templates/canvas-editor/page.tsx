@@ -703,14 +703,12 @@ const styles = stylex.create({
   // Tracking is a percentage of the type size, the way a design tool states
   // it, so it holds when the size changes.
   type: (
-    size: number,
     tracking: number,
     line: number,
     color: string,
     stroke: number,
     shadow: string,
   ) => ({
-    fontSize: `${size}px`,
     letterSpacing: `${tracking / 100}em`,
     lineHeight: `${line}%`,
     color,
@@ -2190,9 +2188,9 @@ export default function CanvasEditor() {
                                       <Text
                                         type="supporting"
                                         display="block"
+                                        style={{fontSize: dateline.size ?? 0}}
                                         xstyle={[
                                           styles.type(
-                                            dateline.size ?? 0,
                                             dateline.tracking ?? 0,
                                             dateline.line ?? 100,
                                             dateline.color ?? '#111111',
@@ -2218,9 +2216,12 @@ export default function CanvasEditor() {
                                         level={2}
                                         type="display-1"
                                         textWrap="balance"
+                                        style={{
+                                          fontSize: headline.size ?? 0,
+                                          maxWidth: FRAME.width,
+                                        }}
                                         xstyle={[
                                           styles.type(
-                                            headline.size ?? 0,
                                             headline.tracking ?? 0,
                                             headline.line ?? 100,
                                             headline.color ?? '#111111',
