@@ -124,13 +124,37 @@ void BaseViewEventEmitter::onLayout(const LayoutMetrics& layoutMetrics) const {
       layoutEventState->wasDispatched = true;
     }
 
+    static constexpr jsi::UUID kLayoutEventPropNamesUuid{
+        0x2b7e91d4, 0x5a06, 0x4c83, 0xb741, 0x84f0c3a92d6eULL};
+    struct LayoutEventPropNames {
+      explicit LayoutEventPropNames(jsi::Runtime& rt)
+          : x(jsi::PropNameID::forAscii(rt, "x")),
+            y(jsi::PropNameID::forAscii(rt, "y")),
+            width(jsi::PropNameID::forAscii(rt, "width")),
+            height(jsi::PropNameID::forAscii(rt, "height")),
+            layout(jsi::PropNameID::forAscii(rt, "layout")) {}
+
+      jsi::PropNameID x;
+      jsi::PropNameID y;
+      jsi::PropNameID width;
+      jsi::PropNameID height;
+      jsi::PropNameID layout;
+    };
+    auto data = runtime.getRuntimeData(kLayoutEventPropNamesUuid);
+    if (!data) {
+      data = std::make_shared<LayoutEventPropNames>(runtime);
+      runtime.setRuntimeData(kLayoutEventPropNamesUuid, data);
+    }
+    const auto& propNames =
+        *std::static_pointer_cast<LayoutEventPropNames>(data);
+
     auto layout = jsi::Object(runtime);
-    layout.setProperty(runtime, "x", frame.origin.x);
-    layout.setProperty(runtime, "y", frame.origin.y);
-    layout.setProperty(runtime, "width", frame.size.width);
-    layout.setProperty(runtime, "height", frame.size.height);
+    layout.setProperty(runtime, propNames.x, frame.origin.x);
+    layout.setProperty(runtime, propNames.y, frame.origin.y);
+    layout.setProperty(runtime, propNames.width, frame.size.width);
+    layout.setProperty(runtime, propNames.height, frame.size.height);
     auto payload = jsi::Object(runtime);
-    payload.setProperty(runtime, "layout", std::move(layout));
+    payload.setProperty(runtime, propNames.layout, std::move(layout));
     return jsi::Value(std::move(payload));
   });
 }

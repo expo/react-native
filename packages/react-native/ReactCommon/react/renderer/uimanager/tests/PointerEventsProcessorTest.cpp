@@ -6,6 +6,7 @@
  */
 
 #include <gtest/gtest.h>
+#include <hermes/hermes.h>
 #include <jsi/jsi.h>
 #include <react/renderer/element/Element.h>
 #include <react/renderer/element/testUtils.h>
@@ -14,6 +15,25 @@
 #include <react/renderer/uimanager/UIManager.h>
 
 namespace facebook::react {
+
+TEST(PointerEventPayloadTest, publishesPropertiesOnDistinctRuntimes) {
+  PointerEvent event{};
+  event.pointerId = 2;
+  event.pointerType = "touch";
+  event.clientPoint = {4, 5};
+  event.isPrimary = true;
+
+  auto firstRuntime = hermes::makeHermesRuntime();
+  auto secondRuntime = hermes::makeHermesRuntime();
+  for (auto* runtime :
+       {firstRuntime.get(), secondRuntime.get(), firstRuntime.get()}) {
+    auto object = event.asJSIValue(*runtime).asObject(*runtime);
+    EXPECT_EQ(object.getProperty(*runtime, "pointerId").asNumber(), 2);
+    EXPECT_EQ(object.getProperty(*runtime, "clientX").asNumber(), 4);
+    EXPECT_EQ(object.getProperty(*runtime, "x").asNumber(), 4);
+    EXPECT_TRUE(object.getProperty(*runtime, "isPrimary").getBool());
+  }
+}
 
 struct PointerEventTestLogEntry {
   Tag tag;
