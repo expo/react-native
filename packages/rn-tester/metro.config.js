@@ -10,7 +10,7 @@
 
 'use strict';
 
-const {withLinkedStyleX} = require('./stylex-metro');
+const {withStyleX} = require('@react-native/stylex/metro');
 
 const {getDefaultConfig} = require('@react-native/metro-config');
 const {mergeConfig} = require('metro-config');
@@ -255,4 +255,4 @@ const config = {
   },
 };
 
-module.exports = withLinkedStyleX(mergeConfig(getDefaultConfig(__dirname), config));
+module.exports = withStyleX(mergeConfig(getDefaultConfig(__dirname), config));
