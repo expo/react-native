@@ -198,6 +198,21 @@ TEST_F(NativeCSSConversionsTest, unprocessed_box_shadow_objects) {
   EXPECT_TRUE(boxShadows[1].inset);
 }
 
+TEST(ConversionsTest, box_shadow_string_without_native_css_parsing_flag) {
+  const PropsParserContext context{-1, ContextContainer{}};
+  std::vector<BoxShadow> boxShadows;
+  fromRawValue(
+      context, RawValue{folly::dynamic("10px 2px 5px #fff")}, boxShadows);
+
+  ASSERT_EQ(boxShadows.size(), 1);
+  EXPECT_EQ(boxShadows[0].offsetX, 10);
+  EXPECT_EQ(boxShadows[0].blurRadius, 5);
+  EXPECT_EQ(boxShadows[0].color, colorFromRGBA(255, 255, 255, 255));
+
+  fromRawValue(context, RawValue{folly::dynamic("none")}, boxShadows);
+  EXPECT_TRUE(boxShadows.empty());
+}
+
 TEST_F(NativeCSSConversionsTest, unprocessed_box_object_invalid_color) {
   RawValue value{folly::dynamic::array(
       folly::dynamic::object("offsetX", 10)("offsetY", 2)("blurRadius", 3)(

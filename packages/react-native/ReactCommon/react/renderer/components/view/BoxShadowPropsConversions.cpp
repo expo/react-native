@@ -251,28 +251,21 @@ void parseUnprocessedBoxShadowList(
   }
 }
 
-void parseUnprocessedBoxShadow(
-    const PropsParserContext& context,
-    const RawValue& value,
-    std::vector<BoxShadow>& result) {
-  if (value.hasType<std::string>()) {
-    parseUnprocessedBoxShadowString((std::string)value, result);
-  } else if (value.hasType<std::vector<RawValue>>()) {
-    parseUnprocessedBoxShadowList(
-        context, (std::vector<RawValue>)value, result);
-  } else {
-    result = {};
-  }
-}
-
 } // namespace
 
 void fromRawValue(
     const PropsParserContext& context,
     const RawValue& value,
     std::vector<BoxShadow>& result) {
-  if (ReactNativeFeatureFlags::enableNativeCSSParsing()) {
-    parseUnprocessedBoxShadow(context, value, result);
+  if (value.hasType<std::string>()) {
+    parseUnprocessedBoxShadowString((std::string)value, result);
+  } else if (ReactNativeFeatureFlags::enableNativeCSSParsing()) {
+    if (value.hasType<std::vector<RawValue>>()) {
+      parseUnprocessedBoxShadowList(
+          context, (std::vector<RawValue>)value, result);
+    } else {
+      result = {};
+    }
   } else {
     parseProcessedBoxShadow(context, value, result);
   }
