@@ -36,6 +36,7 @@ import {
   cssVersion,
   hasStylesheets,
   isVisuallyHidden,
+  propertiesOutrankedBy,
   resolveCssForElement,
   rootVariables,
   subscribeCss,
@@ -62,13 +63,20 @@ import {
   parseTransformString,
   resolveInherited,
   resolveWhen,
+  setLinkedRootToken,
 } from './stylex-rn';
 import {CurrentColorContext} from './svg/CurrentColor';
 import {Svg, SvgCircle, SvgLine, SvgPath, SvgRect} from './svg/Svg';
 import {useInteractionState} from './useInteractionState';
 import {resolveRootRelativeSource} from '@react-native/expo-intrinsics-poc/src/rootRelativeSources';
 // $FlowFixMe[cannot-resolve-module] Metro resolves the linked package
-import {create, createJSXRuntime, props as stylexProps} from '@stylexjs/stylex';
+import {
+  __rawRootToken,
+  __styleProperties,
+  create,
+  createJSXRuntime,
+  props as stylexProps,
+} from '@stylexjs/stylex';
 import * as React from 'react';
 import {Image, Platform, ScrollView, StyleSheet} from 'react-native';
 import {
@@ -76,6 +84,10 @@ import {
   jsx as reactJsx,
   jsxs as reactJsxs,
 } from 'react/jsx-runtime';
+
+if (typeof __rawRootToken === 'function') {
+  setLinkedRootToken(__rawRootToken);
+}
 
 const nativeReset = create({
   all: {boxSizing: 'border-box', borderWidth: 0, borderStyle: 'solid'},
@@ -896,14 +908,21 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
   // has claimed first; see `withoutOutrankedBoxEdges`.
   let style = authorStyle;
   if (css.style != null) {
+    const sheet =
+      rest.nativeStyle != null && typeof __styleProperties === 'function'
+        ? withoutOutrankedBoxEdges(
+            css.style,
+            __styleProperties(rest.nativeStyle),
+          )
+        : css.style;
     if (
       authorStyle != null &&
       typeof authorStyle === 'object' &&
       !Array.isArray(authorStyle)
     ) {
-      style = sheetUnderAuthor(css.style, authorStyle);
+      style = sheetUnderAuthor(sheet, authorStyle);
     } else if (authorStyle == null) {
-      style = css.style;
+      style = sheet;
     }
   }
   // DOM-CSS-DEVIATION(stylex-is-a-layer): a StyleX style is taken for what it
@@ -1224,6 +1243,25 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
   let element;
   const jsx = hostProps.nativeStyle != null ? nativeJSX.jsx : reactJsx;
   const jsxs = hostProps.nativeStyle != null ? nativeJSX.jsxs : reactJsxs;
+  if (hostProps.nativeStyle != null) {
+    const higherPriority = {
+      ...css.strongStyle,
+      ...inlineStyleOverride(styleProp, __stylexStyle),
+    };
+    for (const name of Object.keys(higherPriority)) {
+      if (resolvedStyle == null || !Object.hasOwn(resolvedStyle, name)) {
+        delete higherPriority[name];
+      }
+    }
+    const names = propertiesOutrankedBy(higherPriority);
+    if (__astryxTag === 'td' || __astryxTag === 'th') {
+      // The table adapter assigns width from its grid track.
+      names.push('width', 'minWidth', 'maxWidth');
+    }
+    if (names.length !== 0) {
+      hostProps.$$stylexPriority = [...new Set(names)].sort();
+    }
+  }
   const scrollSplit = scrollContainerStyles(
     __astryxTag,
     styleGrown,

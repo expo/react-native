@@ -695,11 +695,9 @@ const styles = stylex.create({
   // Zoom the way a design tool does: lay the artboard out once at its native
   // size and scale the painted result. Type and spacing stay in artboard
   // pixels, and the poster gets no reflow between zoom steps.
-  artboard: (scale: number) => ({
+  artboard: {
     width: FRAME.width,
-    transform: `scale(${scale})`,
-    transformOrigin: 'top left',
-  }),
+  },
   // Type the inspector owns. Size and tracking can't be theme tokens: they
   // belong to a layer, not to the poster, and they change per keystroke.
   // Tracking is a percentage of the type size, the way a design tool states
@@ -2163,7 +2161,11 @@ export default function CanvasEditor() {
                                   <AspectRatio
                                     ratio={FRAME.width / FRAME.height}
                                     fit="cover"
-                                    xstyle={styles.artboard(scale)}>
+                                    style={{
+                                      transform: `scale(${scale})`,
+                                      transformOrigin: 'top left',
+                                    }}
+                                    xstyle={styles.artboard}>
                                     <img
                                       src={PHOTO_LAYER_SRC}
                                       alt={photo.content}

@@ -10,7 +10,7 @@
 
 'use strict';
 
-import {withoutOutrankedBoxEdges} from '../cascade';
+import {propertiesOutrankedBy, withoutOutrankedBoxEdges} from '../cascade';
 
 // What the stylesheet engine hands back for Tailwind preflight's
 // `button { padding: 0 }` — the shorthand is expanded to the four physical
@@ -103,4 +103,12 @@ describe('withoutOutrankedBoxEdges', () => {
     expect(withoutOutrankedBoxEdges(lower, {paddingBlock: 4})).toBe(lower);
     expect(withoutOutrankedBoxEdges(lower, null)).toBe(lower);
   });
+});
+
+it('marks native style edges covered by an inline shorthand', () => {
+  const names = propertiesOutrankedBy({padding: 0});
+  expect(names).toEqual(
+    expect.arrayContaining(['paddingLeft', 'paddingRight', 'paddingInlineStart']),
+  );
+  expect(names).not.toContain('marginLeft');
 });

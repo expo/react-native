@@ -15,8 +15,11 @@ import {
   galleryTilePlacement,
 } from './galleryLayout';
 import {useGalleryDivision} from './sizeClass';
-import {Grid} from '@astryxdesign/core/Grid';
 import * as React from 'react';
+import {useWindowDimensions} from 'react-native';
+
+const PAGE_PADDING = 16;
+const GAP = 12;
 
 /** One scrolling grid: two columns on either side of the native hinge region. */
 export default function GalleryGrid({
@@ -25,13 +28,27 @@ export default function GalleryGrid({
   division,
 }) {
   const viewport = React.useContext(PageViewportContext);
+  const window = useWindowDimensions();
   const reported = useGalleryDivision();
   const tracks = galleryFoldTracks(viewport, division ?? reported);
+  const width = (viewport?.width ?? window.width) - 2 * PAGE_PADDING;
+  const count =
+    typeof columns === 'number'
+      ? columns
+      : Math.max(
+          1,
+          Math.min(
+            columns.max,
+            Math.floor((width + GAP) / (columns.minWidth + GAP)),
+          ),
+        );
   return (
-    <Grid
-      columns={columns}
-      gap={3}
-      style={tracks == null ? undefined : {gridTemplateColumns: tracks}}>
+    <div
+      style={{
+        display: 'grid',
+        gap: GAP,
+        gridTemplateColumns: tracks ?? `repeat(${count}, minmax(0, 1fr))`,
+      }}>
       {React.Children.map(children, (child, index) => (
         <div
           style={
@@ -40,7 +57,7 @@ export default function GalleryGrid({
           {child}
         </div>
       ))}
-    </Grid>
+    </div>
   );
 }
 
