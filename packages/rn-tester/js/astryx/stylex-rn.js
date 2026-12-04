@@ -2153,11 +2153,11 @@ export function propsWithState(
  * subtree while reading its ancestor's value for itself.
  */
 export function resolveInherited(
-  style: ?{[key: string]: unknown},
+  style: ?{readonly [key: string]: unknown},
   declaredVars: ?{[key: string]: unknown},
   inheritedScope: ?VarScope,
 ): {
-  style: ?{[key: string]: unknown},
+  style: ?{readonly [key: string]: unknown},
   scope: ?VarScope,
 } {
   let scope: ?VarScope = inheritedScope;
