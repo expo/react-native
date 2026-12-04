@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<0965a2e7f147eff200d56437d00792d4>>
+ * @generated SignedSource<<d7cac7fe7b04d77eb8c022e6fa967319>>
  */
 
 /**
@@ -325,6 +325,11 @@ class ReactNativeFeatureFlags {
    * Enables rendering bare string children of Views without an explicit <Text> wrapper, following CSS/DOM semantics (anonymous inline formatting contexts at the layout level).
    */
   RN_EXPORT static bool enableStringChildren();
+
+  /**
+   * Share Props on new Fabric nodes with identical primitive props.
+   */
+  RN_EXPORT static bool enableSharedIdenticalProps();
 
   /**
    * When enabled, it will use SwiftUI for filter effects like blur on iOS.

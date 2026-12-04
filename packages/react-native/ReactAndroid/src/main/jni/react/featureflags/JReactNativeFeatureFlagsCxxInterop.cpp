@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<c9cbf936e44cfc470f1b505ff6b333e5>>
+ * @generated SignedSource<<e2b8e1e4580e6978d51aa74bbf2be90c>>
  */
 
 /**
@@ -378,6 +378,12 @@ class ReactNativeFeatureFlagsJavaProvider
   bool enableStringChildren() override {
     static const auto method =
         getReactNativeFeatureFlagsProviderJavaClass()->getMethod<jboolean()>("enableStringChildren");
+    return method(javaProvider_);
+  }
+
+  bool enableSharedIdenticalProps() override {
+    static const auto method =
+        getReactNativeFeatureFlagsProviderJavaClass()->getMethod<jboolean()>("enableSharedIdenticalProps");
     return method(javaProvider_);
   }
 
@@ -982,6 +988,11 @@ bool JReactNativeFeatureFlagsCxxInterop::enableStringChildren(
   return ReactNativeFeatureFlags::enableStringChildren();
 }
 
+bool JReactNativeFeatureFlagsCxxInterop::enableSharedIdenticalProps(
+    facebook::jni::alias_ref<JReactNativeFeatureFlagsCxxInterop> /*unused*/) {
+  return ReactNativeFeatureFlags::enableSharedIdenticalProps();
+}
+
 bool JReactNativeFeatureFlagsCxxInterop::enableSwiftUIBasedFilters(
     facebook::jni::alias_ref<JReactNativeFeatureFlagsCxxInterop> /*unused*/) {
   return ReactNativeFeatureFlags::enableSwiftUIBasedFilters();
@@ -1444,6 +1455,9 @@ void JReactNativeFeatureFlagsCxxInterop::registerNatives() {
       makeNativeMethod(
         "enableStringChildren",
         JReactNativeFeatureFlagsCxxInterop::enableStringChildren),
+      makeNativeMethod(
+        "enableSharedIdenticalProps",
+        JReactNativeFeatureFlagsCxxInterop::enableSharedIdenticalProps),
       makeNativeMethod(
         "enableSwiftUIBasedFilters",
         JReactNativeFeatureFlagsCxxInterop::enableSwiftUIBasedFilters),
