@@ -75,7 +75,13 @@ function getAndroidResourceFolderName(
 function getAndroidResourceIdentifier(
   asset /*: PackagerAsset */,
 ) /*: string */ {
-  return (getBasePath(asset) + '/' + asset.name)
+  // Android ignores the extension when it assigns a resource ID, and raw
+  // resources of every format share one folder, so a raw resource's name keeps
+  // its format (`color_pq_heic` beside `color_pq_avif`)
+  const name = drawableFileTypes.has(asset.type)
+    ? asset.name
+    : `${asset.name}_${asset.type}`;
+  return (getBasePath(asset) + '/' + name)
     .toLowerCase()
     .replace(/\//g, '_') // Encode folder structure in file name
     .replace(/([^a-z0-9_])/g, '') // Remove illegal chars
