@@ -108,6 +108,22 @@ const BOX_FAMILIES: ReadonlyArray<Map<string, ReadonlyArray<Edge>>> = [
   INSET_EDGES,
 ];
 
+const BOX_PROPERTIES = Object.fromEntries(
+  BOX_FAMILIES.flatMap(family =>
+    Array.from(family.keys(), key => [key, null]),
+  ),
+);
+
+export function propertiesOutrankedBy(higher: {
+  readonly [key: string]: unknown,
+}): Array<string> {
+  const remaining = withoutOutrankedBoxEdges(BOX_PROPERTIES, higher);
+  return [
+    ...Object.keys(higher),
+    ...Object.keys(BOX_PROPERTIES).filter(key => !(key in remaining)),
+  ];
+}
+
 /**
  * `lower`, with every box declaration the `higher` layer has entirely claimed
  * removed. Returns `lower` itself when there is nothing to mask, so the common
