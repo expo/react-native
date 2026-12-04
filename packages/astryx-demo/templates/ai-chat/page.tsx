@@ -59,7 +59,7 @@ const MOBILE_MAX_WIDTH =
   CHAT_MIN_WIDTH + ARTIFACT_MIN_WIDTH + RESIZE_HANDLE_WIDTH - 1;
 
 const root: CSSProperties = {
-  height: '100dvh',
+  minHeight: '100dvh',
   width: '100%',
   containerType: 'inline-size',
   containerName: 'artifact',
@@ -68,7 +68,6 @@ const chatColumn: CSSProperties = {
   flex: 1,
   width: '100%',
   minWidth: 0,
-  height: '100%',
 };
 const chatLayout: CSSProperties = {
   flex: 1,
@@ -301,10 +300,10 @@ export default function AIChatConversationTemplate() {
     <VStack ref={rootRef} style={root}>
       <style>{AI_CHAT_CSS}</style>
       <Layout
-        height="fill"
+        height="auto"
         content={
           <LayoutContent padding={0}>
-            <HStack height="100%">
+            <HStack>
               {/* Chat column — flexes to fill the space the artifact leaves */}
               <VStack style={chatColumn}>
                 <ChatLayout
