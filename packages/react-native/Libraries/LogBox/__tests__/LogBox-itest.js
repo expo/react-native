@@ -347,7 +347,11 @@ describe('LogBox', () => {
         title: 'Render Error',
         message: 'HIT',
         stackFrames: ['TestComponent'],
-        componentStackFrames: ['<TestComponent />', '<View />', '<View />'],
+        componentStackFrames: [
+          '<TestComponent />',
+          '<SurfaceErrorBoundary />',
+          '<View />',
+        ],
         isDismissable: true,
       });
 
@@ -395,7 +399,11 @@ describe('LogBox', () => {
         title: 'Render Error',
         message: 'HIT',
         stackFrames: ['TestComponent'],
-        componentStackFrames: ['<TestComponent />', '<View />', '<View />'],
+        componentStackFrames: [
+          '<TestComponent />',
+          '<SurfaceErrorBoundary />',
+          '<View />',
+        ],
         isDismissable: true,
       });
 
@@ -483,14 +491,23 @@ describe('LogBox', () => {
 
       // Should show both.
       // Note: this should only have 2 logs, but a bug renders an extra log.
+      // The surface's error boundary catches the throw, and a caught error
+      // leaves a notification as well as the dialog.
       expect(logBox.isOpen()).toBe(true);
-      expect(logBox.getNotificationUI()).toBe(null);
+      expect(logBox.getNotificationUI()).toEqual({
+        count: '2',
+        message: 'THROW',
+      });
       expect(logBox.getInspectorUI()).toEqual({
         header: 'Log 2 of 2',
         title: 'Render Error',
         message: 'THROW',
         stackFrames: ['TestComponent'],
-        componentStackFrames: ['<TestComponent />', '<View />', '<View />'],
+        componentStackFrames: [
+          '<TestComponent />',
+          '<SurfaceErrorBoundary />',
+          '<View />',
+        ],
         isDismissable: true,
       });
 
@@ -715,7 +732,11 @@ describe('LogBox', () => {
         header: 'Log 1 of 1',
         title: 'Render Error',
         message: 'THROWN in render',
-        componentStackFrames: ['<TestComponent />', '<View />', '<View />'],
+        componentStackFrames: [
+          '<TestComponent />',
+          '<SurfaceErrorBoundary />',
+          '<View />',
+        ],
         stackFrames: ['TestComponent'],
         isDismissable: true,
       });
@@ -736,7 +757,11 @@ describe('LogBox', () => {
         header: 'Log 1 of 1',
         title: 'Render Error',
         message: 'THROWN in effect',
-        componentStackFrames: ['<TestComponent />', '<View />', '<View />'],
+        componentStackFrames: [
+          '<TestComponent />',
+          '<SurfaceErrorBoundary />',
+          '<View />',
+        ],
         stackFrames: ['anonymous'],
         isDismissable: true,
       });
@@ -761,7 +786,7 @@ describe('LogBox', () => {
         componentStackFrames: [
           '<TestComponent />',
           '<ErrorBoundary />',
-          '<View />',
+          '<SurfaceErrorBoundary />',
         ],
         stackFrames: ['TestComponent'],
         isDismissable: true,
@@ -790,7 +815,7 @@ describe('LogBox', () => {
         componentStackFrames: [
           '<TestComponent />',
           '<ErrorBoundary />',
-          '<View />',
+          '<SurfaceErrorBoundary />',
         ],
         stackFrames: ['anonymous'],
         isDismissable: true,
