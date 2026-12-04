@@ -27,7 +27,8 @@ function withLinkedStyleX(config) {
       resolveRequest(context, moduleName, platform) {
         if (
           context.originModulePath.startsWith(packageRoot + path.sep) &&
-          /^(react|react-native)(\/|$)/.test(moduleName)
+          !moduleName.startsWith('.') &&
+          !path.isAbsolute(moduleName)
         ) {
           return context.resolveRequest(
             {...context, originModulePath: applicationManifest},

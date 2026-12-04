@@ -245,7 +245,7 @@ static NSString *const kBundlePath = @"js/RNTesterApp.ios";
 - (NSURL *)bundleURL
 {
 #if DEBUG
-  return [[RCTBundleURLProvider sharedSettings] jsBundleURLForBundleRoot:kBundlePath];
+  return [[RCTBundleURLProvider sharedSettings] jsBundleURLForBundleRoot:kBundlePath fallbackExtension:nil];
 #else
   // Release: load the embedded bundle; RNTester's default always points at
   // Metro, which does not exist for a release benchmark build.

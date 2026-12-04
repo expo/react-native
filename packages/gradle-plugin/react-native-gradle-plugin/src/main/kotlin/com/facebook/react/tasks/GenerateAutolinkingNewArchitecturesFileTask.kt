@@ -87,7 +87,7 @@ abstract class GenerateAutolinkingNewArchitecturesFileTask : DefaultTask() {
                   add_subdirectory("$nativeFolderPath" ${libraryName}_cxxmodule_autolinked_build)
                 ${
                     dep.cxxModuleCMakeListsModuleName?.let {
-                      "  list(APPEND AUTOLINKED_LIBRARIES $it)"
+                      "  list(APPEND AUTOLINKED_LIBRARIES $it)\n  target_link_libraries($it fbjni)"
                     } ?: ""
                 }
                 else()
@@ -131,7 +131,13 @@ abstract class GenerateAutolinkingNewArchitecturesFileTask : DefaultTask() {
 
     val cppIncludes =
         packagesWithLibraryNames.joinToString("\n") { dep ->
-          var include = "#include <${dep.libraryName}.h>"
+          val header = "<${dep.libraryName}.h>"
+          var include =
+              if (dep.isPureCxxDependency == true && dep.componentDescriptors.isEmpty()) {
+                "#if __has_include($header)\n#include $header\n#endif"
+              } else {
+                "#include $header"
+              }
           if (dep.componentDescriptors.isNotEmpty()) {
             include +=
                 "\n#include <${COMPONENT_INCLUDE_PATH}/${dep.libraryName}/${COMPONENT_DESCRIPTOR_FILENAME}>"
@@ -146,13 +152,19 @@ abstract class GenerateAutolinkingNewArchitecturesFileTask : DefaultTask() {
         packagesWithLibraryNames.joinToString("\n") { dep ->
           val libraryName = dep.libraryName
           // language=cpp
-          """  
+          val provider =
+              """
       auto module_$libraryName = ${libraryName}_ModuleProvider(moduleName, params);
       if (module_$libraryName != nullptr) {
       return module_$libraryName;
       }
       """
-              .trimIndent()
+                  .trimIndent()
+          if (dep.isPureCxxDependency == true && dep.componentDescriptors.isEmpty()) {
+            "#if __has_include(<$libraryName.h>)\n$provider\n#endif"
+          } else {
+            provider
+          }
         }
 
     val cppTurboModuleCxxProviders =

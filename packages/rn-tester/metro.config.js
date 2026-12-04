@@ -95,6 +95,12 @@ const config = {
           platform,
         );
       }
+      if (moduleName === 'expo-modules-core' || moduleName === 'expo-image') {
+        return {
+          type: 'sourceFile',
+          filePath: require.resolve(moduleName, {paths: [__dirname]}),
+        };
+      }
       // Linked Expo packages also see their checkout's pnpm copies. Resolve
       // shared runtimes from this app so the bundle has one React renderer.
       if (
