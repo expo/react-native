@@ -28,6 +28,9 @@ module.exports = {
   // against a prefab built for 24, and react-native-safe-area-context fails to compile its Kotlin, so
   // autolinked they fail the whole Android build
   dependencies: {
+    expo: {platforms: {android: null}},
+    'expo-image': {platforms: {android: null}},
+    'expo-modules-core': {platforms: {android: null}},
     'react-native-screens': {platforms: {android: null}},
     'react-native-safe-area-context': {platforms: {android: null}},
   },
