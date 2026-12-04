@@ -45,7 +45,8 @@ module.exports = {
     '<rootDir>/packages/rn-tester',
     '<rootDir>/packages/polyfills',
     '<rootDir>/private/react-native-fantom',
-  ],
+    '<rootDir>/packages/react-native-stylex/fantom',
+  ] /*:: as ReadonlyArray<string> */,
   moduleFileExtensions: [
     ...baseConfig.moduleFileExtensions,
     'cpp',
