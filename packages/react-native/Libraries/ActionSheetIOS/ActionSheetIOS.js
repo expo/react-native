@@ -16,17 +16,14 @@ import RCTActionSheetManager from './NativeActionSheetManager';
 const processColor = require('../StyleSheet/processColor').default;
 const {
   approximateSRGB,
+  isColorSpaceValue,
 } = require('@react-native/normalize-colors/colorInterpolation');
 const invariant = require('invariant');
 
 // The native module takes integer tints
 // DOM-CSS-LIMITATION(action-sheet-tints-are-srgb)
 function asInteger(color: ?ProcessedColorValue): ?ProcessedColorValue {
-  if (
-    color != null &&
-    typeof color === 'object' &&
-    typeof color.space === 'string'
-  ) {
+  if (isColorSpaceValue(color)) {
     // 0xrrggbbaa to 0xaarrggbb, as `processColor` packs an integer. A color
     // whose space can't be converted leaves the tint unset.
     const approximation = approximateSRGB(color);

@@ -575,4 +575,17 @@ function approximateSRGB(color) {
   /* eslint-enable no-bitwise */
 }
 
-module.exports = {approximateSRGB, interpolateColor, parseInterpolationMethod};
+function isColorSpaceValue(value) {
+  return (
+    value != null &&
+    typeof value === 'object' &&
+    typeof value.space === 'string'
+  );
+}
+
+module.exports = {
+  approximateSRGB,
+  interpolateColor,
+  isColorSpaceValue,
+  parseInterpolationMethod,
+};

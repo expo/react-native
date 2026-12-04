@@ -9,7 +9,6 @@ packages/gradle-plugin/**/build/
 # CMake writes its dependency timestamps as `compiler_depend.ts`, which ESLint
 # picks up as TypeScript and fails to parse.
 private/react-native-fantom/build/
-
 # Gradle's output for the demo apps' Android projects, including generated reports
 packages/*/android/**/build/
 packages/react-native/Libraries/Renderer/*
