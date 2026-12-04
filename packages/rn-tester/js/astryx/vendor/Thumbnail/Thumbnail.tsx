@@ -398,6 +398,7 @@ export function Thumbnail({
           aria-hidden={isImageDecorative || undefined}
           onError={() => setErroredSrc(src)}
           {...stylex.props(styles.image)}
+          style={{aspectRatio: 1}}
         />
       )}
       {showSkeleton && <Skeleton radius={2} />}
