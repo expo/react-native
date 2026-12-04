@@ -45,10 +45,10 @@ import {mediaQueryListMatches} from 'react-native/Libraries/Utilities/MediaQueri
 type RawStyle = {readonly [key: string]: unknown};
 
 const tokenTable: Map<string, unknown> = new Map();
-let linkedRootToken: (string) => unknown = () => undefined;
+let linkedRootToken: (name: string) => unknown = () => undefined;
 
 export function setLinkedRootToken(
-  lookup: (string) => unknown,
+  lookup: (name: string) => unknown,
 ): void {
   linkedRootToken = lookup;
 }
