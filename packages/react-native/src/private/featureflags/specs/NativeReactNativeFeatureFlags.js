@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<64f4ea7d98d7ff2ef5ed5bb6bf8f6903>>
+ * @generated SignedSource<<bd9545685a50147d7d009567aaaae45e>>
  * @flow strict
  * @noformat
  */
@@ -82,6 +82,7 @@ export interface Spec extends TurboModule {
   readonly enablePropsUpdateReconciliationAndroid?: () => boolean;
   readonly enableResizeObserverByDefault?: () => boolean;
   readonly enableStringChildren?: () => boolean;
+  readonly enableSharedIdenticalProps?: () => boolean;
   readonly enableSwiftUIBasedFilters?: () => boolean;
   readonly enableViewCulling?: () => boolean;
   readonly enableViewRecycling?: () => boolean;

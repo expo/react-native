@@ -59,12 +59,19 @@ Props::Shared ShadowNode::propsForClonedShadowNode(
   bool hasBeenMounted = sourceShadowNode.hasBeenMounted_;
   bool sourceNodeHasRawProps = !sourceShadowNode.getProps()->rawProps.empty();
   if (!hasBeenMounted && sourceNodeHasRawProps && props) {
-    auto& castedProps = const_cast<Props&>(*props);
+    static const ContextContainer kEmptyContextContainer{};
+    auto contextContainer = sourceShadowNode.getContextContainer();
+    PropsParserContext parserContext{
+        sourceShadowNode.getSurfaceId(),
+        contextContainer ? *contextContainer : kEmptyContextContainer};
+    auto clonedProps = sourceShadowNode.getComponentDescriptor().cloneProps(
+        parserContext, props, {});
+    auto& castedProps = const_cast<Props&>(*clonedProps);
     castedProps.rawProps = mergeDynamicProps(
         sourceShadowNode.getProps()->rawProps,
         props->rawProps,
         NullValueStrategy::Override);
-    return props;
+    return clonedProps;
   }
 #endif
   return props ? props : sourceShadowNode.getProps();
