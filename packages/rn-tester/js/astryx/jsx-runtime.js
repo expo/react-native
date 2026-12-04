@@ -1248,7 +1248,8 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
       ...css.strongStyle,
       ...inlineStyleOverride(styleProp, __stylexStyle),
     };
-    const rules = inlineCustomProperties(higherPriority)?.style ?? higherPriority;
+    const rules =
+      inlineCustomProperties(higherPriority)?.style ?? higherPriority;
     const {style: higherStyle} = resolveInherited(rules, null, scope);
     const names: Array<string> =
       higherStyle == null ? [] : propertiesOutrankedBy(higherStyle);
@@ -1613,19 +1614,27 @@ function backgroundImageLayer(
     backgroundRepeat: _repeat,
     ...rest
   } = flat;
+  // Keep the image below in-flow content when Fabric flattens the host's children
   const layer = (
     <Image
       key="__astryx_background_image"
       source={source}
       resizeMode={resizeMode}
-      style={[StyleSheet.absoluteFill, corners as $FlowFixMe]}
+      style={[StyleSheet.absoluteFill, {zIndex: -1}, corners as $FlowFixMe]}
       pointerEvents="none"
       accessible={false}
       accessibilityElementsHidden={true}
       importantForAccessibility="no-hide-descendants"
     />
   );
-  return {layer, style: rest};
+  return {
+    layer,
+    style: {
+      ...rest,
+      position: rest.position ?? 'relative',
+      isolation: rest.isolation ?? 'isolate',
+    },
+  };
 }
 
 /**
