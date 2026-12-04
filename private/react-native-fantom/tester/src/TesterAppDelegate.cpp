@@ -10,6 +10,10 @@
 #include "FantomTimerRegistry.h"
 #include "NativeFantom.h"
 #include "platform/TesterTurboModuleProvider.h"
+
+#ifdef FANTOM_STYLEX
+#include <StyleXModule.h>
+#endif
 #include "stubs/StubClock.h"
 #include "stubs/StubHttpClient.h"
 #include "stubs/StubQueue.h"
@@ -114,6 +118,10 @@ TesterAppDelegate::TesterAppDelegate(
         } else if (name == ImageLoaderModule::kModuleName) {
           return std::make_shared<ImageLoaderModule>(
               jsInvoker, mountingManager_->getImageLoader());
+#ifdef FANTOM_STYLEX
+        } else if (name == StyleXModule::kModuleName) {
+          return std::make_shared<StyleXModule>(jsInvoker);
+#endif
         } else {
           return nullptr;
         }
