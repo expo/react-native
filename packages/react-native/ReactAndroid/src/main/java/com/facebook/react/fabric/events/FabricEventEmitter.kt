@@ -15,6 +15,14 @@ import com.facebook.react.uimanager.events.RCTModernEventEmitter
 import com.facebook.systrace.Systrace
 
 internal class FabricEventEmitter(private val uiManager: FabricUIManager) : RCTModernEventEmitter {
+  fun dispatchNativePointer(
+      surfaceId: Int,
+      type: String,
+      pointerId: Int,
+      directTouch: Boolean,
+      hitPath: IntArray,
+  ) = uiManager.dispatchNativePointer(surfaceId, type, pointerId, directTouch, hitPath)
+
   @Deprecated("Use the overload with eventTimestamp parameter instead.")
   override fun receiveEvent(
       surfaceId: Int,
