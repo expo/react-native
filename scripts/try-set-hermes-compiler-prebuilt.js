@@ -6,21 +6,28 @@
  */
 
 // @flow
-const { execSync } = require('node:child_process');
+const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
-function main() {
- const packageJsonPath = path.join(__dirname, '../packages/react-native/package.json');
- const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
- const hermesCompilerVersion = packageJson.dependencies['hermes-compiler'];
+function main() /*: void */ {
+  const manifestPath = path.join(__dirname, '../packages/react-native/package.json');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const version = manifest.dependencies['hermes-compiler'];
 
- if (hermesCompilerVersion === '0.0.0') {
-   console.log(`Hermes compiler version not set. Updating to the latest-v1 release.`);
-   execSync('yarn workspace react-native add hermes-compiler@latest-v1 --exact', { stdio: 'inherit' });
- } else {
-   console.log(`Hermes compiler version set to ${hermesCompilerVersion}. Not setting hermes.`);
- }
+  if (version !== '0.0.0') {
+    console.log(`Hermes compiler version set to ${version}. Keeping it.`);
+    return;
+  }
+
+  const latest = JSON.parse(
+    execFileSync('npm', ['view', 'hermes-compiler@latest-v1', 'version', '--json'], {
+      encoding: 'utf8',
+    }),
+  );
+  console.log(`Hermes compiler version not set. Using ${latest}.`);
+  manifest.dependencies['hermes-compiler'] = latest;
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 }
 
 main();
