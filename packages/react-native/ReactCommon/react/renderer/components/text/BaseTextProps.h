@@ -35,6 +35,15 @@ class BaseTextProps {
   void
   setProp(const PropsParserContext &context, RawPropsPropNameHash hash, const char *propName, const RawValue &value);
 
+ protected:
+  void setTextProp(
+      const PropsParserContext &context,
+      RawPropsPropNameHash hash,
+      const char *propName,
+      const RawValue &value,
+      bool parseInlineBox);
+
+ public:
 #pragma mark - Props
 
   TextAttributes textAttributes{};
