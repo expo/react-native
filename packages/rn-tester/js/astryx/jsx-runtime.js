@@ -1094,7 +1094,10 @@ function IntrinsicElement({__astryxTag, ...props}: IntrinsicProps): React.Node {
     };
   }
 
-  const mapped = ELEMENT_COMPONENTS[__astryxTag];
+  const isCheckableInput =
+    __astryxTag === 'input' &&
+    (rest.type === 'checkbox' || rest.type === 'radio');
+  const mapped = isCheckableInput ? null : ELEMENT_COMPONENTS[__astryxTag];
   const entryMerged =
     entryStyle != null ? [resolvedStyle, entryStyle] : resolvedStyle;
   // Astryx's reset, applied to Astryx's own elements only — see ASTRYX_RESET.
