@@ -42,6 +42,12 @@ const NATIVE_UNITS = new Set([
   'lvh',
   'dvw',
   'dvh',
+  'cqw',
+  'cqh',
+  'cqi',
+  'cqb',
+  'cqmin',
+  'cqmax',
   'em',
 ]);
 
@@ -68,7 +74,7 @@ function isNativeExpression(value) {
   if (value.includes('var(') || value.includes('light-dark(')) {
     return true;
   }
-  return /(?:^|[\s(,*/+-])[+-]?(?:\d+\.?\d*|\.\d+)(?:vw|vh|vmin|vmax|svw|svh|lvw|lvh|dvw|dvh|em)\b/i.test(
+  return /(?:^|[\s(,*/+-])[+-]?(?:\d+\.?\d*|\.\d+)(?:vw|vh|vmin|vmax|svw|svh|lvw|lvh|dvw|dvh|cqw|cqh|cqi|cqb|cqmin|cqmax|em)\b/i.test(
     value,
   );
 }
