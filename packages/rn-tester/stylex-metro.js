@@ -30,7 +30,7 @@ function withLinkedStyleX(config) {
           !moduleName.startsWith('.') &&
           !path.isAbsolute(moduleName)
         ) {
-          return context.resolveRequest(
+          return resolve(
             {...context, originModulePath: applicationManifest},
             moduleName,
             platform,
