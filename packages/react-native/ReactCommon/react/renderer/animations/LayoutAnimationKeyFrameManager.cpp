@@ -1619,6 +1619,10 @@ Props::Shared LayoutAnimationKeyFrameManager::interpolateProps(
     const Props::Shared& props,
     const Props::Shared& newProps,
     const Size& size) const {
+  const auto& baseProps = newProps != nullptr ? newProps : props;
+  if (baseProps == nullptr) {
+    return nullptr;
+  }
 #ifdef ANDROID
   // On Android only, the merged props should have the same RawProps as the
   // final props struct
@@ -1626,10 +1630,10 @@ Props::Shared LayoutAnimationKeyFrameManager::interpolateProps(
       (newProps != nullptr
            ? componentDescriptor.cloneProps(
                  context, newProps, RawProps(newProps->rawProps))
-           : componentDescriptor.cloneProps(context, newProps, {}));
+           : componentDescriptor.cloneProps(context, baseProps, {}));
 #else
   Props::Shared interpolatedPropsShared =
-      componentDescriptor.cloneProps(context, newProps, {});
+      componentDescriptor.cloneProps(context, baseProps, {});
 #endif
 
   if (componentDescriptor.getTraits().check(
