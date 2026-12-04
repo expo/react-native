@@ -25,6 +25,27 @@ import * as Fantom from '@react-native/fantom';
 import * as React from 'react';
 import {View} from 'react-native';
 
+it('grows the transcript to expose its last message to the screen scroll view', () => {
+  const root = Fantom.createRoot();
+  const transcript = React.createRef<$FlowFixMe>();
+  Fantom.runTask(() =>
+    root.render(
+      jsx('div', {
+        style: {display: 'flex', flexDirection: 'column', height: 120},
+        children: (
+          <ChatLayout ref={transcript} style={{flex: 1, minHeight: 0}}>
+            {jsx('div', {style: {height: 420}, children: 'Last message'})}
+          </ChatLayout>
+        ),
+      }),
+    ),
+  );
+  expect(
+    transcript.current?.getBoundingClientRect().height,
+  ).toBeGreaterThanOrEqual(420);
+  root.destroy();
+});
+
 it('keeps the scroll control mounted without changing the composer obstruction', () => {
   const timers = Fantom.installTimerMock();
   try {
