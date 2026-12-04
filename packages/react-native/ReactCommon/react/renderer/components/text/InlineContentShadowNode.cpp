@@ -738,7 +738,7 @@ InlineContentShadowNode::getOutsideMarker() const {
   }
 
   return OutsideMarker{
-      .attributedString = markerString,
+      .attributedString = std::move(markerString),
       .size = measurement.size,
       .baseline = markerBaseline,
       .present = true};
@@ -811,8 +811,9 @@ Float InlineContentShadowNode::lineBaseline(
 AttributedString InlineContentShadowNode::getContentAttributedString(
     Float fontSizeMultiplier) const {
   if (cachedContent_ != nullptr && !cachedContent_->hasAttachments &&
+      cachedContent_->attributedString != nullptr &&
       cachedContentMatches(fontSizeMultiplier, resolvedLayoutDirection())) {
-    return cachedContent_->attributedString;
+    return *cachedContent_->attributedString;
   }
   auto textAttributes = baseTextAttributes();
   // Mirror `measureContent`: the published string must be the SAME value
@@ -849,8 +850,17 @@ AttributedString InlineContentShadowNode::getContentAttributedString(
               std::numeric_limits<Float>::infinity()}});
   collapseWhitespaceIfNeeded(attributedString);
   attributedString.setBaseTextAttributes(textAttributes);
-  memoize(textAttributes, attributedString, !attachments.empty(), {}, {});
-  return attributedString;
+  const bool hasAttachments = !attachments.empty();
+  const bool stampable =
+      facebook::react::hasStampableInlineElements(*this, attributedString);
+  if (hasAttachments) {
+    memoize(textAttributes, nullptr, true, stampable, {}, {});
+    return attributedString;
+  }
+  auto sharedString =
+      std::make_shared<const AttributedString>(std::move(attributedString));
+  memoize(textAttributes, sharedString, false, stampable, {}, {});
+  return *sharedString;
 }
 
 #ifdef REACT_NATIVE_DEBUG
@@ -1162,11 +1172,13 @@ InlineContentShadowNode::stampInlineElementMetrics(
   if (cachedContent_ != nullptr && !cachedContent_->hasAttachments &&
       cachedContentMatches(
           layoutContext.fontSizeMultiplier, resolvedLayoutDirection())) {
-    if (cachedContent_->attributedString.isEmpty()) {
+    if (!cachedContent_->hasStampableInlineElements ||
+        cachedContent_->attributedString == nullptr ||
+        cachedContent_->attributedString->isEmpty()) {
       return {};
     }
     return stampFromString(
-        cachedContent_->attributedString,
+        *cachedContent_->attributedString,
         layoutContext,
         contentOrigin,
         ownerLayoutMetrics);
@@ -1275,52 +1287,70 @@ InlineContentShadowNode::stampFromString(
 
 void InlineContentShadowNode::memoize(
     const TextAttributes& textAttributes,
-    const AttributedString& attributedString,
+    std::shared_ptr<const AttributedString> attributedString,
     bool hasAttachments,
-    const std::vector<Rect>& fragmentRects,
+    bool hasStampableInlineElements,
+    std::vector<Rect> fragmentRects,
     Float rectsAvailableWidth) const {
   cachedContent_ = std::make_shared<const CachedContent>(CachedContent{
       .fontSizeMultiplier = textAttributes.fontSizeMultiplier,
       .layoutDirection = textAttributes.layoutDirection,
       .hasAttachments = hasAttachments,
+      .hasStampableInlineElements = hasStampableInlineElements,
       .rectsAvailableWidth = rectsAvailableWidth,
-      .fragmentRects = fragmentRects,
+      .fragmentRects = std::move(fragmentRects),
       .attributedString =
-          hasAttachments ? AttributedString{} : attributedString});
+          hasAttachments ? nullptr : std::move(attributedString)});
 }
 
 Size InlineContentShadowNode::measureContent(
     const LayoutContext& layoutContext,
     const LayoutConstraints& layoutConstraints) const {
-  auto textAttributes = baseTextAttributes();
-  textAttributes.fontSizeMultiplier = layoutContext.fontSizeMultiplier;
-
-  auto attributedString = AttributedString{};
+  std::shared_ptr<const AttributedString> attributedStringPtr;
   bool rebuilt = false;
   bool rebuiltAttachments = false;
+  bool stampable = false;
+  const auto direction = resolvedLayoutDirection();
   if (cachedContent_ != nullptr && !cachedContent_->hasAttachments &&
-      cachedContentMatches(textAttributes)) {
-    attributedString = cachedContent_->attributedString;
+      cachedContent_->attributedString != nullptr &&
+      cachedContentMatches(layoutContext.fontSizeMultiplier, direction)) {
+    attributedStringPtr = cachedContent_->attributedString;
+    stampable = cachedContent_->hasStampableInlineElements;
   } else {
+    auto textAttributes = baseTextAttributes();
+    textAttributes.fontSizeMultiplier = layoutContext.fontSizeMultiplier;
+    auto built = AttributedString{};
     auto attachments = BaseTextShadowNode::Attachments{};
-    appendListMarkerIfNeeded(attributedString, textAttributes);
+    appendListMarkerIfNeeded(built, textAttributes);
     BaseTextShadowNode::buildAttributedString(
         textAttributes,
         *this,
-        attributedString,
+        built,
         attachments,
         *defaultCascadeTextAttributes());
     measureAtomicInlines(
-        attributedString, attachments, layoutContext, layoutConstraints);
-    collapseWhitespaceIfNeeded(attributedString);
-    attributedString.setBaseTextAttributes(textAttributes);
+        built, attachments, layoutContext, layoutConstraints);
+    collapseWhitespaceIfNeeded(built);
+    built.setBaseTextAttributes(textAttributes);
     rebuiltAttachments = !attachments.empty();
+    stampable = facebook::react::hasStampableInlineElements(*this, built);
+    attributedStringPtr =
+        std::make_shared<const AttributedString>(std::move(built));
     rebuilt = true;
   }
 
+  const auto& attributedString = *attributedStringPtr;
+  const auto& baseAttrs = attributedString.getBaseTextAttributes();
+
   if (attributedString.isEmpty()) {
     if (rebuilt) {
-      memoize(textAttributes, attributedString, rebuiltAttachments, {}, {});
+      memoize(
+          baseAttrs,
+          std::move(attributedStringPtr),
+          rebuiltAttachments,
+          stampable,
+          {},
+          {});
     }
     return layoutConstraints.clamp({0, 0});
   }
@@ -1335,19 +1365,17 @@ Size InlineContentShadowNode::measureContent(
       .runTag = getTag(),
       // Inherited from the box's owner, so the element that wants its balloon
       // to hug says so in its own style.
-      .hugsWrappedLines = textAttributes.hugsWrappedLines.value_or(false),
+      .hugsWrappedLines = baseAttrs.hugsWrappedLines.value_or(false),
   };
 
   // Ask for the per-fragment rects here when there is something to stamp. The
   // stamping pass needs them and would otherwise lay the whole run out a
   // second time; the platform can produce them from the layout it is building
   // anyway.
-  const auto stampable =
-      facebook::react::hasStampableInlineElements(*this, attributedString);
   textLayoutContext.needsFragmentRects = stampable;
 
   auto measureConstraints =
-      constraintsForWhiteSpace(textAttributes.whiteSpace, layoutConstraints);
+      constraintsForWhiteSpace(baseAttrs.whiteSpace, layoutConstraints);
 
   // Yoga's automatic-minimum probe asks for the run at width 0: its
   // min-content size, the widest word. The build above is kept for the next
@@ -1360,15 +1388,16 @@ Size InlineContentShadowNode::measureContent(
             ParagraphAttributes{},
             textLayoutContext,
             measureConstraints)) {
+      const auto probeShiftInk = attributedString.baselineShiftInkOverflow();
       if (rebuilt) {
         memoize(
-            textAttributes,
-            attributedString,
+            baseAttrs,
+            std::move(attributedStringPtr),
             rebuiltAttachments,
+            stampable,
             {},
             std::numeric_limits<Float>::quiet_NaN());
       }
-      const auto probeShiftInk = attributedString.baselineShiftInkOverflow();
       minContent->height += probeShiftInk.top + probeShiftInk.bottom;
       return *minContent;
     }
@@ -1388,22 +1417,24 @@ Size InlineContentShadowNode::measureContent(
     measureConstraints.maximumSize.height =
         std::numeric_limits<Float>::infinity();
   }
-  const auto measurement = textLayoutManager_->measure(
-      AttributedStringBox{attributedString},
+  auto measurement = textLayoutManager_->measure(
+      AttributedStringBox{attributedStringPtr},
       paragraphAttributes_,
       textLayoutContext,
       measureConstraints);
   auto size = measurement.size;
+  const auto shiftInk = attributedString.baselineShiftInkOverflow();
 
   // Memoized only now, so the rects the layout produced are stored with the
   // string they describe. Writing the string earlier and the rects later would
   // put them in two caches that can be invalidated apart.
   if (rebuilt) {
     memoize(
-        textAttributes,
-        attributedString,
+        baseAttrs,
+        std::move(attributedStringPtr),
         rebuiltAttachments,
-        measurement.fragmentRects,
+        stampable,
+        std::move(measurement.fragmentRects),
         measureConstraints.maximumSize.width);
   }
 
@@ -1413,7 +1444,6 @@ Size InlineContentShadowNode::measureContent(
   // reserves it at its edges; the paint and placement passes shift content
   // down by the same top share (they recompute it from the same string, so
   // the two sides cannot disagree).
-  const auto shiftInk = attributedString.baselineShiftInkOverflow();
   size.height += shiftInk.top + shiftInk.bottom;
   return size;
 }
