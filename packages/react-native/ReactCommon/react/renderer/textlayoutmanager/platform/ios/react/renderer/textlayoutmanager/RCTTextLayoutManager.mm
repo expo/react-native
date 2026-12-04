@@ -25,6 +25,7 @@
 
 #include <list>
 #include <mutex>
+#include <string_view>
 #include <unordered_map>
 
 using namespace facebook::react;
@@ -37,79 +38,159 @@ namespace {
 /*
  * The run TextKit storage cache. Measuring a
  * run builds and fully lays out its NSTextStorage stack on the layout
- * thread; caching it by CONTENT + width lets the run view draw from it
- * instead of converting, rebuilding, and re-shaping the identical stack on
- * the main thread. Content keying — not take-on-remove — is deliberate: it
- * extends the exact caching policy the C++ text measure cache already
- * applies to the same inputs, so a measure-cache-hit re-mount (repeated
- * content, relayout churn) still finds its storage at draw. Entries are
- * only ever inserted whole and never mutated; the mutex is the
- * happens-before edge for the layout-thread -> main-thread handoff, and
- * draws happen serially on the main thread.
+ * thread; caching it by content lets the run view draw from it instead of
+ * converting, rebuilding, and re-shaping the identical stack on the main
+ * thread. Content keying — not take-on-remove — is deliberate: it extends the
+ * exact caching policy the C++ text measure cache already applies to the same
+ * inputs, so a measure-cache-hit re-mount (repeated content, relayout churn)
+ * still finds its storage at draw. Entries are only ever inserted whole and
+ * never mutated; the mutex is the happens-before edge for the
+ * layout-thread -> main-thread handoff, and draws happen serially on the main
+ * thread.
  */
-struct RunStorageKey {
-  AttributedString attributedString;
-  CGFloat width;
 
-  /*
-   * Equality over exactly what glyph layout depends on: the container width,
-   * the base attributes, and each fragment's content.
-   *
-   * "Content" is `Fragment::isContentEqual` rather than a field list written
-   * out here, and that is the point. A fragment's inline box is not
-   * decoration the draw adds on top — its inline-axis margin/border/padding
-   * becomes kerning and `firstLineHeadIndent` on the NSAttributedString
-   * (RCTApplyInlineBoxSpacing), so it moves glyphs and changes where lines
-   * break. Listing fields by hand is how a key silently stops covering one:
-   * two rows in a fixed-width block with the same text and the same text
-   * attributes but different `<span>` padding are a legal cache collision
-   * under a text-and-attributes key, and they render identically.
-   * `isContentEqual` is the codebase's existing "everything measurement
-   * depends on" predicate, so a new layout-affecting field on Fragment is
-   * covered the day it lands.
-   *
-   * Deliberately NOT the fragments' parentShadowView — its layout metrics
-   * are zero at measure and stamped with real geometry by publish
-   * (inline-element rects), and they have no effect on shaping for
-   * non-attachment fragments. Attachment fragments DO layout by those
-   * metrics, which is why attachment-bearing runs are never cached (see the
-   * park site) and are rejected here too.
-   */
-  bool operator==(const RunStorageKey &other) const
-  {
-    if (width != other.width ||
-        !(attributedString.getBaseTextAttributes() == other.attributedString.getBaseTextAttributes())) {
-      return false;
-    }
-    const auto &fragments = attributedString.getFragments();
-    const auto &otherFragments = other.attributedString.getFragments();
-    if (fragments.size() != otherFragments.size()) {
-      return false;
-    }
-    for (size_t i = 0; i < fragments.size(); i++) {
-      if (fragments[i].isAttachment() || otherFragments[i].isAttachment() ||
-          !fragments[i].isContentEqual(otherFragments[i])) {
-        return false;
-      }
-    }
-    return true;
+CGFloat canonicalRunCacheWidth(CGFloat width)
+{
+  // Unbounded layout constraints arrive as +inf from C++ (`Float::infinity()`)
+  // and `CGFLOAT_MAX` from UIKit drawing (`RCTAnonymousTextRunView`).
+  // Canonicalize both so non-wrapping runs (`pre`, `nowrap`) hit the same key.
+  if (!std::isfinite(width) || width >= CGFLOAT_MAX / 2) {
+    return CGFLOAT_MAX;
   }
+  return width;
+}
+
+size_t countAttributedStringChars(const AttributedString &attributedString)
+{
+  size_t total = 0;
+  for (const auto &fragment : attributedString.getFragments()) {
+    total += fragment.string.size();
+  }
+  return total;
+}
+
+size_t hashAttributedStringContent(const AttributedString &attributedString)
+{
+  // Hash fragment string views directly without allocating a concatenated
+  // string; collisions are resolved by `attributedStringContentEquals`.
+  size_t hash = 0;
+  for (const auto &fragment : attributedString.getFragments()) {
+    const size_t piece = std::hash<std::string_view>{}(fragment.string);
+    hash ^= piece + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2);
+  }
+  return hash;
+}
+
+/*
+ * Equality over exactly what glyph layout depends on: the base attributes and
+ * each fragment's content.
+ *
+ * "Content" is `Fragment::isContentEqual` rather than a hand-written field
+ * list so inline-box spacing (kerning and `firstLineHeadIndent`) and any
+ * future layout-affecting field are covered automatically. Fragments'
+ * `parentShadowView` is deliberately excluded — its layout metrics are zero at
+ * measure and stamped at publish, and have no effect on shaping for
+ * non-attachment fragments. Attachment-bearing runs are never cached and are
+ * rejected here too.
+ */
+bool attributedStringContentEquals(const AttributedString &a, const AttributedString &b)
+{
+  if (!(a.getBaseTextAttributes() == b.getBaseTextAttributes())) {
+    return false;
+  }
+  const auto &fragments = a.getFragments();
+  const auto &otherFragments = b.getFragments();
+  if (fragments.size() != otherFragments.size()) {
+    return false;
+  }
+  for (size_t i = 0; i < fragments.size(); i++) {
+    if (fragments[i].isAttachment() || otherFragments[i].isAttachment() ||
+        !fragments[i].isContentEqual(otherFragments[i])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+enum class AlignmentReuseKind {
+  None,
+  ExplicitLeft,
+  NaturalFlushLeft,
 };
 
-struct RunStorageKeyHash {
-  size_t operator()(const RunStorageKey &key) const
+AlignmentReuseKind alignmentReuseKindForAttributedString(const AttributedString &attributedString)
+{
+  const auto &fragments = attributedString.getFragments();
+  if (fragments.empty()) {
+    return AlignmentReuseKind::None;
+  }
+  AlignmentReuseKind kind = AlignmentReuseKind::ExplicitLeft;
+  for (const auto &fragment : fragments) {
+    const auto &attrs = fragment.textAttributes;
+    if (attrs.layoutDirection == LayoutDirection::RightToLeft ||
+        attrs.baseWritingDirection == WritingDirection::RightToLeft) {
+      return AlignmentReuseKind::None;
+    }
+    if (attrs.alignment.has_value() || attrs.layoutDirection.has_value()) {
+      const TextAlignment alignment = attrs.alignment.value_or(TextAlignment::Natural);
+      if (alignment != TextAlignment::Left && alignment != TextAlignment::Natural &&
+          alignment != TextAlignment::Start) {
+        return AlignmentReuseKind::None;
+      }
+    } else {
+      // Neither alignment nor layoutDirection is set, so TextKit defaults to
+      // NSTextAlignmentNatural, which right-aligns RTL paragraphs.
+      kind = AlignmentReuseKind::NaturalFlushLeft;
+    }
+  }
+  return kind;
+}
+
+struct RunStorageLayoutMetadata {
+  BOOL textDidWrap = NO;
+  BOOL allLinesFlushLeft = YES;
+  CGFloat usedMaxX = 0;
+};
+
+struct RunStorageEntry {
+  AttributedString attributedString;
+  size_t contentHash;
+  size_t charCount;
+  CGFloat containerWidth;
+  CGFloat usedMaxX;
+  bool notSoftWrapped;
+  bool allLinesFlushLeft;
+  AlignmentReuseKind alignmentReuseKind;
+  NSTextStorage *__strong textStorage;
+
+  bool paintsAsRebuiltAt(CGFloat requestedWidth) const
   {
-    // Hash only the components equality always inspects; collisions are
-    // resolved by the full comparison above.
-    return std::hash<std::string>{}(key.attributedString.getString()) ^ std::hash<CGFloat>{}(key.width);
+    if (containerWidth == requestedWidth) {
+      return true;
+    }
+    if (!notSoftWrapped || requestedWidth < usedMaxX) {
+      return false;
+    }
+    switch (alignmentReuseKind) {
+      case AlignmentReuseKind::ExplicitLeft:
+        return true;
+      case AlignmentReuseKind::NaturalFlushLeft:
+        // Every line started at x == 0 (ruling out RTL lines shifted to
+        // `containerWidth`), and `requestedWidth <= containerWidth` ensures a
+        // line that exactly filled `containerWidth` cannot shift right at a
+        // wider width.
+        return allLinesFlushLeft && requestedWidth <= containerWidth;
+      case AlignmentReuseKind::None:
+        return false;
+    }
   }
 };
 
 struct RunStorageState {
-  // Most-recently-used at the back. The list owns the storages; the map
-  // indexes into it.
-  std::list<std::pair<RunStorageKey, NSTextStorage * __strong>> order;
-  std::unordered_map<RunStorageKey, decltype(order)::iterator, RunStorageKeyHash> entries;
+  // Most-recently-used at the back. The list owns the entries; `byHash`
+  // indexes into it by content hash so lookups allocate and copy nothing.
+  std::list<RunStorageEntry> order;
+  std::unordered_multimap<size_t, decltype(order)::iterator> byHash;
   size_t totalChars = 0;
 };
 
@@ -128,43 +209,91 @@ RunStorageState &runStorageState()
   return state;
 }
 
-void cacheRunTextStorage(const AttributedString &attributedString, CGFloat width, NSTextStorage *textStorage)
+void eraseRunStorageEntry(RunStorageState &state, decltype(state.order)::iterator orderIt)
 {
-  auto key = RunStorageKey{.attributedString = attributedString, .width = width};
-  size_t chars = attributedString.getString().size();
+  auto [begin, end] = state.byHash.equal_range(orderIt->contentHash);
+  for (auto mapIt = begin; mapIt != end; ++mapIt) {
+    if (mapIt->second == orderIt) {
+      state.byHash.erase(mapIt);
+      break;
+    }
+  }
+  state.totalChars -= orderIt->charCount;
+  state.order.erase(orderIt);
+}
+
+void cacheRunTextStorage(
+    const AttributedString &attributedString,
+    CGFloat rawWidth,
+    const RunStorageLayoutMetadata &metadata,
+    NSTextStorage *textStorage)
+{
+  const size_t chars = countAttributedStringChars(attributedString);
+  if (chars > kRunStorageMaxChars) {
+    return;
+  }
+  const CGFloat width = canonicalRunCacheWidth(rawWidth);
+  const size_t hash = hashAttributedStringContent(attributedString);
+  const AlignmentReuseKind alignmentReuseKind = alignmentReuseKindForAttributedString(attributedString);
+
   std::lock_guard<std::mutex> lock(runStorageMutex());
   auto &state = runStorageState();
-  auto it = state.entries.find(key);
-  if (it != state.entries.end()) {
-    state.totalChars -= it->second->first.attributedString.getString().size();
-    state.order.erase(it->second);
-    state.entries.erase(it);
+  auto [begin, end] = state.byHash.equal_range(hash);
+  for (auto it = begin; it != end; ++it) {
+    if (it->second->containerWidth == width &&
+        attributedStringContentEquals(it->second->attributedString, attributedString)) {
+      eraseRunStorageEntry(state, it->second);
+      break;
+    }
   }
-  state.order.emplace_back(key, textStorage);
-  state.entries[key] = std::prev(state.order.end());
+  state.order.push_back(
+      RunStorageEntry{
+          .attributedString = attributedString,
+          .contentHash = hash,
+          .charCount = chars,
+          .containerWidth = width,
+          .usedMaxX = metadata.usedMaxX,
+          .notSoftWrapped = !metadata.textDidWrap,
+          .allLinesFlushLeft = metadata.allLinesFlushLeft == YES,
+          .alignmentReuseKind = alignmentReuseKind,
+          .textStorage = textStorage,
+      });
+  auto inserted = std::prev(state.order.end());
+  state.byHash.emplace(hash, inserted);
   state.totalChars += chars;
   while (!state.order.empty() &&
-         (state.totalChars > kRunStorageMaxChars || state.entries.size() > kRunStorageMaxEntries)) {
-    auto &oldest = state.order.front();
-    state.totalChars -= oldest.first.attributedString.getString().size();
-    state.entries.erase(oldest.first);
-    state.order.pop_front();
+         (state.totalChars > kRunStorageMaxChars || state.order.size() > kRunStorageMaxEntries)) {
+    eraseRunStorageEntry(state, state.order.begin());
   }
 }
 
-NSTextStorage *cachedRunTextStorage(const AttributedString &attributedString, CGFloat width)
+NSTextStorage *cachedRunTextStorage(const AttributedString &attributedString, CGFloat rawWidth)
 {
-  auto key = RunStorageKey{.attributedString = attributedString, .width = width};
+  const CGFloat width = canonicalRunCacheWidth(rawWidth);
+  const size_t hash = hashAttributedStringContent(attributedString);
+
   std::lock_guard<std::mutex> lock(runStorageMutex());
   auto &state = runStorageState();
-  auto it = state.entries.find(key);
-  if (it == state.entries.end()) {
+  auto [begin, end] = state.byHash.equal_range(hash);
+  auto match = state.order.end();
+  for (auto it = begin; it != end; ++it) {
+    const auto &entry = *it->second;
+    if (entry.containerWidth == width && attributedStringContentEquals(entry.attributedString, attributedString)) {
+      match = it->second;
+      break;
+    }
+    if (match == state.order.end() && entry.paintsAsRebuiltAt(width) &&
+        attributedStringContentEquals(entry.attributedString, attributedString)) {
+      match = it->second;
+    }
+  }
+  if (match == state.order.end()) {
     return nil;
   }
-  // Touch: move to most-recently-used.
-  state.order.splice(state.order.end(), state.order, it->second);
-  it->second = std::prev(state.order.end());
-  return it->second->second;
+  // Touch: move to most-recently-used. `std::list::splice` preserves iterators
+  // stored in `byHash`.
+  state.order.splice(state.order.end(), state.order, match);
+  return match->textStorage;
 }
 
 } // namespace
@@ -304,9 +433,11 @@ static CGSize RCTTextLayoutSizeForFrameSize(CGSize frameSize, const ParagraphAtt
                                            paragraphAttributes:paragraphAttributes
                                                           size:maximumSize
                                                     exclusions:layoutConstraints.floatExclusions];
+    RunStorageLayoutMetadata metadata;
     auto measurement = [self _measureTextStorage:textStorage
                              paragraphAttributes:paragraphAttributes
-                                   layoutContext:layoutContext];
+                                   layoutContext:layoutContext
+                                  layoutMetadata:&metadata];
     // Attachment-bearing runs are never cached: an attachment's placeholder
     // lays out by its parentShadowView's metrics, which change between
     // measure and mount — the cache key deliberately ignores those metrics
@@ -318,11 +449,12 @@ static CGSize RCTTextLayoutSizeForFrameSize(CGSize frameSize, const ParagraphAtt
         break;
       }
     }
-    // Nor a run beside a float: the cache is keyed on the container WIDTH, and
-    // two runs of the same string at the same width lay out differently when
-    // one of them has a float eating into its lines.
-    if (!hasAttachments && layoutConstraints.floatExclusions.empty()) {
-      cacheRunTextStorage(attributedString, maximumSize.width, textStorage);
+    // Skip runs beside floats, clamped runs (`line-clamp`, `text-overflow:
+    // ellipsis`), and font-scaled runs: the lookup key carries content and
+    // width only, not exclusions or truncation parameters.
+    if (!hasAttachments && layoutConstraints.floatExclusions.empty() && paragraphAttributes.maximumNumberOfLines == 0 &&
+        !paragraphAttributes.adjustsFontSizeToFit) {
+      cacheRunTextStorage(attributedString, maximumSize.width, metadata, textStorage);
     }
     return measurement;
   }
@@ -1475,12 +1607,24 @@ static void RCTAppendLineRectsForGlyphRange(
                    paragraphAttributes:(ParagraphAttributes)paragraphAttributes
                          layoutContext:(TextLayoutContext)layoutContext
 {
+  return [self _measureTextStorage:textStorage
+               paragraphAttributes:paragraphAttributes
+                     layoutContext:layoutContext
+                    layoutMetadata:nullptr];
+}
+
+- (TextMeasurement)_measureTextStorage:(NSTextStorage *)textStorage
+                   paragraphAttributes:(ParagraphAttributes)paragraphAttributes
+                         layoutContext:(TextLayoutContext)layoutContext
+                        layoutMetadata:(RunStorageLayoutMetadata *_Nullable)layoutMetadata
+{
   NSLayoutManager *layoutManager = textStorage.layoutManagers.firstObject;
   NSTextContainer *textContainer = layoutManager.textContainers.firstObject;
   [layoutManager ensureLayoutForTextContainer:textContainer];
 
   NSRange glyphRange = [layoutManager glyphRangeForTextContainer:textContainer];
   __block BOOL textDidWrap = NO;
+  __block BOOL allLinesFlushLeft = YES;
   __block NSUInteger linesEnumerated = 0;
   __block CGFloat enumeratedLinesHeight = 0;
   // The longest line, for a caller that asked to hug it. Taken per line rather
@@ -1497,6 +1641,9 @@ static void RCTAppendLineRectsForGlyphRange(
                                    NSTextContainer *_Nonnull usedTextContainer,
                                    NSRange lineGlyphRange,
                                    BOOL *_Nonnull stop) {
+                                 if (usedRect.origin.x > 0.001) {
+                                   allLinesFlushLeft = NO;
+                                 }
                                  NSRange range = [layoutManager characterRangeForGlyphRange:lineGlyphRange
                                                                            actualGlyphRange:nil];
                                  NSUInteger lastCharacterIndex = range.location + range.length - 1;
@@ -1531,6 +1678,11 @@ static void RCTAppendLineRectsForGlyphRange(
                                }];
 
   CGRect usedBounds = [layoutManager usedRectForTextContainer:textContainer];
+  if (layoutMetadata != nullptr) {
+    layoutMetadata->textDidWrap = textDidWrap;
+    layoutMetadata->allLinesFlushLeft = allLinesFlushLeft;
+    layoutMetadata->usedMaxX = MAX((CGFloat)0.0, CGRectGetMaxX(usedBounds));
+  }
   CGSize size = usedBounds.size;
 
   // A wrapped run fills the width it was given: a box that shrinks to fit
