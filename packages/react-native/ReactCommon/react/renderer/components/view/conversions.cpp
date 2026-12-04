@@ -1101,27 +1101,12 @@ void parseUnprocessedTransformOriginString(
   result = transformOrigin;
 }
 
-namespace {
-
-void parseUnprocessedTransformOrigin(
+void fromRawValue(
     const PropsParserContext& context,
     const RawValue& value,
     TransformOrigin& result) {
   if (value.hasType<std::string>()) {
     parseUnprocessedTransformOriginString((std::string)value, result);
-  } else {
-    parseProcessedTransformOrigin(context, value, result);
-  }
-}
-
-} // namespace
-
-void fromRawValue(
-    const PropsParserContext& context,
-    const RawValue& value,
-    TransformOrigin& result) {
-  if (ReactNativeFeatureFlags::enableNativeCSSParsing()) {
-    parseUnprocessedTransformOrigin(context, value, result);
   } else {
     parseProcessedTransformOrigin(context, value, result);
   }
