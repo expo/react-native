@@ -42,6 +42,13 @@ class FabricUIManagerBinding : public jni::HybridClass<FabricUIManagerBinding>,
 
   static void registerNatives();
 
+  void dispatchNativePointer(
+      jint surfaceId,
+      jni::alias_ref<jstring> type,
+      jint pointerId,
+      jboolean directTouch,
+      jni::alias_ref<jni::JArrayInt> hitPath);
+
   // Must be kept public even though it is not used by any other class in React
   // Native. Used by 3rd party libraries, for example Reanimated:
   // https://github.com/software-mansion/react-native-reanimated/
