@@ -47,6 +47,7 @@ target 'AstryxDemo' do
   screens_path = Pathname.new(screens_path).relative_path_from(Pathname.new(__dir__)).to_s
   pod 'RNScreens', :path => screens_path
   pod 'react-native-safe-area-context', :path => '../../../node_modules/react-native-safe-area-context'
+  pod 'ReactNativeStyleX', :path => '../../react-native-stylex'
 
   # The native view behind the Astryx layer's `<svg>` (AstryxVectorShapeComponentView), which RN
   # Tester keeps with its native component samples; this app's codegen (package.json) generates its
