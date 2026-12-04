@@ -314,6 +314,8 @@ export function makeTable(): React.ComponentType<ElementProps> {
         : mergeColumns(colColumns, rowColumns ?? []);
     const template = columns == null ? null : columnTemplate(columns);
     const minWidth = columns == null ? null : columnsMinWidth(columns, spacing);
+    const authoredMinWidth = pixelLength(flat.minWidth);
+    const authoredWidth = pixelLength(flat.width);
     const rows = useMemo<TableRows>(
       () => ({
         claim(row) {
@@ -370,8 +372,9 @@ export function makeTable(): React.ComponentType<ElementProps> {
                 }
               : null,
             withoutTableProperties(flat),
-            minWidth != null && (pixelLength(flat.minWidth) ?? 0) < minWidth
-              ? {minWidth}
+            authoredWidth != null ? {width: authoredWidth} : null,
+            minWidth != null || authoredMinWidth != null
+              ? {minWidth: Math.max(minWidth ?? 0, authoredMinWidth ?? 0)}
               : null,
           ]}>
           {children}

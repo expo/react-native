@@ -1,0 +1,193 @@
+/**
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ *
+ * @fantom_flags enableStringChildren:true enableYogaDisplayBlock:true enableResizeObserverByDefault:false
+ * @flow strict-local
+ * @format
+ */
+
+import '@react-native/fantom/src/setUpDefaultReactNativeEnvironment';
+import '@react-native/expo-intrinsics-poc';
+import '../document-shim';
+import '../dom-compat';
+
+import {jsx} from '../jsx-runtime';
+// $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
+import {AspectRatio} from '../vendor/AspectRatio';
+// $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
+import {SelectableCard} from '../vendor/SelectableCard';
+// $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
+import {Step, Stepper} from '../vendor/Stepper';
+// $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
+import {Table, pixel, proportional} from '../vendor/Table';
+// $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
+import {InternationalizationContext} from '../vendor/i18n/InternationalizationContext';
+import * as stylex from '@stylexjs/stylex';
+import * as Fantom from '@react-native/fantom';
+import * as React from 'react';
+
+const translations = {
+  locale: 'en',
+  direction: 'ltr',
+  messages: {},
+  translate: (key: string): string => key,
+};
+
+test('a stepper collapses when its native layout becomes narrower', () => {
+  const root = Fantom.createRoot({viewportWidth: 700, viewportHeight: 800});
+  const list = React.createRef<$FlowFixMe>();
+  const labels = [
+    'Author profile',
+    'Book details',
+    'Distribution',
+    'Payout',
+    'Review',
+  ];
+
+  function render(width: number, activeStep: number = 1): void {
+    Fantom.runTask(() =>
+      root.render(
+        jsx('div', {
+          style: {width},
+          children: jsx(InternationalizationContext.Provider, {
+            value: translations,
+            children: jsx(Stepper, {
+              ref: list,
+              activeStep,
+              label: 'Publishing progress',
+              onStepClick() {},
+              children: labels.map((label, step) =>
+                jsx(Step, {step, label}, label),
+              ),
+            }),
+          }),
+        }) as $FlowFixMe,
+      ),
+    );
+    Fantom.flushAllNativeEvents();
+  }
+
+  function output(): string {
+    return JSON.stringify(
+      root.getRenderedOutput({props: ['accessibilityLabel']}).toJSON(),
+    );
+  }
+
+  render(700);
+  expect(list.current?.clientWidth).toBe(700);
+  expect(output()).not.toContain('@astryx.stepper.nextStep');
+
+  render(402);
+  expect(list.current?.clientWidth).toBe(402);
+  expect(output()).toContain('@astryx.stepper.nextStep');
+  const summary = list.current?.nextElementSibling;
+  expect(summary?.textContent).toContain('Book details');
+  expect(summary?.textContent).not.toContain('Distribution');
+  const hiddenLabel = list.current?.firstElementChild?.querySelector('span');
+  expect(hiddenLabel?.getBoundingClientRect().width).toBe(1);
+  expect(hiddenLabel?.textContent).toBe('Author profile');
+
+  render(402, 2);
+  expect(list.current?.nextElementSibling?.textContent).toContain(
+    'Distribution',
+  );
+  expect(list.current?.nextElementSibling?.textContent).not.toContain(
+    'Book details',
+  );
+  render(700);
+  expect(list.current?.nextElementSibling).toBeNull();
+  root.destroy();
+});
+
+test('a horizontally scrolling table distributes widths across its authored minimum', () => {
+  const root = Fantom.createRoot({viewportWidth: 402, viewportHeight: 800});
+  const table = React.createRef<$FlowFixMe>();
+  Fantom.runTask(() =>
+    root.render(
+      jsx('div', {
+        style: {width: 402, overflowX: 'auto'},
+        children: jsx(Table, {
+          ref: table,
+          data: [
+            {
+              id: '1',
+              job: 'Walk-in freezer overshooting setpoint',
+              customer: 'Beacon St',
+            },
+          ],
+          columns: [
+            {key: 'id', width: pixel(48)},
+            {key: 'job', width: proportional(2, {minWidth: 240})},
+            {key: 'customer', width: proportional(1, {minWidth: 200})},
+          ],
+        }),
+      }) as $FlowFixMe,
+    ),
+  );
+  const row = table.current?.querySelector('tr');
+  expect(table.current?.getBoundingClientRect().width).toBe(648);
+  expect(row?.children[1]?.getBoundingClientRect().width).toBe(400);
+  root.destroy();
+});
+
+test('an SVG uses its StyleX dimensions before scaling the view box', () => {
+  const styles = stylex.create({icon: {width: 12, height: 12}});
+  const root = Fantom.createRoot();
+  const parent = React.createRef<$FlowFixMe>();
+  Fantom.runTask(() =>
+    root.render(
+      jsx('div', {
+        ref: parent,
+        children: jsx('svg', {
+          viewBox: '0 0 24 24',
+          width: 24,
+          height: 24,
+          ...stylex.props(styles.icon),
+        }),
+      }) as $FlowFixMe,
+    ),
+  );
+  const box = parent.current?.firstElementChild?.getBoundingClientRect();
+  expect([box?.width, box?.height]).toEqual([12, 12]);
+  root.destroy();
+});
+
+test('a product thumbnail fills its square frame', () => {
+  const root = Fantom.createRoot();
+  const frame = React.createRef<$FlowFixMe>();
+  Fantom.runTask(() =>
+    root.render(
+      jsx('div', {
+        style: {width: 124},
+        children: jsx(AspectRatio, {
+          ref: frame,
+          ratio: 1,
+          children: jsx(SelectableCard, {
+            label: 'Front view',
+            onChange() {},
+            padding: 0,
+            variant: 'transparent',
+            width: '100%',
+            height: '100%',
+            children: jsx('img', {
+              src: '/template-assets/light-product-1.png',
+              style: {
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block',
+              },
+            }),
+          }),
+        }),
+      }) as $FlowFixMe,
+    ),
+  );
+  const image = frame.current?.querySelector('img')?.getBoundingClientRect();
+  expect([image?.width, image?.height]).toEqual([124, 124]);
+  expect(image?.y).toBe(frame.current?.getBoundingClientRect().y);
+  root.destroy();
+});

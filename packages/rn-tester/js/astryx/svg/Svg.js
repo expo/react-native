@@ -37,6 +37,7 @@ import {
   rectCommands,
   scaleCommands,
 } from './pathData';
+import * as stylex from '@stylexjs/stylex';
 import * as React from 'react';
 import {createContext, useContext, useMemo} from 'react';
 import {StyleSheet, processColor} from 'react-native';
@@ -51,6 +52,11 @@ type SvgContextValue = {
 const SvgContext: React.Context<SvgContextValue> = createContext({
   scale: 1,
   currentColor: null,
+});
+
+const paintStyles = stylex.create({
+  fill: {fillColor: 'currentColor'},
+  stroke: {strokeColor: 'currentColor'},
 });
 
 function parseViewBox(viewBox: ?string): ?{width: number, height: number} {
@@ -179,13 +185,24 @@ function Shape({
   const strokeWidth =
     props.strokeWidth == null ? 1 : parseFloat(String(props.strokeWidth));
 
+  const hasNativeStyleX = stylex.__nativeBinding() != null;
+  const inheritFill = hasNativeStyleX && props.fill === 'currentColor';
+  const inheritStroke = hasNativeStyleX && props.stroke === 'currentColor';
   return (
     <AstryxVectorShape
+      {...stylex.props(
+        inheritFill && paintStyles.fill,
+        inheritStroke && paintStyles.stroke,
+      )}
       style={StyleSheet.absoluteFill}
       pointerEvents="none"
       commands={scaled}
-      fillColor={resolvePaint(props.fill, currentColor)}
-      strokeColor={resolvePaint(props.stroke, currentColor)}
+      fillColor={
+        inheritFill ? undefined : resolvePaint(props.fill, currentColor)
+      }
+      strokeColor={
+        inheritStroke ? undefined : resolvePaint(props.stroke, currentColor)
+      }
       // Stroke width is in viewBox units too, so it scales with the geometry.
       strokeWidth={Number.isFinite(strokeWidth) ? strokeWidth * scale : scale}
       strokeLinecap={props.strokeLinecap ?? 'butt'}
@@ -295,6 +312,7 @@ export function Svg(props: {
   height?: ?(number | string),
   color?: ?string,
   fontSize?: ?number,
+  nativeStyle?: unknown,
   style?: unknown,
   children?: React.Node,
   ...ShapeProps,
@@ -306,14 +324,15 @@ export function Svg(props: {
   // element outranks them (that is how `<svg class="h-4 w-4">` draws at 16px
   // from markup whose attributes say 24). The resolved style therefore wins,
   // and the attributes are the fallback.
-  const styleSize: $FlowFixMe = props.style;
+  const inline: $FlowFixMe = StyleSheet.flatten(props.style as $FlowFixMe);
+  const staticStyle = stylex.unstable_staticStyle(props);
   const width = resolveLength(
-    styleSize?.width ?? props.width,
+    inline?.width ?? staticStyle?.width ?? props.width,
     fontSize,
     fontSize,
   );
   const height = resolveLength(
-    styleSize?.height ?? props.height,
+    inline?.height ?? staticStyle?.height ?? props.height,
     fontSize,
     fontSize,
   );
@@ -330,7 +349,7 @@ export function Svg(props: {
   // wins, then whatever an ancestor element resolved (see CurrentColor.js),
   // then the enclosing <svg>'s own paint context.
   const currentColor =
-    props.color ?? styleSize?.color ?? inheritedColor ?? inherited.currentColor;
+    inline?.color ?? props.color ?? inheritedColor ?? inherited.currentColor;
   const context = useMemo(() => ({scale, currentColor}), [scale, currentColor]);
 
   // Paint attributes on <svg> inherit to shapes that do not state their own,
@@ -365,7 +384,9 @@ export function Svg(props: {
   return (
     <SvgContext.Provider value={context}>
       {/* $FlowFixMe[not-a-component] intrinsic <div> tag */}
-      <div style={[{width, height}, props.style]}>
+      <div
+        nativeStyle={props.nativeStyle}
+        style={[{width, height, color: props.color}, props.style]}>
         {childrenWithInheritedPaint}
       </div>
     </SvgContext.Provider>
