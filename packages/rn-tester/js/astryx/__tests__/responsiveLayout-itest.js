@@ -26,6 +26,8 @@ import {SelectableCard} from '../vendor/SelectableCard';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {Step, Stepper} from '../vendor/Stepper';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
+import {Tab, TabList} from '../vendor/TabList';
+// $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {Table, pixel, proportional} from '../vendor/Table';
 // $FlowFixMe[cannot-resolve-module] Metro compiles this TypeScript module.
 import {InternationalizationContext} from '../vendor/i18n/InternationalizationContext';
@@ -168,6 +170,27 @@ test('a three-step dialog uses the full ordered-list width for its progress trac
   expect(fill?.getBoundingClientRect().width).toBe(
     progress?.getBoundingClientRect().width,
   );
+  root.destroy();
+});
+
+test('the selected tab has a two-point underline below its label', () => {
+  const root = Fantom.createRoot({viewportWidth: 402, viewportHeight: 800});
+  const tab = React.createRef<$FlowFixMe>();
+  Fantom.runTask(() =>
+    root.render(
+      jsx(InternationalizationContext.Provider, {
+        value: translations,
+        children: jsx(TabList, {
+          value: 'all',
+          onChange() {},
+          children: jsx(Tab, {ref: tab, value: 'all', label: 'All'}),
+        }),
+      }) as $FlowFixMe,
+    ),
+  );
+  const indicator = tab.current?.lastElementChild?.getBoundingClientRect();
+  expect(indicator?.width).toBeGreaterThan(0);
+  expect(indicator?.height).toBe(2);
   root.destroy();
 });
 
