@@ -7,6 +7,7 @@
 
 package com.facebook.react.views.keyboard
 
+import android.os.Build
 import android.os.CancellationSignal
 import android.view.View
 import androidx.core.graphics.Insets
@@ -56,7 +57,13 @@ public class KeyboardDragger(private val view: View) {
       return true
     }
 
-    if (requesting || scrollCanConsume || deltaY <= 0 || !imeVisible()) {
+    if (
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
+            requesting ||
+            scrollCanConsume ||
+            deltaY <= 0 ||
+            !imeVisible()
+    ) {
       return false
     }
 
@@ -66,34 +73,36 @@ public class KeyboardDragger(private val view: View) {
       return false
     }
 
+    // Find the attached window's controller so a view inside a modal uses its own IME
+    @Suppress("DEPRECATION")
+    val insetsController = ViewCompat.getWindowInsetsController(view) ?: return false
     requesting = true
     cancellation = CancellationSignal()
-    ViewCompat.getWindowInsetsController(view)
-        ?.controlWindowInsetsAnimation(
-            WindowInsetsCompat.Type.ime(),
-            /* durationMillis = */ -1,
-            /* interpolator = */ null,
-            cancellation,
-            object : WindowInsetsAnimationControlListenerCompat {
-              override fun onReady(
-                  controller: WindowInsetsAnimationControllerCompat,
-                  types: Int,
-              ) {
-                requesting = false
-                this@KeyboardDragger.controller = controller
-              }
+    insetsController.controlWindowInsetsAnimation(
+        WindowInsetsCompat.Type.ime(),
+        /* durationMillis = */ -1,
+        /* interpolator = */ null,
+        cancellation,
+        object : WindowInsetsAnimationControlListenerCompat {
+          override fun onReady(
+              controller: WindowInsetsAnimationControllerCompat,
+              types: Int,
+          ) {
+            requesting = false
+            this@KeyboardDragger.controller = controller
+          }
 
-              override fun onFinished(controller: WindowInsetsAnimationControllerCompat) {
-                requesting = false
-                this@KeyboardDragger.controller = null
-              }
+          override fun onFinished(controller: WindowInsetsAnimationControllerCompat) {
+            requesting = false
+            this@KeyboardDragger.controller = null
+          }
 
-              override fun onCancelled(controller: WindowInsetsAnimationControllerCompat?) {
-                requesting = false
-                this@KeyboardDragger.controller = null
-              }
-            },
-        )
+          override fun onCancelled(controller: WindowInsetsAnimationControllerCompat?) {
+            requesting = false
+            this@KeyboardDragger.controller = null
+          }
+        },
+    )
     return false
   }
 
