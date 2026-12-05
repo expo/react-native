@@ -8,19 +8,21 @@
 package com.facebook.react.views.scroll
 
 import android.graphics.Rect
-import com.facebook.react.bridge.BridgeReactContext
 import com.facebook.react.bridge.JavaOnlyArray
 import com.facebook.react.bridge.JavaOnlyMap
+import com.facebook.react.bridge.ReactTestHelper.createTestReactApplicationContext
 import com.facebook.react.internal.featureflags.ReactNativeFeatureFlagsForTests
 import com.facebook.react.uimanager.DisplayMetricsHolder
 import com.facebook.react.uimanager.PixelUtil
 import com.facebook.react.uimanager.ThemedReactContext
+import com.facebook.testutils.shadows.ShadowSoLoader
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 /**
  * The defaults are the element, so this asks a view nobody has configured. Checked here because
@@ -30,6 +32,7 @@ import org.robolectric.RuntimeEnvironment
  * other.
  */
 @RunWith(RobolectricTestRunner::class)
+@Config(shadows = [ShadowSoLoader::class])
 class ExpoScrollViewManagerTest {
 
   private lateinit var manager: ExpoScrollViewManager
@@ -40,13 +43,8 @@ class ExpoScrollViewManagerTest {
     ReactNativeFeatureFlagsForTests.setUp()
     DisplayMetricsHolder.initDisplayMetricsIfNotInitialized(RuntimeEnvironment.getApplication())
     manager = ExpoScrollViewManager()
-    context =
-        ThemedReactContext(
-            BridgeReactContext(RuntimeEnvironment.getApplication()),
-            RuntimeEnvironment.getApplication(),
-            null,
-            -1,
-        )
+    val reactContext = createTestReactApplicationContext()
+    context = ThemedReactContext(reactContext, RuntimeEnvironment.getApplication(), null, -1)
   }
 
   // A view with nothing applied to it, which is the whole question

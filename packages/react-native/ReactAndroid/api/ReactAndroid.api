@@ -627,6 +627,8 @@ public final class com/facebook/react/bridge/ColorPropConverter {
 	public static final fun getColor (Ljava/lang/Object;Landroid/content/Context;)Ljava/lang/Integer;
 	public static final fun getColor (Ljava/lang/Object;Landroid/content/Context;I)I
 	public static final fun getColorInstance (Ljava/lang/Object;Landroid/content/Context;)Landroid/graphics/Color;
+	public static final fun getColorLong (Ljava/lang/Object;Landroid/content/Context;)Ljava/lang/Long;
+	public static final fun isIntegerColor (J)Z
 	public static final fun resolveResourcePath (Landroid/content/Context;Ljava/lang/String;)Ljava/lang/Integer;
 }
 
@@ -1383,6 +1385,7 @@ public abstract interface class com/facebook/react/bridge/UIManager : com/facebo
 	public abstract fun sweepActiveTouchForTag (II)V
 	public abstract fun synchronouslyUpdateViewOnUIThread (ILcom/facebook/react/bridge/ReadableMap;)V
 	public abstract fun updateRootLayoutSpecs (IIIII)V
+	public fun updateRootLayoutSpecs (IIIIIIIII)V
 }
 
 public abstract interface class com/facebook/react/bridge/UIManagerProvider {
@@ -2257,9 +2260,11 @@ public class com/facebook/react/fabric/FabricUIManager : com/facebook/react/brid
 	public fun dispatchCommand (IILcom/facebook/react/bridge/ReadableArray;)V
 	public fun dispatchCommand (IILjava/lang/String;Lcom/facebook/react/bridge/ReadableArray;)V
 	public fun dispatchCommand (ILjava/lang/String;Lcom/facebook/react/bridge/ReadableArray;)V
+	public fun dispatchNativePointer (ILjava/lang/String;IZ[I)V
 	public fun findNextFocusableElement (III)Ljava/lang/Integer;
 	public fun getColor (I[Ljava/lang/String;)Ljava/lang/Integer;
 	public fun getEventDispatcher ()Lcom/facebook/react/uimanager/events/EventDispatcher;
+	public fun getEventEmitter (II)Lcom/facebook/react/fabric/events/EventEmitterWrapper;
 	public fun getPerformanceCounters ()Ljava/util/Map;
 	public fun getRelativeAncestorList (II)[I
 	public fun getThemeData (I[F)Z
@@ -2267,6 +2272,7 @@ public class com/facebook/react/fabric/FabricUIManager : com/facebook/react/brid
 	public fun invalidate ()V
 	public fun markActiveTouchForTag (II)V
 	public fun measure (ILjava/lang/String;Lcom/facebook/react/bridge/ReadableMap;Lcom/facebook/react/bridge/ReadableMap;Lcom/facebook/react/bridge/ReadableMap;FFFF)J
+	public fun measureFragmentRects (Lcom/facebook/react/common/mapbuffer/ReadableMapBuffer;Lcom/facebook/react/common/mapbuffer/ReadableMapBuffer;FFFF[F)[F
 	public fun onAllAnimationsComplete ()V
 	public fun onAnimationStarted ()V
 	public fun onHostDestroy ()V
@@ -2293,6 +2299,7 @@ public class com/facebook/react/fabric/FabricUIManager : com/facebook/react/brid
 	public fun sweepActiveTouchForTag (II)V
 	public fun synchronouslyUpdateViewOnUIThread (ILcom/facebook/react/bridge/ReadableMap;)V
 	public fun updateRootLayoutSpecs (IIIII)V
+	public fun updateRootLayoutSpecs (IIIIIIIII)V
 }
 
 public final class com/facebook/react/fabric/FabricUIManagerProviderImpl : com/facebook/react/bridge/UIManagerProvider {
@@ -2694,6 +2701,20 @@ public final class com/facebook/react/modules/dialog/DialogModule : com/facebook
 public final class com/facebook/react/modules/dialog/DialogModule$Companion {
 }
 
+public final class com/facebook/react/modules/display/DisplayCapabilitiesModule : com/facebook/fbreact/specs/NativeDisplayCapabilitiesSpec {
+	public static final field Companion Lcom/facebook/react/modules/display/DisplayCapabilitiesModule$Companion;
+	public static final field NAME Ljava/lang/String;
+	public fun <init> (Lcom/facebook/react/bridge/ReactApplicationContext;)V
+	public fun addListener (Ljava/lang/String;)V
+	public fun getCapabilities ()Lcom/facebook/react/bridge/WritableMap;
+	public fun invalidate ()V
+	public fun isColorSpaceAvailable (Ljava/lang/String;)Z
+	public fun removeListeners (D)V
+}
+
+public final class com/facebook/react/modules/display/DisplayCapabilitiesModule$Companion {
+}
+
 public class com/facebook/react/modules/fresco/FrescoModule : com/facebook/react/bridge/ReactContextBaseJavaModule, com/facebook/react/bridge/LifecycleEventListener, com/facebook/react/modules/common/ModuleDataCleaner$Cleanable, com/facebook/react/turbomodule/core/interfaces/TurboModule {
 	public static final field Companion Lcom/facebook/react/modules/fresco/FrescoModule$Companion;
 	public static final field NAME Ljava/lang/String;
@@ -3067,6 +3088,7 @@ public final class com/facebook/react/runtime/ReactSurfaceView : com/facebook/re
 	public fun hasActiveReactContext ()Z
 	public fun hasActiveReactInstance ()Z
 	public fun isViewAttachedToReactInstance ()Z
+	public fun onApplyWindowInsets (Landroid/view/WindowInsets;)Landroid/view/WindowInsets;
 	public fun onChildEndedNativeGesture (Landroid/view/View;Landroid/view/MotionEvent;)V
 	public fun onChildStartedNativeGesture (Landroid/view/View;Landroid/view/MotionEvent;)V
 	public fun requestChildFocus (Landroid/view/View;Landroid/view/View;)V
@@ -3175,10 +3197,14 @@ public final class com/facebook/react/uimanager/BackgroundStyleApplicator {
 	public final fun getOutlineOffset (Landroid/view/View;)Ljava/lang/Float;
 	public final fun getOutlineStyle (Landroid/view/View;)Lcom/facebook/react/uimanager/style/OutlineStyle;
 	public final fun getOutlineWidth (Landroid/view/View;)Ljava/lang/Float;
+	public static final fun requestDynamicRangeForColors (Landroid/view/View;)V
 	public static final fun reset (Landroid/view/View;)V
+	public static final fun setBackgroundAttachmentFixed (Landroid/view/View;Z)V
 	public static final fun setBackgroundColor (Landroid/view/View;Ljava/lang/Integer;)V
+	public static final fun setBackgroundColorLong (Landroid/view/View;J)V
 	public static final fun setBackgroundImage (Landroid/view/View;Ljava/util/List;)V
 	public static final fun setBorderColor (Landroid/view/View;Lcom/facebook/react/uimanager/style/LogicalEdge;Ljava/lang/Integer;)V
+	public static final fun setBorderColorLong (Landroid/view/View;Lcom/facebook/react/uimanager/style/LogicalEdge;Ljava/lang/Long;)V
 	public static final fun setBorderRadius (Landroid/view/View;Lcom/facebook/react/uimanager/style/BorderRadiusProp;Lcom/facebook/react/uimanager/LengthPercentage;)V
 	public static final fun setBorderStyle (Landroid/view/View;Lcom/facebook/react/uimanager/style/BorderStyle;)V
 	public static final fun setBorderWidth (Landroid/view/View;Lcom/facebook/react/uimanager/style/LogicalEdge;Ljava/lang/Float;)V
@@ -3214,6 +3240,7 @@ public abstract class com/facebook/react/uimanager/BaseViewManager : com/faceboo
 	public fun setAccessibilityRole (Landroid/view/View;Ljava/lang/String;)V
 	public fun setAccessibilityValue (Landroid/view/View;Lcom/facebook/react/bridge/ReadableMap;)V
 	public fun setBackgroundColor (Landroid/view/View;I)V
+	public fun setBackgroundColor (Landroid/view/View;Ljava/lang/Long;)V
 	public fun setBorderBottomLeftRadius (Landroid/view/View;F)V
 	public fun setBorderBottomRightRadius (Landroid/view/View;F)V
 	public fun setBorderRadius (Landroid/view/View;F)V
@@ -4111,6 +4138,10 @@ public abstract interface class com/facebook/react/uimanager/RootView {
 public final class com/facebook/react/uimanager/RootViewUtil {
 	public static final field INSTANCE Lcom/facebook/react/uimanager/RootViewUtil;
 	public static final fun getRootView (Landroid/view/View;)Lcom/facebook/react/uimanager/RootView;
+	public static final fun getSafeAreaInsets (Landroid/view/View;)Landroid/graphics/Rect;
+	public static final fun getSafeAreaInsets (Landroid/view/View;I)Landroid/graphics/Rect;
+	public static final fun getSafeAreaInsets (Landroid/view/View;II)Landroid/graphics/Rect;
+	public static synthetic fun getSafeAreaInsets$default (Landroid/view/View;IIILjava/lang/Object;)Landroid/graphics/Rect;
 	public static final fun getViewportOffset (Landroid/view/View;)Landroid/graphics/Point;
 }
 
@@ -4533,6 +4564,7 @@ public final class com/facebook/react/uimanager/ViewProps {
 	public static final field ELLIPSIZE_MODE Ljava/lang/String;
 	public static final field ENABLED Ljava/lang/String;
 	public static final field END Ljava/lang/String;
+	public static final field EXPERIMENTAL_BACKGROUND_ATTACHMENT_FIXED Ljava/lang/String;
 	public static final field EXPERIMENTAL_BACKGROUND_IMAGE Ljava/lang/String;
 	public static final field EXPERIMENTAL_BACKGROUND_POSITION Ljava/lang/String;
 	public static final field EXPERIMENTAL_BACKGROUND_REPEAT Ljava/lang/String;
@@ -4867,19 +4899,21 @@ public final class com/facebook/react/uimanager/style/BorderStyle$Companion {
 
 public final class com/facebook/react/uimanager/style/BoxShadow {
 	public static final field Companion Lcom/facebook/react/uimanager/style/BoxShadow$Companion;
-	public fun <init> (FFLjava/lang/Integer;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Boolean;)V
-	public synthetic fun <init> (FFLjava/lang/Integer;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FFLjava/lang/Integer;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Boolean;Ljava/lang/Long;)V
+	public synthetic fun <init> (FFLjava/lang/Integer;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Boolean;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()F
 	public final fun component2 ()F
 	public final fun component3 ()Ljava/lang/Integer;
 	public final fun component4 ()Ljava/lang/Float;
 	public final fun component5 ()Ljava/lang/Float;
 	public final fun component6 ()Ljava/lang/Boolean;
-	public final fun copy (FFLjava/lang/Integer;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Boolean;)Lcom/facebook/react/uimanager/style/BoxShadow;
-	public static synthetic fun copy$default (Lcom/facebook/react/uimanager/style/BoxShadow;FFLjava/lang/Integer;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/facebook/react/uimanager/style/BoxShadow;
+	public final fun component7 ()Ljava/lang/Long;
+	public final fun copy (FFLjava/lang/Integer;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Boolean;Ljava/lang/Long;)Lcom/facebook/react/uimanager/style/BoxShadow;
+	public static synthetic fun copy$default (Lcom/facebook/react/uimanager/style/BoxShadow;FFLjava/lang/Integer;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Boolean;Ljava/lang/Long;ILjava/lang/Object;)Lcom/facebook/react/uimanager/style/BoxShadow;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBlurRadius ()Ljava/lang/Float;
 	public final fun getColor ()Ljava/lang/Integer;
+	public final fun getColorLong ()Ljava/lang/Long;
 	public final fun getInset ()Ljava/lang/Boolean;
 	public final fun getOffsetX ()F
 	public final fun getOffsetY ()F
@@ -5341,6 +5375,8 @@ public final class com/facebook/react/views/image/ReactImageManager : com/facebo
 	public final fun setSource (Lcom/facebook/react/views/image/ReactImageView;Lcom/facebook/react/bridge/ReadableArray;)V
 	public final fun setSrc (Lcom/facebook/react/views/image/ReactImageView;Lcom/facebook/react/bridge/ReadableArray;)V
 	public final fun setTintColor (Lcom/facebook/react/views/image/ReactImageView;Ljava/lang/Integer;)V
+	public synthetic fun updateState (Landroid/view/View;Lcom/facebook/react/uimanager/ReactStylesDiffMap;Lcom/facebook/react/uimanager/StateWrapper;)Ljava/lang/Object;
+	public fun updateState (Lcom/facebook/react/views/image/ReactImageView;Lcom/facebook/react/uimanager/ReactStylesDiffMap;Lcom/facebook/react/uimanager/StateWrapper;)Ljava/lang/Object;
 }
 
 public final class com/facebook/react/views/image/ReactImageManager$Companion {
@@ -5350,6 +5386,7 @@ public final class com/facebook/react/views/image/ReactImageView : com/facebook/
 	public static final field Companion Lcom/facebook/react/views/image/ReactImageView$Companion;
 	public static final field REMOTE_IMAGE_FADE_DURATION_MS I
 	public fun <init> (Landroid/content/Context;Lcom/facebook/drawee/controller/AbstractDraweeControllerBuilder;Lcom/facebook/react/views/image/GlobalImageLoadListener;Ljava/lang/Object;)V
+	public final fun getDynamicRangeLimit ()Ljava/lang/String;
 	public fun hasOverlappingRendering ()Z
 	public final fun maybeUpdateView ()V
 	public fun onDraw (Landroid/graphics/Canvas;)V
@@ -5409,6 +5446,105 @@ public final class com/facebook/react/views/imagehelper/ResourceDrawableIdHelper
 	public static final fun getResourceDrawableUri (Landroid/content/Context;Ljava/lang/String;)Landroid/net/Uri;
 }
 
+public final class com/facebook/react/views/keyboard/ExpoKeyboardAccessoryView : com/facebook/react/views/view/ReactViewGroup {
+	public static final field UNITS_PER_SECOND I
+	public fun <init> (Landroid/content/Context;)V
+	public fun onInterceptTouchEvent (Landroid/view/MotionEvent;)Z
+	public fun onTouchEvent (Landroid/view/MotionEvent;)Z
+	public fun requestDisallowInterceptTouchEvent (Z)V
+	public fun setTranslationY (F)V
+}
+
+public final class com/facebook/react/views/keyboard/ExpoKeyboardAccessoryViewManager : com/facebook/react/uimanager/ViewGroupManager {
+	public static final field Companion Lcom/facebook/react/views/keyboard/ExpoKeyboardAccessoryViewManager$Companion;
+	public static final field REACT_CLASS Ljava/lang/String;
+	public fun <init> ()V
+	public synthetic fun createViewInstance (Lcom/facebook/react/uimanager/ThemedReactContext;)Landroid/view/View;
+	public fun getExportedCustomDirectEventTypeConstants ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+}
+
+public final class com/facebook/react/views/keyboard/ExpoKeyboardAccessoryViewManager$Companion {
+}
+
+public final class com/facebook/react/views/keyboard/KeyboardDragger {
+	public static final field FLING_VELOCITY F
+	public fun <init> (Landroid/view/View;)V
+	public final fun cancel ()V
+	public final fun isControlling ()Z
+	public final fun isKeyboardVisible ()Z
+	public final fun onDrag (FFZ)Z
+	public final fun onRelease (F)V
+}
+
+public final class com/facebook/react/views/keyboard/KeyboardGeometry {
+	public static final field Companion Lcom/facebook/react/views/keyboard/KeyboardGeometry$Companion;
+	public static final field ZERO Lcom/facebook/react/views/keyboard/KeyboardGeometry;
+	public fun <init> (FF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Lcom/facebook/react/views/keyboard/KeyboardGeometry;
+	public static synthetic fun copy$default (Lcom/facebook/react/views/keyboard/KeyboardGeometry;FFILjava/lang/Object;)Lcom/facebook/react/views/keyboard/KeyboardGeometry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()F
+	public final fun getSafeArea ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/facebook/react/views/keyboard/KeyboardGeometry$Companion {
+}
+
+public abstract interface class com/facebook/react/views/keyboard/KeyboardGeometryListener {
+	public abstract fun onKeyboardGeometryChanged (Lcom/facebook/react/views/keyboard/KeyboardGeometry;)V
+}
+
+public final class com/facebook/react/views/keyboard/KeyboardInsets {
+	public static final field Companion Lcom/facebook/react/views/keyboard/KeyboardInsets$Companion;
+	public synthetic fun <init> (Landroid/view/View;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun addListener (Lcom/facebook/react/views/keyboard/KeyboardGeometryListener;)V
+	public final fun addObstructingView (Lcom/facebook/react/views/keyboard/KeyboardObstructingView;)V
+	public final fun applyInsets (Landroidx/core/view/WindowInsetsCompat;)V
+	public final fun applyProgress (Landroidx/core/view/WindowInsetsCompat;)V
+	public final fun beginAnimation ()V
+	public static final fun detach (Landroid/view/View;)V
+	public final fun endAnimation ()V
+	public static final fun forRootView (Landroid/view/View;)Lcom/facebook/react/views/keyboard/KeyboardInsets;
+	public final fun getGeometry ()Lcom/facebook/react/views/keyboard/KeyboardGeometry;
+	public final fun notifyObstructingViewsChanged ()V
+	public final fun obstructionTopPx (F)F
+	public final fun removeListener (Lcom/facebook/react/views/keyboard/KeyboardGeometryListener;)V
+	public final fun removeObstructingView (Lcom/facebook/react/views/keyboard/KeyboardObstructingView;)V
+}
+
+public final class com/facebook/react/views/keyboard/KeyboardInsets$Companion {
+	public final fun detach (Landroid/view/View;)V
+	public final fun forRootView (Landroid/view/View;)Lcom/facebook/react/views/keyboard/KeyboardInsets;
+}
+
+public final class com/facebook/react/views/keyboard/KeyboardInsetsKt {
+	public static final fun bottomObstructionTopPx (IFLjava/util/List;)F
+	public static final fun keyboardOverlapPx (FIF)F
+	public static final fun reservedInsetsPx (IIIIII)Lcom/facebook/react/views/keyboard/ReservedInsets;
+}
+
+public abstract interface class com/facebook/react/views/keyboard/KeyboardObstructingView {
+	public abstract fun topPxForObstructionPx (F)F
+}
+
+public final class com/facebook/react/views/keyboard/ReservedInsets {
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Lcom/facebook/react/views/keyboard/ReservedInsets;
+	public static synthetic fun copy$default (Lcom/facebook/react/views/keyboard/ReservedInsets;IIILjava/lang/Object;)Lcom/facebook/react/views/keyboard/ReservedInsets;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottom ()I
+	public final fun getTop ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/facebook/react/views/modal/ReactModalHostView : android/view/ViewGroup, com/facebook/react/bridge/LifecycleEventListener {
 	public fun <init> (Lcom/facebook/react/uimanager/ThemedReactContext;)V
 	public fun addChildrenForAccessibility (Ljava/util/ArrayList;)V
@@ -5463,6 +5599,73 @@ public final class com/facebook/react/views/modal/ReactModalHostView$DialogRootV
 
 public abstract interface class com/facebook/react/views/modal/ReactModalHostView$OnRequestCloseListener {
 	public abstract fun onRequestClose (Landroid/content/DialogInterface;)V
+}
+
+public final class com/facebook/react/views/scroll/ExpoScrollView : androidx/core/widget/NestedScrollView, com/facebook/react/views/scroll/ReactScrollViewHelper$HasScrollEventThrottle, com/facebook/react/views/scroll/ReactScrollViewHelper$HasSmoothScroll, com/facebook/react/views/scroll/VirtualViewContainer {
+	public static final field ANCHOR_TOLERANCE_PX I
+	public fun <init> (Landroid/content/Context;)V
+	public fun addView (Landroid/view/View;ILandroid/view/ViewGroup$LayoutParams;)V
+	public final fun getAutomaticInsetBottom ()Z
+	public final fun getAutomaticInsetLeft ()Z
+	public final fun getAutomaticInsetRight ()Z
+	public final fun getAutomaticInsetTop ()Z
+	public final fun getAvoidsKeyboard ()Z
+	public final fun getBounces ()Z
+	public final fun getContentAnchor ()Ljava/lang/String;
+	public final fun getContentInset ()Landroid/graphics/Rect;
+	public final fun getKeyboardDismissMode ()Ljava/lang/String;
+	public fun getLastScrollDispatchTime ()J
+	public final fun getOnInsetsChanged ()Lkotlin/jvm/functions/Function2;
+	public final fun getScrollEnabled ()Z
+	public fun getScrollEventThrottle ()I
+	public fun getVirtualViewContainerState ()Lcom/facebook/react/views/scroll/VirtualViewContainerState;
+	public fun onAttachedToWindow ()V
+	public fun onInterceptTouchEvent (Landroid/view/MotionEvent;)Z
+	public fun onTouchEvent (Landroid/view/MotionEvent;)Z
+	public fun reactSmoothScrollTo (II)V
+	public fun removeView (Landroid/view/View;)V
+	public final fun scrollToBottom ()V
+	public final fun scrollToLatest (Z)V
+	public fun scrollToPreservingMomentum (II)V
+	public final fun scrollToTop (Z)V
+	public final fun setAutomaticInsetBottom (Z)V
+	public final fun setAutomaticInsetLeft (Z)V
+	public final fun setAutomaticInsetRight (Z)V
+	public final fun setAutomaticInsetTop (Z)V
+	public final fun setAvoidsKeyboard (Z)V
+	public final fun setBounces (Z)V
+	public final fun setContentAnchor (Ljava/lang/String;)V
+	public final fun setContentInset (Landroid/graphics/Rect;)V
+	public final fun setKeyboardDismissMode (Ljava/lang/String;)V
+	public fun setLastScrollDispatchTime (J)V
+	public final fun setOnInsetsChanged (Lkotlin/jvm/functions/Function2;)V
+	public final fun setScrollEnabled (Z)V
+	public fun setScrollEventThrottle (I)V
+}
+
+public final class com/facebook/react/views/scroll/ExpoScrollViewManager : com/facebook/react/uimanager/ViewGroupManager {
+	public static final field Companion Lcom/facebook/react/views/scroll/ExpoScrollViewManager$Companion;
+	public static final field REACT_CLASS Ljava/lang/String;
+	public fun <init> ()V
+	public synthetic fun createViewInstance (Lcom/facebook/react/uimanager/ThemedReactContext;)Landroid/view/View;
+	public fun getExportedCustomDirectEventTypeConstants ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public synthetic fun receiveCommand (Landroid/view/View;Ljava/lang/String;Lcom/facebook/react/bridge/ReadableArray;)V
+	public fun receiveCommand (Lcom/facebook/react/views/scroll/ExpoScrollView;Ljava/lang/String;Lcom/facebook/react/bridge/ReadableArray;)V
+	public final fun setAutomaticInsets (Lcom/facebook/react/views/scroll/ExpoScrollView;Lcom/facebook/react/bridge/ReadableMap;)V
+	public final fun setAvoidsKeyboard (Lcom/facebook/react/views/scroll/ExpoScrollView;Z)V
+	public final fun setBounces (Lcom/facebook/react/views/scroll/ExpoScrollView;Z)V
+	public final fun setContentAnchor (Lcom/facebook/react/views/scroll/ExpoScrollView;Ljava/lang/String;)V
+	public final fun setContentInset (Lcom/facebook/react/views/scroll/ExpoScrollView;Lcom/facebook/react/bridge/ReadableMap;)V
+	public final fun setKeyboardDismissMode (Lcom/facebook/react/views/scroll/ExpoScrollView;Ljava/lang/String;)V
+	public final fun setScrollEnabled (Lcom/facebook/react/views/scroll/ExpoScrollView;Z)V
+	public final fun setScrollIndicatorInsets (Lcom/facebook/react/views/scroll/ExpoScrollView;Lcom/facebook/react/bridge/ReadableMap;)V
+	public final fun setShowsScrollIndicator (Lcom/facebook/react/views/scroll/ExpoScrollView;Z)V
+	public synthetic fun updateState (Landroid/view/View;Lcom/facebook/react/uimanager/ReactStylesDiffMap;Lcom/facebook/react/uimanager/StateWrapper;)Ljava/lang/Object;
+	public fun updateState (Lcom/facebook/react/views/scroll/ExpoScrollView;Lcom/facebook/react/uimanager/ReactStylesDiffMap;Lcom/facebook/react/uimanager/StateWrapper;)Ljava/lang/Object;
+}
+
+public final class com/facebook/react/views/scroll/ExpoScrollViewManager$Companion {
 }
 
 public abstract interface class com/facebook/react/views/scroll/FpsListener {
@@ -5608,6 +5811,7 @@ public class com/facebook/react/views/scroll/ReactHorizontalScrollViewManager : 
 	public fun scrollToEnd (Lcom/facebook/react/views/scroll/ReactHorizontalScrollView;Lcom/facebook/react/views/scroll/ReactScrollViewCommandHelper$ScrollToEndCommandData;)V
 	public synthetic fun scrollToEnd (Ljava/lang/Object;Lcom/facebook/react/views/scroll/ReactScrollViewCommandHelper$ScrollToEndCommandData;)V
 	public final fun setBorderColor (Lcom/facebook/react/views/scroll/ReactHorizontalScrollView;ILjava/lang/Integer;)V
+	public final fun setBorderColorLong (Lcom/facebook/react/views/scroll/ReactHorizontalScrollView;ILjava/lang/Long;)V
 	public final fun setBorderRadius (Lcom/facebook/react/views/scroll/ReactHorizontalScrollView;IF)V
 	public final fun setBorderRadius (Lcom/facebook/react/views/scroll/ReactHorizontalScrollView;ILcom/facebook/react/bridge/Dynamic;)V
 	public final fun setBorderStyle (Lcom/facebook/react/views/scroll/ReactHorizontalScrollView;Ljava/lang/String;)V
@@ -5908,6 +6112,7 @@ public class com/facebook/react/views/scroll/ReactScrollViewManager : com/facebo
 	public fun scrollToEnd (Lcom/facebook/react/views/scroll/ReactScrollView;Lcom/facebook/react/views/scroll/ReactScrollViewCommandHelper$ScrollToEndCommandData;)V
 	public synthetic fun scrollToEnd (Ljava/lang/Object;Lcom/facebook/react/views/scroll/ReactScrollViewCommandHelper$ScrollToEndCommandData;)V
 	public final fun setBorderColor (Lcom/facebook/react/views/scroll/ReactScrollView;ILjava/lang/Integer;)V
+	public final fun setBorderColorLong (Lcom/facebook/react/views/scroll/ReactScrollView;ILjava/lang/Long;)V
 	public final fun setBorderRadius (Lcom/facebook/react/views/scroll/ReactScrollView;IF)V
 	public final fun setBorderRadius (Lcom/facebook/react/views/scroll/ReactScrollView;ILcom/facebook/react/bridge/Dynamic;)V
 	public final fun setBorderStyle (Lcom/facebook/react/views/scroll/ReactScrollView;Ljava/lang/String;)V
@@ -6024,7 +6229,31 @@ public final class com/facebook/react/views/text/DefaultStyleValuesUtil {
 	public static final fun getDefaultTextColor (Landroid/content/Context;)Landroid/content/res/ColorStateList;
 	public static final fun getDefaultTextColorHighlight (Landroid/content/Context;)I
 	public static final fun getDefaultTextColorHint (Landroid/content/Context;)Landroid/content/res/ColorStateList;
+	public static final fun getTextColorPrimary (Landroid/content/Context;)Landroid/content/res/ColorStateList;
 	public static final fun getTextColorSecondary (Landroid/content/Context;)Landroid/content/res/ColorStateList;
+}
+
+public final class com/facebook/react/views/text/MaterialTypeScale {
+	public static final field INSTANCE Lcom/facebook/react/views/text/MaterialTypeScale;
+	public static final fun forRole (Ljava/lang/String;)Lcom/facebook/react/views/text/MaterialTypeScale$Appearance;
+	public static final fun primeFrom (Landroid/content/Context;Z)V
+	public static final fun resetForTests ()V
+	public static final fun roleSizesDp (Landroid/content/Context;)Ljava/util/Map;
+}
+
+public final class com/facebook/react/views/text/MaterialTypeScale$Appearance {
+	public fun <init> (FIF)V
+	public final fun component1 ()F
+	public final fun component2 ()I
+	public final fun component3 ()F
+	public final fun copy (FIF)Lcom/facebook/react/views/text/MaterialTypeScale$Appearance;
+	public static synthetic fun copy$default (Lcom/facebook/react/views/text/MaterialTypeScale$Appearance;FIFILjava/lang/Object;)Lcom/facebook/react/views/text/MaterialTypeScale$Appearance;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFontWeight ()I
+	public final fun getLineHeightSp ()F
+	public final fun getTextSizeSp ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/facebook/react/views/text/ReactFontManager {
@@ -6108,6 +6337,7 @@ public class com/facebook/react/views/text/ReactTextViewManager : com/facebook/r
 	public final fun setAdjustFontSizeToFit (Lcom/facebook/react/views/text/ReactTextView;Z)V
 	public final fun setAndroidHyphenationFrequency (Lcom/facebook/react/views/text/ReactTextView;Ljava/lang/String;)V
 	public final fun setBorderColor (Lcom/facebook/react/views/text/ReactTextView;ILjava/lang/Integer;)V
+	public final fun setBorderColorLong (Lcom/facebook/react/views/text/ReactTextView;ILjava/lang/Long;)V
 	public final fun setBorderRadius (Lcom/facebook/react/views/text/ReactTextView;IF)V
 	public final fun setBorderRadius (Lcom/facebook/react/views/text/ReactTextView;ILcom/facebook/react/bridge/Dynamic;)V
 	public final fun setBorderStyle (Lcom/facebook/react/views/text/ReactTextView;Ljava/lang/String;)V
@@ -6162,7 +6392,9 @@ public final class com/facebook/react/views/text/TextAttributeProps {
 	public static final field TA_KEY_ALIGNMENT I
 	public static final field TA_KEY_ALLOW_FONT_SCALING I
 	public static final field TA_KEY_BACKGROUND_COLOR I
+	public static final field TA_KEY_BASELINE_SHIFT I
 	public static final field TA_KEY_BEST_WRITING_DIRECTION I
+	public static final field TA_KEY_DYNAMIC_RANGE_LIMIT I
 	public static final field TA_KEY_FONT_FAMILY I
 	public static final field TA_KEY_FONT_SIZE I
 	public static final field TA_KEY_FONT_SIZE_MULTIPLIER I
@@ -6171,6 +6403,7 @@ public final class com/facebook/react/views/text/TextAttributeProps {
 	public static final field TA_KEY_FONT_VARIATION_SETTINGS I
 	public static final field TA_KEY_FONT_WEIGHT I
 	public static final field TA_KEY_FOREGROUND_COLOR I
+	public static final field TA_KEY_FOREGROUND_COLOR_SPACE I
 	public static final field TA_KEY_IS_HIGHLIGHTED I
 	public static final field TA_KEY_LAYOUT_DIRECTION I
 	public static final field TA_KEY_LETTER_SPACING I
@@ -6183,16 +6416,22 @@ public final class com/facebook/react/views/text/TextAttributeProps {
 	public static final field TA_KEY_TEXT_DECORATION_LINE I
 	public static final field TA_KEY_TEXT_DECORATION_STYLE I
 	public static final field TA_KEY_TEXT_EFFECTS I
+	public static final field TA_KEY_TEXT_ROLE I
 	public static final field TA_KEY_TEXT_SHADOW_COLOR I
 	public static final field TA_KEY_TEXT_SHADOW_OFFSET_DX I
 	public static final field TA_KEY_TEXT_SHADOW_OFFSET_DY I
 	public static final field TA_KEY_TEXT_SHADOW_RADIUS I
 	public static final field TA_KEY_TEXT_TRANSFORM I
+	public static final field TA_KEY_VERTICAL_ALIGN I
+	public static final field TA_KEY_WHITE_SPACE I
 	public static final field UNSET I
 	public final fun getAccessibilityRole ()Lcom/facebook/react/uimanager/ReactAccessibilityDelegate$AccessibilityRole;
 	public final fun getAllowFontScaling ()Z
 	public final fun getBackgroundColor ()Ljava/lang/Integer;
+	public final fun getBaselineShift ()F
 	public final fun getColor ()Ljava/lang/Integer;
+	public final fun getColorLong ()Ljava/lang/Long;
+	public final fun getDynamicRangeLimit ()Ljava/lang/String;
 	public final fun getEffectiveLetterSpacing ()F
 	public final fun getEffectiveLineHeight ()F
 	public final fun getFontFamily ()Ljava/lang/String;
@@ -6212,10 +6451,14 @@ public final class com/facebook/react/views/text/TextAttributeProps {
 	public final fun getTextShadowOffsetDx ()F
 	public final fun getTextShadowOffsetDy ()F
 	public final fun getTextShadowRadius ()F
+	public final fun getVerticalAlign ()Ljava/lang/String;
 	public final fun isBackgroundColorSet ()Z
 	public final fun isColorSet ()Z
 	public final fun isLineThroughTextDecorationSet ()Z
 	public final fun isUnderlineTextDecorationSet ()Z
+	public final fun setBaselineShift (F)V
+	public final fun setColorLong (Ljava/lang/Long;)V
+	public final fun setVerticalAlign (Ljava/lang/String;)V
 }
 
 public final class com/facebook/react/views/text/TextAttributeProps$Companion {
@@ -6375,6 +6618,7 @@ public class com/facebook/react/views/textinput/ReactTextInputManager : com/face
 	public final fun setAutoCorrect (Lcom/facebook/react/views/textinput/ReactEditText;Ljava/lang/Boolean;)V
 	public final fun setAutoFocus (Lcom/facebook/react/views/textinput/ReactEditText;Z)V
 	public final fun setBorderColor (Lcom/facebook/react/views/textinput/ReactEditText;ILjava/lang/Integer;)V
+	public final fun setBorderColorLong (Lcom/facebook/react/views/textinput/ReactEditText;ILjava/lang/Long;)V
 	public final fun setBorderRadius (Lcom/facebook/react/views/textinput/ReactEditText;IF)V
 	public final fun setBorderRadius (Lcom/facebook/react/views/textinput/ReactEditText;ILcom/facebook/react/bridge/Dynamic;)V
 	public final fun setBorderStyle (Lcom/facebook/react/views/textinput/ReactEditText;Ljava/lang/String;)V
@@ -6439,9 +6683,92 @@ public abstract interface class com/facebook/react/views/textinput/ScrollWatcher
 	public abstract fun onScrollChanged (IIII)V
 }
 
+public final class com/facebook/react/views/toplayer/ExpoTopLayerView : com/facebook/react/views/view/ReactViewGroup {
+	public fun <init> (Lcom/facebook/react/uimanager/ThemedReactContext;)V
+	public fun addView (Landroid/view/View;I)V
+	public final fun getActive ()Z
+	public fun getChildAt (I)Landroid/view/View;
+	public fun getChildCount ()I
+	public fun removeView (Landroid/view/View;)V
+	public fun removeViewAt (I)V
+	public final fun setActive (Z)V
+}
+
+public final class com/facebook/react/views/toplayer/ExpoTopLayerViewManager : com/facebook/react/uimanager/ViewGroupManager {
+	public static final field Companion Lcom/facebook/react/views/toplayer/ExpoTopLayerViewManager$Companion;
+	public static final field REACT_CLASS Ljava/lang/String;
+	public fun <init> ()V
+	public synthetic fun createViewInstance (Lcom/facebook/react/uimanager/ThemedReactContext;)Landroid/view/View;
+	public fun getExportedCustomDirectEventTypeConstants ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun setActive (Lcom/facebook/react/views/toplayer/ExpoTopLayerView;Z)V
+}
+
+public final class com/facebook/react/views/toplayer/ExpoTopLayerViewManager$Companion {
+}
+
 public final class com/facebook/react/views/view/ColorUtil {
 	public static final field INSTANCE Lcom/facebook/react/views/view/ColorUtil;
 	public static final fun normalize (DDDD)I
+}
+
+public final class com/facebook/react/views/view/InlineAccessibilityItem {
+	public static final field CHECKED_CHECKED I
+	public static final field CHECKED_MIXED I
+	public static final field CHECKED_NONE I
+	public static final field CHECKED_UNCHECKED I
+	public static final field Companion Lcom/facebook/react/views/view/InlineAccessibilityItem$Companion;
+	public static final field KIND_ATTACHMENT I
+	public static final field KIND_ELEMENT I
+	public static final field KIND_STATIC_TEXT I
+	public fun <init> (IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZI[IIZLjava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/util/List;[I)V
+	public synthetic fun <init> (IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZI[IIZLjava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/util/List;[IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component10 ()[I
+	public final fun component11 ()I
+	public final fun component12 ()Z
+	public final fun component13 ()Ljava/lang/Boolean;
+	public final fun component14 ()Ljava/lang/Integer;
+	public final fun component15 ()Ljava/lang/Integer;
+	public final fun component16 ()Ljava/lang/Integer;
+	public final fun component17 ()Ljava/lang/String;
+	public final fun component18 ()Ljava/util/List;
+	public final fun component19 ()[I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun component9 ()I
+	public final fun copy (IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZI[IIZLjava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/util/List;[I)Lcom/facebook/react/views/view/InlineAccessibilityItem;
+	public static synthetic fun copy$default (Lcom/facebook/react/views/view/InlineAccessibilityItem;IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZI[IIZLjava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/util/List;[IILjava/lang/Object;)Lcom/facebook/react/views/view/InlineAccessibilityItem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActions ()Ljava/util/List;
+	public final fun getAttachmentTags ()[I
+	public final fun getBusy ()Z
+	public final fun getChecked ()I
+	public final fun getDisabled ()Z
+	public final fun getExpanded ()Ljava/lang/Boolean;
+	public final fun getFragmentIndices ()[I
+	public final fun getHint ()Ljava/lang/String;
+	public final fun getKind ()I
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getLanguage ()Ljava/lang/String;
+	public final fun getLiveRegion ()I
+	public final fun getRole ()Ljava/lang/String;
+	public final fun getSelected ()Z
+	public final fun getTag ()I
+	public final fun getValueMax ()Ljava/lang/Integer;
+	public final fun getValueMin ()Ljava/lang/Integer;
+	public final fun getValueNow ()Ljava/lang/Integer;
+	public final fun getValueText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/facebook/react/views/view/InlineAccessibilityItem$Companion {
 }
 
 public abstract class com/facebook/react/views/view/ReactClippingViewManager : com/facebook/react/uimanager/ViewGroupManager {
@@ -6468,7 +6795,7 @@ public final class com/facebook/react/views/view/ReactDrawableHelper {
 	public static final fun createDrawableFromJSDescription (Landroid/content/Context;Lcom/facebook/react/bridge/ReadableMap;)Landroid/graphics/drawable/Drawable;
 }
 
-public class com/facebook/react/views/view/ReactViewGroup : android/view/ViewGroup, com/facebook/react/touch/ReactHitSlopView, com/facebook/react/touch/ReactInterceptingViewGroup, com/facebook/react/uimanager/HasElevatedDescendantCache, com/facebook/react/uimanager/ReactClippingViewGroup, com/facebook/react/uimanager/ReactOverflowViewWithInset, com/facebook/react/uimanager/ReactPointerEventsView {
+public class com/facebook/react/views/view/ReactViewGroup : android/view/ViewGroup, com/facebook/react/touch/ReactHitSlopView, com/facebook/react/touch/ReactInterceptingViewGroup, com/facebook/react/uimanager/HasElevatedDescendantCache, com/facebook/react/uimanager/ReactClippingViewGroup, com/facebook/react/uimanager/ReactCompoundViewGroup, com/facebook/react/uimanager/ReactOverflowViewWithInset, com/facebook/react/uimanager/ReactPointerEventsView {
 	public fun <init> (Landroid/content/Context;)V
 	public fun addChildrenForAccessibility (Ljava/util/ArrayList;)V
 	public final fun cleanUpAxOrderListener ()V
@@ -6489,6 +6816,7 @@ public class com/facebook/react/views/view/ReactViewGroup : android/view/ViewGro
 	public fun getPointerEvents ()Lcom/facebook/react/uimanager/PointerEvents;
 	public fun getRemoveClippedSubviews ()Z
 	public fun hasOverlappingRendering ()Z
+	public fun interceptsTouchEvent (FF)Z
 	public fun invalidateElevatedDescendantCache ()Z
 	protected fun onAttachedToWindow ()V
 	protected fun onConfigurationChanged (Landroid/content/res/Configuration;)V
@@ -6501,6 +6829,7 @@ public class com/facebook/react/views/view/ReactViewGroup : android/view/ViewGro
 	public fun onTouchEvent (Landroid/view/MotionEvent;)Z
 	public fun onViewAdded (Landroid/view/View;)V
 	public fun onViewRemoved (Landroid/view/View;)V
+	public fun reactTagForTouch (FF)I
 	public fun requestLayout ()V
 	public final fun setAxOrderList (Ljava/util/List;)V
 	public final fun setBackfaceVisibility (Ljava/lang/String;)V
@@ -6520,10 +6849,23 @@ public class com/facebook/react/views/view/ReactViewGroup : android/view/ViewGro
 	public fun setOverflowInset (IIII)V
 	public fun setPointerEvents (Lcom/facebook/react/uimanager/PointerEvents;)V
 	public fun setRemoveClippedSubviews (Z)V
+	public final fun setTextRunLayouts (Ljava/util/List;)V
 	public final fun setTranslucentBackgroundDrawable (Landroid/graphics/drawable/Drawable;)V
 	public fun shouldDelayChildPressedState ()Z
 	public fun updateClippingRect ()V
 	public fun updateClippingRect (Ljava/util/Set;)V
+}
+
+public final class com/facebook/react/views/view/ReactViewGroup$TextRunLayout {
+	public final field accessibilityAttachmentTags [I
+	public final field accessibilityItems Ljava/util/List;
+	public final field documentOrder I
+	public final field fragmentOffsets [I
+	public final field layout Landroid/text/Layout;
+	public final field left F
+	public final field top F
+	public fun <init> (Landroid/text/Layout;FFILjava/util/List;[I[I)V
+	public synthetic fun <init> (Landroid/text/Layout;FFILjava/util/List;[I[IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
 public class com/facebook/react/views/view/ReactViewManager : com/facebook/react/views/view/ReactClippingViewManager {
@@ -6558,6 +6900,7 @@ public class com/facebook/react/views/view/ReactViewManager : com/facebook/react
 	public fun setBackgroundRepeat (Lcom/facebook/react/views/view/ReactViewGroup;Lcom/facebook/react/bridge/ReadableArray;)V
 	public fun setBackgroundSize (Lcom/facebook/react/views/view/ReactViewGroup;Lcom/facebook/react/bridge/ReadableArray;)V
 	public fun setBorderColor (Lcom/facebook/react/views/view/ReactViewGroup;ILjava/lang/Integer;)V
+	public final fun setBorderColorLong (Lcom/facebook/react/views/view/ReactViewGroup;ILjava/lang/Long;)V
 	public fun setBorderRadius (Lcom/facebook/react/views/view/ReactViewGroup;IF)V
 	public fun setBorderRadius (Lcom/facebook/react/views/view/ReactViewGroup;ILcom/facebook/react/bridge/Dynamic;)V
 	public fun setBorderStyle (Lcom/facebook/react/views/view/ReactViewGroup;Ljava/lang/String;)V
@@ -6581,6 +6924,8 @@ public class com/facebook/react/views/view/ReactViewManager : com/facebook/react
 	public fun setTVPreferredFocus (Lcom/facebook/react/views/view/ReactViewGroup;Z)V
 	public synthetic fun setTransformProperty (Landroid/view/View;Lcom/facebook/react/bridge/ReadableArray;Lcom/facebook/react/bridge/ReadableArray;)V
 	protected fun setTransformProperty (Lcom/facebook/react/views/view/ReactViewGroup;Lcom/facebook/react/bridge/ReadableArray;Lcom/facebook/react/bridge/ReadableArray;)V
+	public synthetic fun updateState (Landroid/view/View;Lcom/facebook/react/uimanager/ReactStylesDiffMap;Lcom/facebook/react/uimanager/StateWrapper;)Ljava/lang/Object;
+	public fun updateState (Lcom/facebook/react/views/view/ReactViewGroup;Lcom/facebook/react/uimanager/ReactStylesDiffMap;Lcom/facebook/react/uimanager/StateWrapper;)Ljava/lang/Object;
 }
 
 public final class com/facebook/react/views/view/ReactViewManager$Companion {
