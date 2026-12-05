@@ -105,7 +105,7 @@ internal class ElementTextInputViewManager : SimpleViewManager<ElementTextInputV
           ],
       defaultFloat = Float.NaN,
   )
-  public open fun setBorderWidth(view: ElementTextInputView, index: Int, width: Float) {
+  public fun setBorderWidth(view: ElementTextInputView, index: Int, width: Float) {
     ElementFieldBox.setBorderWidth(view, index, width)
   }
 
@@ -119,7 +119,7 @@ internal class ElementTextInputViewManager : SimpleViewManager<ElementTextInputV
               ViewProps.BORDER_BOTTOM_LEFT_RADIUS,
           ]
   )
-  public open fun setBorderRadius(view: ElementTextInputView, index: Int, radius: Dynamic) {
+  public fun setBorderRadius(view: ElementTextInputView, index: Int, radius: Dynamic) {
     ElementFieldBox.setBorderRadius(view, index, radius)
   }
 
@@ -134,7 +134,7 @@ internal class ElementTextInputViewManager : SimpleViewManager<ElementTextInputV
           ],
       customType = "Color",
   )
-  public open fun setBorderColor(view: ElementTextInputView, index: Int, @ColorLong color: Long?) {
+  public fun setBorderColor(view: ElementTextInputView, index: Int, @ColorLong color: Long?) {
     ElementFieldBox.setBorderColor(view, index, color)
   }
 

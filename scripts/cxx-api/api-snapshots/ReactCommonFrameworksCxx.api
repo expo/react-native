@@ -893,6 +893,7 @@ class facebook::react::AttributedStringBox {
   public AttributedStringBox(const facebook::react::AttributedStringBox& other) = default;
   public AttributedStringBox(facebook::react::AttributedString&& value);
   public AttributedStringBox(facebook::react::AttributedStringBox&& other) noexcept;
+  public AttributedStringBox(std::shared_ptr<const facebook::react::AttributedString> value);
   public AttributedStringBox(std::shared_ptr<void> opaquePointer);
   public const facebook::react::AttributedString& getValue() const;
   public facebook::react::AttributedStringBox& operator=(const facebook::react::AttributedStringBox& other) = default;
@@ -991,6 +992,7 @@ class facebook::react::BaseTextInputProps : public facebook::react::ViewProps, p
 }
 
 class facebook::react::BaseTextProps {
+  protected void setTextProp(const facebook::react::PropsParserContext& context, facebook::react::RawPropsPropNameHash hash, const char* propName, const facebook::react::RawValue& value, bool parseInlineBox);
   public BaseTextProps() = default;
   public BaseTextProps(const facebook::react::PropsParserContext& context, const facebook::react::BaseTextProps& sourceProps, const facebook::react::RawProps& rawProps, bool parseInlineBox = true);
   public bool cascadeResetAll;
@@ -1021,6 +1023,7 @@ class facebook::react::BaseViewEventEmitter : public facebook::react::TouchEvent
 }
 
 class facebook::react::BaseViewProps : public facebook::react::YogaStylableProps, public facebook::react::AccessibilityProps {
+  protected void setViewProp(const facebook::react::PropsParserContext& context, facebook::react::RawPropsPropNameHash hash, const char* propName, const facebook::react::RawValue& value, bool parseInheritedTextProps);
   public BaseViewProps() = default;
   public BaseViewProps(const facebook::react::PropsParserContext& context, const facebook::react::BaseViewProps& sourceProps, const facebook::react::RawProps& rawProps, const std::function<bool(const std::string&)>& filterObjectKeys = nullptr, bool parseInheritedTextProps = true);
   public Float inheritedFontSize;
@@ -2110,7 +2113,7 @@ class facebook::react::InlineContentShadowNode : public facebook::react::Concret
   public virtual void setContentParagraphAttributes(const facebook::react::ParagraphAttributes& paragraphAttributes) override;
   public virtual void setInheritedCascade(const std::shared_ptr<const facebook::react::TextAttributes>& cascade) override;
   public virtual void setListMarker(facebook::react::ListMarker listMarker) override;
-  public void memoize(const facebook::react::TextAttributes& textAttributes, const facebook::react::AttributedString& attributedString, bool hasAttachments, const std::vector<facebook::react::Rect>& fragmentRects, Float rectsAvailableWidth) const;
+  public void memoize(const facebook::react::TextAttributes& textAttributes, std::shared_ptr<const facebook::react::AttributedString> attributedString, bool hasAttachments, bool hasStampableInlineElements, std::vector<facebook::react::Rect> fragmentRects, Float rectsAvailableWidth) const;
   public void setTextLayoutManager(std::shared_ptr<const TextLayoutManager> textLayoutManager);
 }
 
@@ -2118,8 +2121,9 @@ struct facebook::react::InlineContentShadowNode::CachedContent {
   public Float fontSizeMultiplier;
   public Float rectsAvailableWidth;
   public bool hasAttachments;
-  public facebook::react::AttributedString attributedString;
+  public bool hasStampableInlineElements;
   public std::optional<facebook::react::LayoutDirection> layoutDirection;
+  public std::shared_ptr<const facebook::react::AttributedString> attributedString;
   public std::vector<facebook::react::Rect> fragmentRects;
 }
 
@@ -2687,16 +2691,25 @@ class facebook::react::RawProps {
   public RawProps(facebook::jsi::Runtime& runtime, const facebook::jsi::Value& value) noexcept;
   public RawProps(facebook::react::RawProps&& other) noexcept = default;
   public RawProps(folly::dynamic dynamic) noexcept;
+  public bool has(const char* name) const;
+  public bool hasLayers() const noexcept;
+  public bool hasOnly(const char* name) const;
   public bool isEmpty() const noexcept;
   public const facebook::react::RawValue* at(const char* name, const char* prefix, const char* suffix) const noexcept;
   public const facebook::react::RawValue* at(facebook::react::RawPropName name) const noexcept;
   public const facebook::react::RawValue* atRuntime(std::string_view name) const noexcept;
   public const folly::dynamic* getDynamic() const noexcept;
+  public facebook::jsi::Runtime* getRuntime() const noexcept;
   public facebook::react::RawProps& operator=(const facebook::react::RawProps& other) noexcept = delete;
   public facebook::react::RawProps& operator=(facebook::react::RawProps&& other) noexcept = delete;
   public folly::dynamic toDynamic(const std::function<bool(const std::string&)>& filterObjectKeys = nullptr) const;
   public operator folly::dynamic() const;
+  public std::optional<facebook::react::RawValue> findUnparsed(const char* name) const;
+  public void defaults(folly::dynamic values) noexcept;
+  public void overlay(folly::dynamic values) noexcept;
   public void parse(const facebook::react::RawPropsParser& parser) noexcept;
+  public void style(folly::dynamic values, bool add, std::shared_ptr<folly::dynamic> shadowed) noexcept;
+  public void underlay(folly::dynamic values) noexcept;
   template <typename Fn>
   public void forEachItem(Fn fn) const;
 }
@@ -3053,6 +3066,7 @@ class facebook::react::ShadowNodeFamily : public facebook::jsi::NativeState {
   public facebook::react::ComponentName getComponentName() const;
   public facebook::react::InstanceHandle::Shared getInstanceHandle() const;
   public facebook::react::ShadowNodeFamily::AncestorList getAncestors(const facebook::react::ShadowNode& ancestorShadowNode) const;
+  public facebook::react::ShadowNodeFamily::Weak getParent() const;
   public facebook::react::SharedEventEmitter getEventEmitter() const;
   public facebook::react::SurfaceId getSurfaceId() const;
   public facebook::react::Tag getTag() const;
@@ -3096,6 +3110,7 @@ enum facebook::react::ShadowNodeTraits::Trait : int32_t {
   LeafYogaNode,
   MeasurableYogaNode,
   None,
+  PropsHook,
   ResolvesRelativeLength,
   RootNodeKind,
   SubtreeHasCascadeDependents,
@@ -3109,6 +3124,7 @@ enum facebook::react::ShadowNodeTraits::Trait : int32_t {
 
 class facebook::react::ShadowTree {
   public ShadowTree(facebook::react::SurfaceId surfaceId, const facebook::react::LayoutConstraints& layoutConstraints, const facebook::react::LayoutContext& layoutContext, const facebook::react::ShadowTreeDelegate& delegate, const facebook::react::ContextContainer& contextContainer);
+  public bool isDetached() const noexcept;
   public bool promoteReactRevision() const;
   public facebook::react::CommitMode getCommitMode() const;
   public facebook::react::CommitStatus commit(const facebook::react::ShadowTreeCommitTransaction& transaction, const facebook::react::ShadowTree::CommitOptions& commitOptions) const;
@@ -3117,6 +3133,7 @@ class facebook::react::ShadowTree {
   public facebook::react::SurfaceId getSurfaceId() const;
   public std::optional<facebook::react::ShadowTreeRevision> getCurrentReactRevision() const;
   public std::shared_ptr<const facebook::react::MountingCoordinator> getMountingCoordinator() const;
+  public uint64_t getInstanceId() const noexcept;
   public using CommitMode = facebook::react::ShadowTreeCommitMode;
   public using CommitOptions = facebook::react::ShadowTreeCommitOptions;
   public using CommitSource = facebook::react::ShadowTreeCommitSource;
@@ -3140,6 +3157,7 @@ class facebook::react::ShadowTreeDelegate {
 class facebook::react::ShadowTreeRegistry {
   public ShadowTreeRegistry() = default;
   public bool visit(facebook::react::SurfaceId surfaceId, const std::function<void(const facebook::react::ShadowTree& shadowTree)>& callback) const;
+  public static void afterVisit(std::function<void()> work);
   public std::unique_ptr<facebook::react::ShadowTree> remove(facebook::react::SurfaceId surfaceId) const;
   public void add(std::unique_ptr<facebook::react::ShadowTree>&& shadowTree) const;
   public void enumerate(const std::function<void(const facebook::react::ShadowTree& shadowTree, bool& stop)>& callback) const;
@@ -3512,8 +3530,9 @@ class facebook::react::TurboModuleWithJSIBindings {
   public virtual ~TurboModuleWithJSIBindings() = default;
 }
 
-class facebook::react::UIManager : public facebook::react::ShadowTreeDelegate {
+class facebook::react::UIManager : public facebook::react::ShadowTreeDelegate, public std::enable_shared_from_this<facebook::react::UIManager> {
   public UIManager(const facebook::react::RuntimeExecutor& runtimeExecutor, std::shared_ptr<const facebook::react::ContextContainer> contextContainer);
+  public bool setPropsHook(std::shared_ptr<facebook::react::UIManagerPropsHook> hook);
   public const facebook::react::ShadowTreeRegistry& getShadowTreeRegistry() const;
   public facebook::react::LayoutMetrics getRelativeLayoutMetrics(const facebook::react::ShadowNode& shadowNode, const facebook::react::ShadowNode* ancestorShadowNode, facebook::react::LayoutableShadowNode::LayoutInspectingPolicy policy) const;
   public facebook::react::ShadowTree::Unique stopSurface(facebook::react::SurfaceId surfaceId) const;
@@ -3527,16 +3546,22 @@ class facebook::react::UIManager : public facebook::react::ShadowTreeDelegate {
   public std::shared_ptr<facebook::react::ShadowNode> cloneNode(const facebook::react::ShadowNode& shadowNode, const std::shared_ptr<const std::vector<std::shared_ptr<const facebook::react::ShadowNode>>>& children, facebook::react::RawProps rawProps) const;
   public std::shared_ptr<facebook::react::ShadowNode> createNode(facebook::react::Tag tag, const std::string& componentName, facebook::react::SurfaceId surfaceId, facebook::react::RawProps props, facebook::react::InstanceHandle::Shared instanceHandle) const;
   public std::shared_ptr<facebook::react::ShadowNode> createTextNode(facebook::react::Tag tag, const std::string& text, facebook::react::SurfaceId surfaceId, facebook::react::InstanceHandle::Shared instanceHandle) const;
+  public std::shared_ptr<facebook::react::UIManagerPropsHook> getPropsHook() const;
+  public using NativePointerListener = std::function<void(const facebook::react::UIManager::NativePointerEvent& event)>;
+  public using SurfaceStopListener = std::function<void(const facebook::react::ShadowTree& shadowTree)>;
   public virtual facebook::react::RootShadowNode::Unshared shadowTreeWillCommit(const facebook::react::ShadowTree& shadowTree, const facebook::react::RootShadowNode::Shared& oldRootShadowNode, const facebook::react::RootShadowNode::Unshared& newRootShadowNode, const facebook::react::ShadowTree::CommitOptions& commitOptions) const override;
   public virtual void shadowTreeDidCommit(const facebook::react::ShadowTree& shadowTree, const facebook::react::RootShadowNode::Shared& rootShadowNode, const std::vector<const facebook::react::LayoutableShadowNode*>& affectedLayoutableNodes) const noexcept override;
   public virtual void shadowTreeDidFinishReactCommit(const facebook::react::ShadowTree& shadowTree) const override;
   public virtual void shadowTreeDidFinishTransaction(std::shared_ptr<const facebook::react::MountingCoordinator> mountingCoordinator, bool mountSynchronously) const override;
   public void addEventListener(std::shared_ptr<const facebook::react::EventListener> listener);
+  public void addNativePointerListener(facebook::react::UIManager::NativePointerListener listener);
   public void addOnSurfaceStartCallback(facebook::react::UIManagerDelegate::OnSurfaceStartCallback&& callback);
+  public void addSurfaceStopListener(facebook::react::UIManager::SurfaceStopListener listener);
   public void animationTick() const;
   public void appendChild(const std::shared_ptr<const facebook::react::ShadowNode>& parentShadowNode, const std::shared_ptr<const facebook::react::ShadowNode>& childShadowNode) const;
   public void completeSurface(facebook::react::SurfaceId surfaceId, const std::shared_ptr<std::vector<std::shared_ptr<const facebook::react::ShadowNode>>>& rootChildren, facebook::react::ShadowTree::CommitOptions commitOptions);
   public void dispatchCommand(const std::shared_ptr<const facebook::react::ShadowNode>& shadowNode, const std::string& commandName, const folly::dynamic& args) const;
+  public void dispatchNativePointer(const facebook::react::UIManager::NativePointerEvent& event) const;
   public void registerCommitHook(facebook::react::UIManagerCommitHook& commitHook);
   public void registerMountHook(facebook::react::UIManagerMountHook& mountHook);
   public void removeEventListener(const std::shared_ptr<const facebook::react::EventListener>& listener);
@@ -3560,6 +3585,14 @@ class facebook::react::UIManager : public facebook::react::ShadowTreeDelegate {
   public void updateState(const facebook::react::StateUpdate& stateUpdate) const;
   public void visitBinding(const std::function<void(const facebook::react::UIManager::UIManagerBinding& uiManagerBinding)>& callback, facebook::jsi::Runtime& runtime) const;
   public ~UIManager() override;
+}
+
+struct facebook::react::UIManager::NativePointerEvent {
+  public bool directTouch;
+  public facebook::react::SurfaceId surfaceId;
+  public int pointerId;
+  public std::span<const facebook::react::Tag> path;
+  public std::string_view type;
 }
 
 class facebook::react::UIManagerAnimationBackend {
@@ -3639,6 +3672,34 @@ class facebook::react::UIManagerNativeAnimatedDelegate {
 class facebook::react::UIManagerNativeAnimatedDelegateImpl : public facebook::react::UIManagerNativeAnimatedDelegate {
   public UIManagerNativeAnimatedDelegateImpl(std::weak_ptr<facebook::react::NativeAnimatedNodesManager> manager);
   public virtual void runAnimationFrame() override;
+}
+
+class facebook::react::UIManagerPropsHook {
+  public using State = std::shared_ptr<void>;
+  public virtual bool didMakeNode(const facebook::react::ShadowNode& node, const facebook::react::UIManagerPropsHook::State& state) noexcept = 0;
+  public virtual facebook::react::UIManagerPropsHook::Plan willMakeProps(const facebook::react::UIManagerPropsHook::Request& request) noexcept = 0;
+  public virtual ~UIManagerPropsHook() noexcept = default;
+}
+
+enum facebook::react::UIManagerPropsHook::Operation {
+  Clone,
+  Create,
+  Write,
+}
+
+struct facebook::react::UIManagerPropsHook::Plan {
+  public facebook::react::Props::Shared base;
+  public facebook::react::Props::Shared props;
+  public facebook::react::UIManagerPropsHook::State state;
+}
+
+struct facebook::react::UIManagerPropsHook::Request {
+  public const facebook::react::ComponentDescriptor& componentDescriptor;
+  public const facebook::react::Props::Shared& base;
+  public const facebook::react::PropsParserContext& context;
+  public const facebook::react::ShadowNode* source;
+  public facebook::react::RawProps& rawProps;
+  public facebook::react::UIManagerPropsHook::Operation operation;
 }
 
 class facebook::react::UIManagerViewTransitionDelegate {
@@ -3767,6 +3828,8 @@ class facebook::react::YogaStylableProps : public facebook::react::Props {
   public bool displayFlowRoot;
   public bool displayInline;
   public bool displayInlineAtomic;
+  public bool hasExplicitAlignContent;
+  public bool hasExplicitJustifyContent;
   public facebook::react::AtomicInlineVerticalAlign verticalAlign;
   public facebook::yoga::Style resolveEnvironment(const facebook::react::EnvironmentValues& environmentValues) const;
   public facebook::yoga::Style yogaStyle;
@@ -5618,6 +5681,7 @@ struct facebook::react::DynamicEventPayload : public facebook::react::EventPaylo
 
 struct facebook::react::DynamicPointerEvent : public facebook::react::DynamicEventPayload {
   public DynamicPointerEvent(folly::dynamic&& payload);
+  public bool isDirectTouch() const;
   public const std::optional<std::vector<facebook::react::Tag>>& getHitPathForEventListener() const;
 }
 
@@ -5860,9 +5924,10 @@ struct facebook::react::InlineBoxProps {
   public Float rtlPaddingLeft;
   public Float rtlPaddingRight;
   public bool isEmpty() const;
-  public bool operator==(const facebook::react::InlineBoxProps& rhs) const = default;
+  public bool operator==(const facebook::react::InlineBoxProps& rhs) const;
   public facebook::react::InlineBoxDecorations ltr;
   public facebook::react::InlineBoxDecorations resolve(std::optional<facebook::react::LayoutDirection> layoutDirection) const;
+  public void setProp(const facebook::react::PropsParserContext& context, facebook::react::RawPropsPropNameHash hash, const facebook::react::RawValue& value);
 }
 
 struct facebook::react::LayoutAnimation {

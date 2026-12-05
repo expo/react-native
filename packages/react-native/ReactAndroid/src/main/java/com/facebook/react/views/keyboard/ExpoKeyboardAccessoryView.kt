@@ -214,50 +214,50 @@ public class ExpoKeyboardAccessoryView(context: Context) : ReactViewGroup(contex
 
   // Watches every touch in the bar without taking it; a drag is recognised once past the slop, and
   // only then taken from the child receiving it
-  override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
-    when (ev.actionMasked) {
+  override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
+    when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
-        downY = ev.rawY
+        downY = event.rawY
         dragging = false
         velocityTracker?.recycle()
         velocityTracker = VelocityTracker.obtain()
-        velocityTracker?.addMovement(ev)
+        velocityTracker?.addMovement(event)
       }
       MotionEvent.ACTION_MOVE -> {
-        velocityTracker?.addMovement(ev)
+        velocityTracker?.addMovement(event)
         // Downward only, and only with a keyboard up: an upward drag scrolls a multi-line field.
         // Claimed on the slop rather than on the dragger having control, since taking control of
         // the IME's animation is asynchronous and the gesture would otherwise never be claimed.
-        if (!dragging && ev.rawY - downY > touchSlop && dragger.isKeyboardVisible()) {
+        if (!dragging && event.rawY - downY > touchSlop && dragger.isKeyboardVisible()) {
           dragging = true
-          dragger.onDrag(ev.rawY, ev.rawY - downY, scrollCanConsume = false)
+          dragger.onDrag(event.rawY, event.rawY - downY, scrollCanConsume = false)
           return true
         }
       }
       MotionEvent.ACTION_UP,
-      MotionEvent.ACTION_CANCEL -> releaseTracker(ev)
+      MotionEvent.ACTION_CANCEL -> releaseTracker(event)
     }
     return false
   }
 
-  override fun onTouchEvent(ev: MotionEvent): Boolean {
-    when (ev.actionMasked) {
+  override fun onTouchEvent(event: MotionEvent): Boolean {
+    when (event.actionMasked) {
       MotionEvent.ACTION_MOVE -> {
-        velocityTracker?.addMovement(ev)
-        if (dragging || (ev.rawY - downY > touchSlop && dragger.isKeyboardVisible())) {
+        velocityTracker?.addMovement(event)
+        if (dragging || (event.rawY - downY > touchSlop && dragger.isKeyboardVisible())) {
           dragging = true
           // Offered on every move: the dragger places the keyboard by hand on each one
-          dragger.onDrag(ev.rawY, ev.rawY - downY, scrollCanConsume = false)
+          dragger.onDrag(event.rawY, event.rawY - downY, scrollCanConsume = false)
           return true
         }
       }
       MotionEvent.ACTION_UP,
       MotionEvent.ACTION_CANCEL -> {
-        releaseTracker(ev)
+        releaseTracker(event)
         return true
       }
     }
-    return super.onTouchEvent(ev)
+    return super.onTouchEvent(event)
   }
 
   private fun releaseTracker(ev: MotionEvent) {

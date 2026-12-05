@@ -120,7 +120,7 @@ public class ExpoTopLayerView(private val reactContext: ThemedReactContext) :
   }
 
   internal fun reportOutsidePress(x: Float, y: Float) {
-    val dispatcher = UIManagerHelper.getEventDispatcherForReactTag(reactContext, id) ?: return
+    val dispatcher = UIManagerHelper.getEventDispatcher(reactContext) ?: return
     dispatcher.dispatchEvent(
         OutsidePressEvent(UIManagerHelper.getSurfaceId(this), id, x.pxToDp(), y.pxToDp())
     )
@@ -142,6 +142,7 @@ internal class TopLayerRootView(
   val container: ReactViewGroup = ReactViewGroup(reactContext)
 
   private val jsTouchDispatcher: JSTouchDispatcher = JSTouchDispatcher(this)
+  @Suppress("DEPRECATION")
   private val jsPointerDispatcher: JSPointerDispatcher? =
       if (ReactFeatureFlags.dispatchPointerEvents) JSPointerDispatcher(this) else null
 
@@ -184,7 +185,7 @@ internal class TopLayerRootView(
   }
 
   override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
-    UIManagerHelper.getEventDispatcherForReactTag(reactContext, handle.id)?.let { dispatcher ->
+    UIManagerHelper.getEventDispatcher(reactContext)?.let { dispatcher ->
       jsTouchDispatcher.handleTouchEvent(event, dispatcher, reactContext)
       jsPointerDispatcher?.handleMotionEvent(event, dispatcher, true)
     }
@@ -193,7 +194,7 @@ internal class TopLayerRootView(
 
   @SuppressLint("ClickableViewAccessibility")
   override fun onTouchEvent(event: MotionEvent): Boolean {
-    UIManagerHelper.getEventDispatcherForReactTag(reactContext, handle.id)?.let { dispatcher ->
+    UIManagerHelper.getEventDispatcher(reactContext)?.let { dispatcher ->
       jsTouchDispatcher.handleTouchEvent(event, dispatcher, reactContext)
       jsPointerDispatcher?.handleMotionEvent(event, dispatcher, false)
     }
@@ -204,14 +205,14 @@ internal class TopLayerRootView(
 
   @OptIn(UnstableReactNativeAPI::class)
   override fun onChildStartedNativeGesture(childView: View?, ev: MotionEvent) {
-    UIManagerHelper.getEventDispatcherForReactTag(reactContext, handle.id)?.let { dispatcher ->
+    UIManagerHelper.getEventDispatcher(reactContext)?.let { dispatcher ->
       jsTouchDispatcher.onChildStartedNativeGesture(ev, dispatcher, reactContext)
       jsPointerDispatcher?.onChildStartedNativeGesture(childView, ev, dispatcher)
     }
   }
 
   override fun onChildEndedNativeGesture(childView: View, ev: MotionEvent) {
-    UIManagerHelper.getEventDispatcherForReactTag(reactContext, handle.id)?.let {
+    UIManagerHelper.getEventDispatcher(reactContext)?.let {
       jsTouchDispatcher.onChildEndedNativeGesture(ev, it)
     }
     jsPointerDispatcher?.onChildEndedNativeGesture()
