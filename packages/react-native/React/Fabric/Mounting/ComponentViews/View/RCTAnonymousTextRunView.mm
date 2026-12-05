@@ -302,6 +302,9 @@ static NSString *_Nullable RCTInlineAccessibilityValue(const InlineAccessibility
     self.backgroundColor = UIColor.clearColor;
     self.opaque = NO;
     self.userInteractionEnabled = NO;
+    // Redraw when the canvas changes size: it follows the owning View's bounds, which change
+    // without new run state when the text keeps its frame
+    self.contentMode = UIViewContentModeRedraw;
     self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
   }
   return self;
