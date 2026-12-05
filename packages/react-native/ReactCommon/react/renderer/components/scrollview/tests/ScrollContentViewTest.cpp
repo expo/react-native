@@ -362,7 +362,6 @@ TEST(ScrollContentViewShadowNodeTest, swapsBorderRadiiInRTL) {
   ComponentBuilder builder{registryWithScrollContentView()};
 
   std::shared_ptr<RootShadowNode> rootShadowNode;
-  std::shared_ptr<ScrollContentViewShadowNode> contentShadowNode;
   // clang-format off
   builder.build(
       Element<RootShadowNode>()
@@ -371,7 +370,6 @@ TEST(ScrollContentViewShadowNodeTest, swapsBorderRadiiInRTL) {
         .children({
           Element<ScrollContentViewShadowNode>()
             .tag(2)
-            .reference(contentShadowNode)
             .props([] {
               auto props = std::make_shared<ScrollContentViewProps>();
               props->borderRadii.topLeft = ValueUnit{10, UnitType::Point};
@@ -379,9 +377,10 @@ TEST(ScrollContentViewShadowNodeTest, swapsBorderRadiiInRTL) {
             })
         }));
   // clang-format on
-  layOutInRTL(*rootShadowNode);
-
-  const auto& borderRadii = contentShadowNode->getConcreteProps().borderRadii;
+  auto laidOutRoot = layOutInRTL(*rootShadowNode);
+  const auto& content = static_cast<const ScrollContentViewShadowNode&>(
+      *laidOutRoot->getChildren()[0]);
+  const auto& borderRadii = content.getConcreteProps().borderRadii;
   EXPECT_TRUE(borderRadii.topStart.has_value());
   EXPECT_FALSE(borderRadii.topLeft.has_value());
 }
