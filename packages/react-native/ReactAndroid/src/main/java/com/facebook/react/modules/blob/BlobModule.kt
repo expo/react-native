@@ -22,6 +22,7 @@ import com.facebook.react.bridge.WritableMap
 import com.facebook.react.bridge.buildReadableMap
 import com.facebook.react.module.annotations.ReactModule
 import com.facebook.react.modules.network.NetworkingModule
+import com.facebook.react.modules.network.UriStreamOpener
 import com.facebook.react.modules.websocket.WebSocketModule
 import com.facebook.react.turbomodule.core.interfaces.BindingsInstallerHolder
 import com.facebook.react.turbomodule.core.interfaces.TurboModuleWithJSIBindings
@@ -204,7 +205,7 @@ public class BlobModule(reactContext: ReactApplicationContext) :
   @Throws(IOException::class)
   private fun getBytesFromUri(contentUri: Uri): ByteArray {
     val inputStream =
-        reactApplicationContext.contentResolver.openInputStream(contentUri)
+        UriStreamOpener.instance.open(reactApplicationContext, contentUri)
             ?: throw FileNotFoundException("File not found for $contentUri")
 
     try {

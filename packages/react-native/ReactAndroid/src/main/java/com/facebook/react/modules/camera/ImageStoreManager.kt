@@ -14,6 +14,7 @@ import com.facebook.fbreact.specs.NativeImageStoreAndroidSpec
 import com.facebook.react.bridge.Callback
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.module.annotations.ReactModule
+import com.facebook.react.modules.network.UriStreamOpener
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.FileNotFoundException
@@ -36,9 +37,9 @@ internal class ImageStoreManager(reactContext: ReactApplicationContext) :
     val executor = Executors.newSingleThreadExecutor()
     executor.execute {
       try {
-        val contentResolver = reactApplicationContext.contentResolver
         val parsedUri = Uri.parse(uri)
-        val inputStream = contentResolver.openInputStream(parsedUri) as InputStream
+        val inputStream =
+            UriStreamOpener.instance.open(reactApplicationContext, parsedUri) as InputStream
         try {
           success.invoke(convertInputStreamToBase64OutputStream(inputStream))
         } catch (e: IOException) {

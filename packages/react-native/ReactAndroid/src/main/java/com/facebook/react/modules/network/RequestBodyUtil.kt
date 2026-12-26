@@ -72,7 +72,7 @@ internal object RequestBodyUtil {
         return ByteArrayInputStream(decodedDataUrString)
       }
 
-      return context.contentResolver.openInputStream(fileContentUri)
+      return UriStreamOpener.instance.open(context, fileContentUri)
     } catch (e: Exception) {
       FLog.e(ReactConstants.TAG, "Could not retrieve file for contentUri $fileContentUriStr", e)
       return null
